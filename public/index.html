@@ -1783,25 +1783,33 @@ var LOOP=[];
   LOOP.push([7,0]);                             /* 50 */
   LOOP.push([6,0]);                             /* 51 */
 })();
-var START_OFFSET={red:0,green:13,yellow:26,blue:39};
+/* photo layout: start squares green=[6,1] yellow=[1,8] blue=[8,13] red=[13,6].
+   Uniform -13 shift vs server offsets: relative token positions, capture,
+   safe/star and golden cells are unchanged (all invariant under -13). */
+var START_OFFSET={red:39,green:0,yellow:13,blue:26};
 var SAFE_ABS={0:1,8:1,13:1,21:1,26:1,34:1,39:1,47:1};
 var STAR_ABS={8:1,21:1,34:1,47:1};
 var DEFAULT_GOLDEN=[4,17,30,43];
+/* photo layout home columns: green=left arm, yellow=top, blue=right, red=bottom */
 var HOME_COL={
-  red:[[7,1],[7,2],[7,3],[7,4],[7,5]],
-  green:[[1,7],[2,7],[3,7],[4,7],[5,7]],
-  yellow:[[7,13],[7,12],[7,11],[7,10],[7,9]],
-  blue:[[13,7],[12,7],[11,7],[10,7],[9,7]]
+  green:[[7,1],[7,2],[7,3],[7,4],[7,5]],
+  yellow:[[1,7],[2,7],[3,7],[4,7],[5,7]],
+  blue:[[7,13],[7,12],[7,11],[7,10],[7,9]],
+  red:[[13,7],[12,7],[11,7],[10,7],[9,7]]
 };
-var BASE_POS={red:[9,0],green:[0,0],yellow:[0,9],blue:[9,9]}; /* top-left cell of 6x6 base */
+/* photo layout bases (unrotated): green TL, yellow TR, blue BR, red BL */
+var BASE_POS={green:[0,0],yellow:[0,9],blue:[9,9],red:[9,0]}; /* top-left cell of 6x6 base */
 /* base slot centres: 28%/72% of the 72%-wide inner box.
    Inner inset=(1-.72)/2*6=0.84 cells, inner width=4.32 cells, so centre
    =0.84+pct*4.32 -> 2.0496 / 3.9504 cells from base origin. Slot rendering
    (percent of inner) and token placement (cells) MUST use these same centres. */
 var BASE_SLOT_PCT=[[28,28],[28,72],[72,28],[72,72]]; /* row,col % of base-inner */
 var BASE_SLOT_C=[[2.0496,2.0496],[2.0496,3.9504],[3.9504,2.0496],[3.9504,3.9504]]; /* row,col centre, cells */
-var CORNER_OF={red:'BL',green:'TL',yellow:'TR',blue:'BR'};
-var ROT_OF={red:0,green:-90,yellow:180,blue:90};
+var CORNER_OF={green:'TL',yellow:'TR',blue:'BR',red:'BL'};
+/* rotate board so the player's own corner lands bottom-left */
+var ROT_OF={green:-90,yellow:180,blue:90,red:0};
+/* home-entry arrows: track cell (progress 51) pointing into that colour's home column */
+var HOME_ENTRY={51:{c:'green',a:'\u2198'},12:{c:'yellow',a:'\u2199'},25:{c:'blue',a:'\u2196'},38:{c:'red',a:'\u2197'}};
 function goldenSet(){
   var gm=(S.room&&S.room.game)||{};
   var g=Array.isArray(gm.goldenCellList)?gm.goldenCellList
@@ -1818,7 +1826,7 @@ function tokenCenter(color,progress,tokenIdx){
   }
   if(progress<=51){var cell=LOOP[(START_OFFSET[color]+progress)%52];return[cell[0]+0.5,cell[1]+0.5]}
   if(progress<=56){var hc=HOME_COL[color][progress-52];return[hc[0]+0.5,hc[1]+0.5]}
-  var center={red:[7.5,6.55],green:[6.55,7.5],yellow:[7.5,8.45],blue:[8.45,7.5]}[color];
+  var center={green:[7.5,6.55],yellow:[6.55,7.5],blue:[7.5,8.45],red:[8.45,7.5]}[color];
   var off=[[-0.22,-0.22],[-0.22,0.22],[0.22,-0.22],[0.22,0.22]][tokenIdx%4];
   return[center[0]+off[0],center[1]+off[1]];
 }
@@ -1875,9 +1883,11 @@ function boardHTML(){
     if(STAR_ABS[abs])mark='★';
     var isGolden=!!golden[abs];
     if(isGolden)mark='✨';
+    var entry=HOME_ENTRY[abs];
     h+='<div class="cell'+(isGolden?' golden':'')+'" style="left:'+(cell[1]/15*100)+'%;top:'+(cell[0]/15*100)+'%'
       +(bg?';background:'+bg+';color:#fff':'')+'">'
-      +(mark?'<span style="transform:rotate('+(-rot)+'deg);display:inline-block">'+mark+'</span>':'')
+      +(mark?'<span style="transform:rotate('+(-rot)+'deg);display:inline-block">'+mark+'</span>'
+        :(entry?'<span style="color:'+COLOR_HEX[entry.c]+';font-weight:900;display:inline-block">'+entry.a+'</span>':''))
       +'</div>';
   });
   /* home columns */
@@ -1888,10 +1898,10 @@ function boardHTML(){
   });
   /* center triangles: each points at its own home column/base side.
      conic from 45deg, segments clockwise: right, bottom, left, top.
-     yellow home=right, blue=bottom, red=left, green=top (unrotated). */
+     photo: blue home=right, red=bottom, green=left, yellow=top (unrotated). */
   h+='<div class="center-tri" style="background:conic-gradient(from 45deg,'
-    +COLOR_HEX.yellow+' 0 90deg,'+COLOR_HEX.blue+' 90deg 180deg,'
-    +COLOR_HEX.red+' 180deg 270deg,'+COLOR_HEX.green+' 270deg 360deg)"></div>'
+    +COLOR_HEX.blue+' 0 90deg,'+COLOR_HEX.red+' 90deg 180deg,'
+    +COLOR_HEX.green+' 180deg 270deg,'+COLOR_HEX.yellow+' 270deg 360deg)"></div>'
     +'<div class="center-star" style="transform:translate(-50%,-50%) rotate('+(-rot)+'deg)">🏠</div>';
   /* tokens (stacking offsets) */
   var placed={};
