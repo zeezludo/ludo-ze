@@ -532,14 +532,29 @@ function isSessionError(code){return code==='bad_token'||code==='unauthorized'||
 function apiRaw(path,body,isGet){
   var opts=isGet?{}:{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(body||{})};
+  var ctrl=null,timer=null;
+  if(window.AbortController){ctrl=new AbortController();opts.signal=ctrl.signal;
+    timer=setTimeout(function(){ctrl.abort()},20000);}
   return fetch(path,opts).then(function(r){
+    if(timer)clearTimeout(timer);
     return r.json().catch(function(){return{}}).then(function(data){
       if(data&&data.token)saveToken(data.token);
-      if(handleBan(data))throw new Error(data.error||'banned');
-      if(!r.ok||(data&&data.error))throw new Error((data&&data.error)||('HTTP '+r.status));
+      if(handleBan(data)){var be=new Error(data.error||'banned');be.data=data;throw be}
+      if(!r.ok||(data&&data.error)){
+        var e=new Error((data&&data.error)||('HTTP '+r.status));
+        e.data=data;e.status=r.status;throw e;
+      }
       return data;
     });
+  },function(err){
+    if(timer)clearTimeout(timer);
+    if(err&&err.name==='AbortError')throw new Error('network_timeout');
+    throw err;
   });
+}
+function isNetworkError(e){
+  return !!e&&(/failed to fetch|network|load failed|network_timeout/i.test(String(e.message||''))
+    ||e.name==='TypeError');
 }
 var sessionRecreating=null;
 function recreateGuestSession(){
@@ -564,6 +579,16 @@ function api(path,body,retried){
   if('token' in body&&!validToken(body.token))body.token=ensureToken();
   if('guestToken' in body&&!validToken(body.guestToken))body.guestToken=ensureToken();
   return apiRaw(path,body,false).catch(function(e){
+    if(!retried&&isNetworkError(e)){
+      /* transient failure (e.g. server waking): refresh session, retry once */
+      var refresh=carriesSession
+        ?apiRaw('/api/home?token='+encodeURIComponent(S.token||''),null,true)
+            .then(function(d){refreshPlayer(d)}).catch(function(){})
+        :Promise.resolve();
+      return refresh.then(function(){
+        return new Promise(function(res){setTimeout(res,900)});
+      }).then(function(){return api(path,body,true)});
+    }
     if(!retried&&carriesSession&&isSessionError(e&&e.message)){
       return recreateGuestSession().then(function(){
         if('token' in body)body.token=S.token;
@@ -594,14 +619,27 @@ function apiGet(path,retried){
 }
 function toast(msg,btnLabel,btnFn,ms){
   var box=$('#toasts');if(!box)return;
+  /* dedupe: same message refreshes its timer instead of stacking */
+  if(!btnLabel){
+    var existing=null;
+    for(var ti=0;ti<box.children.length;ti++)
+      if(box.children[ti].getAttribute('data-toast-msg')===String(msg)){existing=box.children[ti];break}
+    if(existing){
+      clearTimeout(existing._toastTimer);
+      existing._toastTimer=setTimeout(function(){if(existing.parentNode)existing.remove()},ms||5200);
+      return;
+    }
+  }
+  while(box.children.length>=3)box.firstElementChild.remove();
   var el=document.createElement('div');el.className='toast';
+  el.setAttribute('data-toast-msg',String(msg));
   var span=document.createElement('span');span.textContent=msg;el.appendChild(span);
   if(btnLabel&&btnFn){var b=document.createElement('button');b.className='btn sm';b.textContent=btnLabel;
     b.onclick=function(){btnFn();el.remove()};el.appendChild(b);}
   var x=document.createElement('button');x.className='icon-btn sm';x.textContent='✕';
   x.onclick=function(){el.remove()};el.appendChild(x);
   box.appendChild(el);
-  setTimeout(function(){if(el.parentNode)el.remove()},ms||5200);
+  el._toastTimer=setTimeout(function(){if(el.parentNode)el.remove()},ms||5200);
 }
 var ERR_AR={
   bad_token:'انتهت الجلسة، حاول مرة أخرى',unauthorized:'انتهت الجلسة، حاول مرة أخرى',
@@ -637,10 +675,14 @@ function errToast(e){
   var code=String(e.message||'');
   var msg=ERR_AR[code];
   if(!msg){
-    if(/failed to fetch|network|load failed/i.test(code))msg='تعذر الاتصال، تأكد من الإنترنت وحاول مرة أخرى';
+    if(/failed to fetch|network|load failed|network_timeout/i.test(code))msg='تعذر الاتصال، تأكد من الإنترنت وحاول مرة أخرى';
     else if(/_disabled$/.test(code))msg='هذه الميزة موقوفة حالياً';
     else if(/^[a-z0-9_]+$/i.test(code)||/^HTTP \d+$/.test(code))msg='صار خطأ، حاول مرة أخرى';
     else msg='صار خطأ، حاول مرة أخرى';
+  }
+  if(code==='wheel_wait'&&e.data&&e.data.nextAt){
+    var leftMs=Number(e.data.nextAt)-Date.now();
+    if(leftMs>0)msg+=' · '+t('nextSpin')+' '+fmtCountdown(leftMs);
   }
   toast('⚠️ '+msg);
 }
@@ -1216,7 +1258,7 @@ function wheelSectionHTML(){
   }else{
     var nextAt=wheelNextAt()||Date.now();
     var left=nextAt-Date.now();
-    h+='<button class="btn" disabled>'+t('spin')+'</button>'
+    h+='<button class="btn" data-act="wheel-spin" style="opacity:.65">'+t('spin')+'</button>'
       +'<div class="muted">'+t('nextSpin')+' <b data-countdown="'+nextAt+'">'+fmtCountdown(left)+'</b></div>';
   }
   return h+'</div>';
@@ -2568,6 +2610,11 @@ document.addEventListener('click',function(e){
       S.modeSel.botDifficulty=el.getAttribute('data-val');
       showSheet(modeSetupHTML(S.modeSel.mode));break;
     case 'mode-create':{
+      if(S.creating)break;
+      S.creating=true;
+      el.disabled=true;var startLabel=el.textContent;
+      el.textContent=S.lang==='en'?'Starting…':'جارٍ البدء…';
+      clearSavedRoom();
       var ms=S.modeSel;
       var fillChk=$('#fillBotsChk'),passEl=$('#roomPass');
       var size=ms.mode==='teams'?4:(ms.mode==='challenge'?2:ms.size);
@@ -2576,7 +2623,14 @@ document.addEventListener('click',function(e){
         fillBots:fillChk?fillChk.checked:ms.fillBots,
         password:passEl?passEl.value:'',
         botDifficulty:ms.botDifficulty})
-        .then(function(data){sfx('click');enterRoom(data.room,false)}).catch(errToast);
+        .then(function(data){
+          if(!data||!data.room)throw new Error('server_error');
+          sfx('click');enterRoom(data.room,false);
+        }).catch(errToast)
+        .then(function(){
+          S.creating=false;
+          if(el.parentNode){el.disabled=false;el.textContent=startLabel}
+        });
       break}
     case 'mode-join':{
       var code=($('#joinCode')||{}).value||'';
@@ -2718,6 +2772,8 @@ document.addEventListener('click',function(e){
       break}
     /* rewards */
     case 'wheel-spin':{
+      if(S.wheelBusy)break;
+      S.wheelBusy=true;
       el.disabled=true;
       api('/api/wheel/spin',{token:S.token}).then(function(data){
         var prizes=arr((S.settings.wheel||{}).prizes);
@@ -2737,9 +2793,17 @@ document.addEventListener('click',function(e){
           if(data.player)S.player=data.player;
           sfx('win');buzz([100,50,160]);
           toast('🎡 '+((data.prize&&data.prize.label)||'🎁'));
+          S.wheelBusy=false;
           render();
         },4300);
-      }).catch(function(e){el.disabled=false;errToast(e)});
+      }).catch(function(e){
+        S.wheelBusy=false;
+        if(e&&e.message==='wheel_wait'&&e.data&&e.data.nextAt&&S.player){
+          S.player.wheel={nextAt:e.data.nextAt,canSpin:false};
+          render();
+        }else if(el.parentNode)el.disabled=false;
+        errToast(e);
+      });
       break}
     case 'mission-claim':
       api('/api/mission/claim',{token:S.token,missionId:el.getAttribute('data-id')})
