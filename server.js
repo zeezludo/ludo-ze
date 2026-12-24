@@ -12,7 +12,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'db.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const AVATARS = ['boy-blue', 'girl-pink', 'boy-yellow', 'princess', 'sunglasses', 'saudi-man', 'hijab-girl', 'grandpa', 'grandma', 'little-girl'];
-const avatarUrl = id => '/assets/avatars/' + (AVATARS.includes(id) ? id : AVATARS[0]) + '.png';
+const avatarUrl = id => '/assets/' + (AVATARS.includes(id) ? id : AVATARS[0]) + '.png';
 
 /* ---------------- settings defaults ---------------- */
 const DEFAULT_SETTINGS = {
@@ -44,7 +44,7 @@ const DEFAULT_SETTINGS = {
     commentator: true, training: true, kids: true, english: true, boardGifts: true,
     emotes: true, playerCard: true, friendAlerts: true, visitorCounter: true,
     showOnlineOnHome: false, support: true, shine: true, goldenSquares: true,
-    quickMode: true, challenge: true, privateRooms: true, winSnapshot: true,
+    quickMode: true, challenge: true, privateRooms: true, winSnapshot: true, voiceChat: true,
   },
   game: {
     turnSeconds: 30, extendSeconds: 10, startingCoins: 500,
@@ -246,7 +246,7 @@ function buildCatalog() {
   imagePieces.forEach(([id, name, icon, set], i) => {
     const colors = set === 'princess' ? ['pink', 'purple', 'peach', 'blue'] : ['red', 'green', 'yellow', 'blue'];
     const images = {};
-    colors.forEach(c => { images[c] = '/assets/tokens/' + set + '-' + c + '.png'; });
+    colors.forEach(c => { images[c] = '/assets/' + set + '-' + c + '.png'; });
     if (set === 'princess') { images.red = images.pink; images.green = images.purple; images.yellow = images.peach; }
     out.push(mkItem(id, 'piece', name, icon, i === 0 ? 1 : 2 + i * 2, i === 0 ? 0 : 250 + i * 220, false,
       { imageSet: set, image: images[colors[0]], images, colors }));
@@ -394,7 +394,16 @@ function getPlayer(token, profile) {
   }
   ensurePlayerFields(p);
   if (profile && isPlain(profile)) {
-    if (typeof profile.name === 'string' && profile.name.trim()) p.name = profile.name.trim().slice(0, 20);
+    if (typeof profile.name === 'string' && profile.name.trim()) {
+      const nm = profile.name.trim().slice(0, 24);
+      if (p.username && profile.usernameSync) {
+        // unified name/username: rename both when valid and free
+        const clash = Object.values(db.players).some(x => x !== p && x.username &&
+          x.username.toLowerCase() === nm.toLowerCase());
+        if (validUsername(nm) && !clash) { p.username = nm; p.name = nm; }
+      } else if (!p.username) p.name = nm;
+      else p.name = p.username; // keep display name = username
+    }
     if (AVATARS.includes(profile.avatar)) p.avatar = profile.avatar;
     if (typeof profile.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(profile.color)) p.color = profile.color;
     if (typeof profile.vipColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(profile.vipColor) && isVip(p)) p.vipColor = profile.vipColor;
@@ -579,6 +588,7 @@ function createRoom(opts) {
     code, mode: opts.mode, size: opts.size, fillBots: !!opts.fillBots,
     status: 'lobby', seats: [], spectators: new Map(),
     game: null, chat: [], gifts: [], boardGifts: [], punches: [], punchWindow: null,
+    voice: { presence: {}, signals: [], seq: 0 },
     rematchVotes: new Set(), rewards: null, rewardsGiven: false,
     createdAt: Date.now(), lastActivity: Date.now(), version: 1,
     turnDeadline: null, botActAt: 0,
@@ -638,6 +648,29 @@ function trainingHint(room, forToken) {
   else if (abs !== null && Ludo.isSafeAbs(abs)) reason = 'safe';
   else if (to >= 52) reason = 'homeColumn';
   return { tokenIdx: ti, reason };
+}
+/* ----- voice chat signaling (WebRTC mesh; audio is peer-to-peer,
+   the server only relays offer/answer/ICE between human seats) ----- */
+function voiceEnabled(room) { return !!(S().features.voiceChat && !room.kids); }
+function voicePrune(room) {
+  if (!room.voice) room.voice = { presence: {}, signals: [], seq: 0 };
+  const now = Date.now();
+  for (const tok of Object.keys(room.voice.presence)) {
+    const seat = room.seats.find(x => x.token === tok);
+    if (!seat || seat.isBot || seat.takenOver || now - room.voice.presence[tok].at > 20000)
+      delete room.voice.presence[tok];
+  }
+  room.voice.signals = room.voice.signals.filter(sg => now - sg.at < 60000).slice(-300);
+}
+function voicePeers(room, forToken) {
+  voicePrune(room);
+  const viewer = db.players[forToken];
+  const muted = viewer ? (viewer.muted || []) : [];
+  return room.seats.map((seat, i) => {
+    const pr = room.voice.presence[seat.token];
+    if (!pr || seat.isBot || muted.includes(seat.token)) return null;
+    return { seat: i, muted: !!pr.muted };
+  }).filter(Boolean);
 }
 function roomState(room, forToken) {
   const now = Date.now();
@@ -703,6 +736,7 @@ function roomState(room, forToken) {
     punches: room.punches.slice(-20),
     punchWindow: room.punchWindow && room.punchWindow.until > now ? room.punchWindow : null,
     rematchVotes: room.seats.map((s, i) => room.rematchVotes.has(s.token) ? i : -1).filter(i => i >= 0),
+    voice: { enabled: voiceEnabled(room), peers: voiceEnabled(room) ? voicePeers(room, forToken) : [] },
     rewards: room.rewards || null,
     hint: trainingHint(room, forToken),
   };
@@ -951,6 +985,9 @@ setInterval(() => {
   }
   // cleanup old rooms / queue results / tournaments
   for (const [code, room] of rooms) {
+    // never delete a match still in progress (e.g. kids mode has no turn
+    // timer, so a slow game can look inactive); only stale lobbies/finished
+    if (room.status === 'playing' && room.game && !room.game.done) continue;
     if (now - room.lastActivity > 2 * 60 * 60 * 1000) rooms.delete(code);
   }
   for (const [token, r] of queueResults) if (now - r.at > 5 * 60 * 1000) queueResults.delete(token);
@@ -1144,7 +1181,7 @@ const server = http.createServer(async (req, res) => {
       player.username = username;
       player.passSalt = crypto.randomBytes(16).toString('hex');
       player.passHash = hashPassword(body.password, player.passSalt);
-      if (typeof body.name === 'string' && body.name.trim()) player.name = body.name.trim().slice(0, 20);
+      player.name = username; // unified: display name = username
       if (AVATARS.includes(body.avatar)) player.avatar = body.avatar;
       player.onlineAt = Date.now(); player.lastSeen = Date.now();
       saveDb();
@@ -1163,6 +1200,24 @@ const server = http.createServer(async (req, res) => {
       player.onlineAt = Date.now(); player.lastSeen = Date.now();
       saveDb();
       return sendJson(res, 200, { token: player.token, player: publicPlayer(player, true) });
+    }
+    if (p === '/api/auth/change-password' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      if (!player.username || !player.passHash) return err(res, 400, 'not_registered');
+      const curHash = hashPassword(body.currentPassword || '', player.passSalt || '');
+      const curOk = curHash.length === player.passHash.length &&
+        crypto.timingSafeEqual(Buffer.from(curHash), Buffer.from(player.passHash));
+      if (!curOk) return err(res, 401, 'wrong_current_password');
+      if (!validPassword(body.newPassword)) return err(res, 400, 'bad_password');
+      if (String(body.newPassword) === String(body.currentPassword)) return err(res, 400, 'same_password');
+      player.passSalt = crypto.randomBytes(16).toString('hex');
+      player.passHash = hashPassword(body.newPassword, player.passSalt);
+      player.onlineAt = Date.now(); player.lastSeen = Date.now();
+      saveDb();
+      return sendJson(res, 200, { ok: true, player: publicPlayer(player, true) });
     }
     if (p === '/api/photo' && req.method === 'POST') {
       const body = await readBody(req);
@@ -1377,8 +1432,10 @@ const server = http.createServer(async (req, res) => {
       if (body.password && !S().features.privateRooms) return err(res, 403, 'private_disabled');
       let size = [2, 3, 4].includes(body.size) ? body.size : 4;
       if (mode === 'teams') size = 4;
-      const immediate = ['bots', 'training', 'challenge'].includes(mode) ||
-        ((mode === 'kids' || mode === 'quick') && body.fillBots);
+      /* challenge vs a friend must stay in lobby until the friend joins;
+         only auto-start when bots were explicitly requested */
+      const immediate = ['bots', 'training'].includes(mode) ||
+        ((mode === 'kids' || mode === 'quick' || mode === 'challenge') && body.fillBots);
       const room = createRoom({
         mode, size,
         fillBots: immediate ? true : !!body.fillBots,
@@ -1497,6 +1554,7 @@ const server = http.createServer(async (req, res) => {
         return reply();
       }
       if (action === 'leave') {
+        if (room.voice) delete room.voice.presence[body.token];
         if (spectator && !seat) { room.spectators.delete(body.token); touch(room); return sendJson(res, 200, { ok: true }); }
         if (!seat) return err(res, 403, 'not_in_room');
         room.spectators.delete(body.token);
@@ -1518,6 +1576,44 @@ const server = http.createServer(async (req, res) => {
       }
       if (!needSeat()) return;
 
+      if (action === 'voice') {
+        if (!S().features.voiceChat) return err(res, 403, 'voice_disabled');
+        if (room.kids) return err(res, 403, 'not_for_kids');
+        voicePrune(room);
+        const sub = String(body.sub || 'poll');
+        if (sub === 'leave') {
+          delete room.voice.presence[body.token];
+        } else {
+          room.voice.presence[body.token] = { muted: !!body.muted, at: Date.now() };
+        }
+        if (sub === 'signal') {
+          const to = parseInt(body.toSeat, 10);
+          const target = room.seats[to];
+          const kind = String(body.kind || '');
+          if (!target || target.isBot || target.takenOver || to === seatIdx ||
+              !['offer', 'answer', 'ice', 'bye'].includes(kind))
+            return err(res, 400, 'bad_voice_signal');
+          const dataStr = JSON.stringify(body.data == null ? null : body.data);
+          if (!dataStr || dataStr.length > 24000) return err(res, 400, 'bad_voice_signal');
+          const tp = db.players[target.token];
+          const mutedEither = (player && (player.muted || []).includes(target.token)) ||
+            (tp && (tp.muted || []).includes(body.token));
+          if (!mutedEither) {
+            room.voice.signals.push({ id: ++room.voice.seq, from: body.token, to: target.token,
+              kind, data: body.data == null ? null : body.data, at: Date.now() });
+            if (room.voice.signals.length > 300) room.voice.signals.splice(0, room.voice.signals.length - 300);
+          }
+        }
+        const since = parseInt(body.since, 10) || 0;
+        const signals = room.voice.signals
+          .filter(sg => sg.to === body.token && sg.id > since)
+          .map(sg => ({ id: sg.id, from: room.seats.findIndex(x => x.token === sg.from),
+            kind: sg.kind, data: sg.data }))
+          .filter(sg => sg.from >= 0);
+        return sendJson(res, 200, { ok: true, voice: {
+          enabled: true, peers: voicePeers(room, body.token), signals,
+          seq: room.voice.seq } });
+      }
       if (action === 'start') {
         if (!seat.host) return err(res, 403, 'host_only');
         if (room.status !== 'lobby') return err(res, 409, 'already_started');
@@ -1547,9 +1643,9 @@ const server = http.createServer(async (req, res) => {
         touch(room);
       } else if (action === 'boardgift') {
         if (!S().features.boardGifts) return err(res, 403, 'board_gifts_disabled');
-        const kinds = ['rose', 'tomato', 'heart', 'star'];
+        const kinds = ['rose', 'tomato', 'heart', 'star', 'taser'];
         if (!kinds.includes(body.gift)) return err(res, 400, 'bad_gift');
-        if (room.kids && body.gift === 'tomato') return err(res, 403, 'not_for_kids');
+        if (room.kids && (body.gift === 'tomato' || body.gift === 'taser')) return err(res, 403, 'not_for_kids');
         const to = parseInt(body.toSeat, 10);
         if (!room.seats[to] || to === seatIdx) return err(res, 400, 'bad_target');
         if (Date.now() - seat.boardGiftAt < 3000) return err(res, 429, 'rate_limited');
