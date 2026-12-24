@@ -225,6 +225,10 @@ html[dir=ltr] .corners .pcard{direction:ltr}
   min-height:64px;overflow:visible}
 .pcard.turn{border-color:var(--accent);box-shadow:0 0 16px rgba(255,183,3,.5)}
 .pcard.me{border-color:rgba(46,230,107,.65)}
+.pcard.speaking{border-color:#2ee66b;box-shadow:0 0 0 3px rgba(46,230,107,.75),0 0 20px rgba(46,230,107,.8)}
+.voice-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:8px 10px;
+  background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px}
+.voice-badge{font-size:14px}
 .pcard.empty{opacity:.35;display:flex;align-items:center;justify-content:center;font-weight:800}
 .pcard .pname{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px}
 .pcard .psub{font-size:11.5px;color:var(--muted);font-weight:700;display:flex;gap:6px;align-items:center}
@@ -714,7 +718,7 @@ var ERR_AR={
   no_profile:'انتهت الجلسة، حاول مرة أخرى',bad_credentials:'اسم المستخدم أو كلمة المرور غير صحيحة',
   bad_username:'اسم المستخدم غير صالح',bad_password:'كلمة المرور غير صالحة',
   username_taken:'اسم المستخدم مستخدم من قبل',already_registered:'الحساب مسجل من قبل',
-  not_registered:'الحساب غير مسجل',room_not_found:'الغرفة غير موجودة',not_found:'غير موجود',
+  not_registered:'الحساب غير مسجل',wrong_current_password:'كلمة المرور الحالية غير صحيحة',same_password:'كلمة المرور الجديدة نفس الحالية',room_not_found:'الغرفة غير موجودة',not_found:'غير موجود',
   wrong_password:'كلمة مرور الغرفة غير صحيحة',room_full:'الغرفة ممتلئة',
   already_started:'بدأت المباراة من قبل',need_players:'نحتاج لاعبين أكثر للبدء',
   not_your_turn:'مو دورك الآن',not_your_roll:'مو دورك في الرمي',not_your_move:'مو دورك في التحرك',
@@ -739,7 +743,7 @@ var ERR_AR={
   already_used:'استخدمتها من قبل في هذا القيم',hide_own_turn_before_roll:'الإخفاء يكون في دورك قبل الرمي',
   tournament_full:'البطولة ممتلئة',mission_not_found:'المهمة غير موجودة',bad_phrase:'عبارة غير صالحة',
   bad_gift:'هدية غير صالحة',bad_target:'هدف غير صالح',bad_item:'عنصر غير صالح',bad_action:'إجراء غير صالح',
-  not_for_kids:'مو مناسب لوضع الأطفال',no_request:'ما فيه طلب صداقة',cannot_ban_moderator:'ما تقدر تحظر مشرفاً',
+  not_for_kids:'مو مناسب لوضع الأطفال',voice_disabled:'الدردشة الصوتية موقفة من الإدارة',bad_voice_signal:'تعذر إرسال إشارة الصوت',no_request:'ما فيه طلب صداقة',cannot_ban_moderator:'ما تقدر تحظر مشرفاً',
   report_not_found:'البلاغ غير موجود',unknown_action:'إجراء غير معروف',
   server_error:'صار خطأ، حاول مرة أخرى'
 };
@@ -1320,6 +1324,14 @@ function profileCardHTML(){
   if(p.username){
     h+='<div class="row" style="margin-top:12px"><span class="chip">✅ '+esc(p.username)+'</span>'
       +'<button class="btn ghost sm" data-act="logout">🚪 '+(en?'Sign out':'تسجيل الخروج')+'</button></div>';
+    h+='<label class="flabel">🔐 '+(en?'Change password':'تغيير كلمة المرور')+'</label>'
+      +'<label class="flabel">'+(en?'Current password':'كلمة المرور الحالية')+'</label>'
+      +'<input class="field" id="curPassword" type="password" autocomplete="current-password" placeholder="">'
+      +'<label class="flabel">'+(en?'New password':'كلمة المرور الجديدة')+'</label>'
+      +'<input class="field" id="newPassword" type="password" autocomplete="new-password" placeholder="">'
+      +'<label class="flabel">'+(en?'Confirm new password':'تأكيد كلمة المرور الجديدة')+'</label>'
+      +'<input class="field" id="newPassword2" type="password" autocomplete="new-password" placeholder="">'
+      +'<div class="row" style="margin-top:10px"><button class="btn" style="flex:1" data-act="change-password">🔐 '+(en?'Change password':'تغيير كلمة المرور')+'</button></div>';
   }
   h+='</div>';
   return h;
@@ -2088,7 +2100,9 @@ function playerCardHTML(seat,idx){
   var fx=S.fx[idx];
   var mutedCodes=(S.player&&S.player.muted)||[];
   var isMuted=seat.code&&mutedCodes.indexOf(seat.code)>-1;
-  var h='<div class="pcard'+(isTurn?' turn':'')+(seat.isMe?' me':'')+'" id="pcard-'+idx+'" '
+  var inVoice=voicePeerList().some(function(vp){return vp.seat===idx})||(seat.isMe&&VC.on);
+  var voiceMuted=seat.isMe?VC.muted:(voicePeerList().filter(function(vp){return vp.seat===idx})[0]||{}).muted;
+  var h='<div class="pcard'+(isTurn?' turn':'')+(seat.isMe?' me':'')+((typeof VC!=='undefined'&&VC.speaking[idx])?' speaking':'')+'" id="pcard-'+idx+'" '
     +'style="border-top:5px solid '+COLOR_HEX[color]+'">';
   if(bubble&&Date.now()-bubble.at<4200)h+='<div class="bubble">'+esc(bubble.text)+'</div>';
   if(fx&&Date.now()-fx.at<1600)h+='<div class="fx-overlay">'+fx.icon+'</div>';
@@ -2115,11 +2129,13 @@ function playerCardHTML(seat,idx){
     +'<span>🏠 '+fmtNum(homeCountOf(seat,idx))+'/4</span>'
     +(seat.team!=null?'<span>🤝 '+(Number(seat.team)+1)+'</span>':'')
     +(seat.shield?'<span>🛡️</span>':'')+(isMuted?'<span>🔇</span>':'')
+    +(inVoice?'<span class="voice-badge">'+(voiceMuted?'🔇':'🎙️')+'</span>':'')
     +pieceDiscHTML(seat.piece||'glossy',color,22)
     +'</div></div></div>';
   /* icons row */
   h+='<div class="picons">';
   if(seat.isMe&&room.status==='playing'){
+    if(feat('voiceChat')&&!room.kids)h+='<button class="mini-icon'+(VC.on&&!VC.muted?' armed':'')+'" data-act="'+(VC.on?'voice-mute':'voice-join')+'" title="🎤">'+(VC.on?(VC.muted?'🔇':'🎙️'):'🎤')+'</button>';
     if(feat('phrases'))h+='<button class="mini-icon" data-act="open-phrases" title="💬">💬</button>';
     if(feat('emotes'))h+='<button class="mini-icon" data-act="open-emotes" title="😀">😀</button>';
     if(feat('powers')){
@@ -2191,6 +2207,7 @@ function matchHTML(){
     });
     for(var i=(room.seats||[]).length;i<(room.size||4);i++)
       h+='<div class="list-item muted">⏳ '+(S.lang==='en'?'Empty seat':'مقعد فارغ')+'</div>';
+    h+=voiceBarHTML();
     h+=inviteBoxHTML(room.code);
     var friends=arr(p.friends).filter(function(f){return f.online});
     if(friends.length&&feat('friends')){
@@ -2244,6 +2261,7 @@ function matchHTML(){
       +'<div class="muted" style="margin:6px 0">'+t('roomCode')+': <b dir="ltr">'+esc(room.code)+'</b></div>'
       +'<button class="btn block" data-act="copy-invite" data-url="'+esc(location.origin+location.pathname+'?room='+encodeURIComponent(room.code))+'">📋 '+t('copyLink')+'</button></div>';
   }
+  h+=voiceBarHTML();
   h+=cornersHTML(extras);
   if(game.done||room.status==='done'){
     var votes=Array.isArray(room.rematchVotes)?room.rematchVotes.length:(room.rematchVotes||0);
@@ -2493,6 +2511,7 @@ function setRoom(room,spectating){
   S.mySeatIdx=me?(room.seats||[]).indexOf(me):-1;
   if(me)S.spectating=false;
   saveRoomCode(room,S.spectating);
+  if(typeof voiceOnRoomUpdate==='function')voiceOnRoomUpdate();
   if(first){
     clearTokenAnim();
     S.seenChat={};S.seenGifts={};S.seenBoardGifts={};S.seenPunches={};S.splats={};S.zaps={};S.hearts={};S._zapMarks=[];
@@ -2799,6 +2818,7 @@ var roomGoneHandledFor='';
 function handleRoomGone(code){
   if(code&&roomGoneHandledFor===code&&!S.room)return;
   roomGoneHandledFor=code||'';
+  if(typeof stopVoice==='function')stopVoice(false);
   stopRoomPolling();clearSavedRoom();clearTokenAnim();
   S.room=null;S.spectating=false;S.mySeatIdx=-1;S.resultsShownFor='';
   S.view='home';
@@ -2851,6 +2871,7 @@ function enterRoom(room,spectating){
   window.scrollTo(0,0);
 }
 function leaveRoomUI(){
+  if(typeof stopVoice==='function')stopVoice(true);
   clearSavedRoom();
   stopRoomPolling();clearTokenAnim();
   S.room=null;S.spectating=false;S.mySeatIdx=-1;S.resultsShownFor='';
@@ -2947,6 +2968,282 @@ function updateTimerUI(){
   });
 }
 setInterval(updateTimerUI,250);
+/* ---------- voice chat (WebRTC mesh, signaling via room voice action) ---------- */
+var VC={on:false,muted:false,joining:false,stream:null,peers:{},since:0,timer:null,
+  roomCode:'',speaking:{},analysers:{},audioCtx:null,seatSig:'',levelTimer:null};
+function voiceAllowed(){
+  return feat('voiceChat')&&!!S.room&&!S.room.kids&&!S.spectating&&!!mySeat()
+    &&(S.room.status==='playing'||S.room.status==='lobby');
+}
+function voicePeerList(){
+  var v=S.room&&S.room.voice;
+  return (v&&Array.isArray(v.peers))?v.peers:[];
+}
+function voiceBarHTML(){
+  if(!voiceAllowed())return '';
+  var en=S.lang==='en';
+  var others=voicePeerList().filter(function(p){return p.seat!==S.mySeatIdx}).length;
+  var h='<div class="voice-bar">';
+  if(!VC.on){
+    h+='<button class="btn sm" data-act="voice-join">🎤 '+(en?'Voice chat':'دردشة صوتية')+'</button>'
+      +'<span class="muted">'+(others
+        ?('🎤 '+fmtNum(others)+' '+(en?'in voice — tap to join':'في الصوتية — اضغط للانضمام'))
+        :(en?'Talk with the players':'تكلم مع اللاعبين بصوتك'))+'</span>';
+  }else{
+    var conn=Object.keys(VC.peers).filter(function(k){
+      var pc=VC.peers[k].pc;return pc&&(pc.connectionState==='connected'||pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed');
+    }).length;
+    h+='<button class="btn sm'+(VC.muted?' is-disabled':'')+'" data-act="voice-mute">'
+      +(VC.muted?'🔇 '+(en?'Unmute':'فتح المايك'):'🎙️ '+(en?'Mute':'كتم المايك'))+'</button>'
+      +'<button class="btn ghost sm" data-act="voice-leave">📴 '+(en?'Leave voice':'إنهاء الصوتية')+'</button>'
+      +'<span class="muted">🎤 '+(others
+        ?fmtNum(conn)+'/'+fmtNum(others)+' '+(en?'connected':'متصل')
+        :(en?'Waiting for others to join voice…':'بانتظار انضمام الباقين للصوتية…'))+'</span>';
+  }
+  return h+'</div>';
+}
+function voiceApi(sub,extra){
+  var payload=Object.assign({token:S.token,sub:sub,muted:VC.muted,since:VC.since},extra||{});
+  return api('/api/room/'+encodeURIComponent(VC.roomCode||S.room.code)+'/voice',payload);
+}
+function voiceSend(toSeat,kind,data){
+  voiceApi('signal',{toSeat:toSeat,kind:kind,data:data}).catch(function(){});
+}
+function voiceAnalyser(idx,stream){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!VC.audioCtx)VC.audioCtx=new AC();
+    if(VC.audioCtx.state==='suspended')VC.audioCtx.resume().catch(function(){});
+    voiceDropAnalyser(idx);
+    var src=VC.audioCtx.createMediaStreamSource(stream);
+    var an=VC.audioCtx.createAnalyser();an.fftSize=512;
+    src.connect(an);
+    VC.analysers[idx]={src:src,an:an,data:new Uint8Array(an.fftSize)};
+  }catch(e){}
+}
+function voiceDropAnalyser(idx){
+  var a=VC.analysers[idx];
+  if(a){try{a.src.disconnect()}catch(e){}delete VC.analysers[idx]}
+  delete VC.speaking[idx];
+}
+function voiceLevels(){
+  Object.keys(VC.analysers).forEach(function(idx){
+    var a=VC.analysers[idx];a.an.getByteTimeDomainData(a.data);
+    var sum=0;for(var i=0;i<a.data.length;i++){var d=(a.data[i]-128)/128;sum+=d*d}
+    var rms=Math.sqrt(sum/a.data.length);
+    var speaking=rms>0.045&&!(String(idx)===String(S.mySeatIdx)&&VC.muted);
+    if(!!VC.speaking[idx]!==speaking){
+      VC.speaking[idx]=speaking;
+      var card=document.getElementById('pcard-'+idx);
+      if(card)card.classList.toggle('speaking',speaking);
+    }
+  });
+}
+function voiceClosePeer(idx,sendBye){
+  var p=VC.peers[idx];if(!p)return;
+  if(sendBye)voiceSend(Number(idx),'bye',null);
+  try{p.pc.close()}catch(e){}
+  if(p.audio){try{p.audio.srcObject=null;p.audio.remove()}catch(e){}}
+  voiceDropAnalyser(idx);
+  delete VC.peers[idx];
+}
+function voicePeer(idx){
+  if(VC.peers[idx])return VC.peers[idx];
+  var pc=new RTCPeerConnection({iceServers:[
+    {urls:'stun:stun.l.google.com:19302'},
+    {urls:'stun:stun1.l.google.com:19302'}]});
+  var peer={pc:pc,audio:null,pendingIce:[],makingOffer:false};
+  VC.peers[idx]=peer;
+  if(VC.stream)VC.stream.getAudioTracks().forEach(function(tr){pc.addTrack(tr,VC.stream)});
+  pc.onicecandidate=function(ev){
+    if(ev.candidate)voiceSend(idx,'ice',ev.candidate.toJSON?ev.candidate.toJSON():ev.candidate);
+  };
+  pc.ontrack=function(ev){
+    var stream=ev.streams&&ev.streams[0];
+    if(!stream)return;
+    if(!peer.audio){
+      peer.audio=document.createElement('audio');
+      peer.audio.autoplay=true;peer.audio.playsInline=true;
+      peer.audio.setAttribute('playsinline','');
+      peer.audio.style.display='none';
+      document.body.appendChild(peer.audio);
+    }
+    peer.audio.srcObject=stream;
+    var pr=peer.audio.play();if(pr&&pr.catch)pr.catch(function(){});
+    voiceAnalyser(idx,stream);
+  };
+  pc.onconnectionstatechange=function(){
+    if(pc.connectionState==='failed'||pc.connectionState==='closed'){
+      /* one ICE restart attempt by the deterministic initiator */
+      if(pc.connectionState==='failed'&&S.mySeatIdx<idx&&VC.on)voiceOffer(idx,true);
+    }
+    if(VC.on)render();
+  };
+  return peer;
+}
+function voiceOffer(idx,restart){
+  var peer=voicePeer(idx);
+  if(peer.makingOffer)return;
+  peer.makingOffer=true;
+  var opts=restart?{iceRestart:true}:undefined;
+  peer.pc.createOffer(opts).then(function(offer){
+    return peer.pc.setLocalDescription(offer);
+  }).then(function(){
+    voiceSend(idx,'offer',peer.pc.localDescription);
+  }).catch(function(){}).then(function(){peer.makingOffer=false});
+}
+function voiceHandleSignal(sg){
+  var idx=sg.from;
+  if(idx==null||idx===S.mySeatIdx||!VC.on)return;
+  var seat=(S.room.seats||[])[idx];
+  if(!seat||seat.isBot)return;
+  var mutedCodes=(S.player&&S.player.muted)||[];
+  if(seat.code&&mutedCodes.indexOf(seat.code)>-1)return;
+  if(sg.kind==='bye'){voiceClosePeer(idx,false);render();return}
+  var peer=voicePeer(idx),pc=peer.pc;
+  if(sg.kind==='offer'){
+    /* glare: lower seat index wins as initiator */
+    if(S.mySeatIdx<idx&&(pc.signalingState!=='stable'))return;
+    pc.setRemoteDescription(new RTCSessionDescription(sg.data)).then(function(){
+      peer.pendingIce.splice(0).forEach(function(c){
+        pc.addIceCandidate(new RTCIceCandidate(c)).catch(function(){});
+      });
+      return pc.createAnswer();
+    }).then(function(ans){return pc.setLocalDescription(ans)})
+      .then(function(){voiceSend(idx,'answer',pc.localDescription)})
+      .catch(function(){});
+  }else if(sg.kind==='answer'){
+    if(pc.signalingState==='have-local-offer'){
+      pc.setRemoteDescription(new RTCSessionDescription(sg.data)).then(function(){
+        peer.pendingIce.splice(0).forEach(function(c){
+          pc.addIceCandidate(new RTCIceCandidate(c)).catch(function(){});
+        });
+      }).catch(function(){});
+    }
+  }else if(sg.kind==='ice'&&sg.data){
+    if(pc.remoteDescription&&pc.remoteDescription.type){
+      pc.addIceCandidate(new RTCIceCandidate(sg.data)).catch(function(){});
+    }else peer.pendingIce.push(sg.data);
+  }
+}
+function voiceSyncPeers(peers){
+  if(!VC.on)return;
+  var mutedCodes=(S.player&&S.player.muted)||[];
+  var wanted={};
+  (peers||[]).forEach(function(p){
+    if(p.seat===S.mySeatIdx)return;
+    var seat=(S.room.seats||[])[p.seat];
+    if(!seat||seat.isBot)return;
+    if(seat.code&&mutedCodes.indexOf(seat.code)>-1)return;
+    wanted[p.seat]=true;
+    if(S.mySeatIdx<p.seat&&!VC.peers[p.seat])voiceOffer(p.seat,false);
+    else if(!VC.peers[p.seat])voicePeer(p.seat); /* wait for their offer */
+  });
+  Object.keys(VC.peers).forEach(function(idx){
+    if(!wanted[idx])voiceClosePeer(idx,false);
+  });
+}
+function voicePoll(){
+  if(!VC.on||!S.room)return;
+  voiceApi('poll').then(function(data){
+    var v=data.voice||{};
+    if(typeof v.seq==='number')VC.since=Math.max(VC.since,v.seq);
+    arr(v.signals).forEach(voiceHandleSignal);
+    if(S.room&&S.room.voice)S.room.voice.peers=arr(v.peers);
+    voiceSyncPeers(arr(v.peers));
+  }).catch(function(e){
+    if(e&&(e.message==='voice_disabled'||e.message==='not_for_kids')){
+      stopVoice(false);
+      toast('🎤 '+(S.lang==='en'?'Voice chat is off':'الدردشة الصوتية موقفة من الإدارة'));
+      render();
+    }
+  });
+}
+function joinVoice(){
+  var en=S.lang==='en';
+  if(VC.on||VC.joining)return;
+  if(!voiceAllowed()){
+    toast(S.room&&S.room.kids?'🧒 '+(en?'No voice chat in kids mode':'لا توجد دردشة صوتية في وضع الأطفال')
+      :'🎤 '+(en?'Voice chat is unavailable here':'الدردشة الصوتية غير متاحة هنا'));
+    return;
+  }
+  if(!window.RTCPeerConnection||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    toast('🎤 '+(en?'Your browser does not support voice chat':'متصفحك لا يدعم الدردشة الصوتية'));
+    return;
+  }
+  VC.joining=true;unlockAudio();
+  navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
+  .then(function(stream){
+    VC.stream=stream;VC.muted=false;VC.since=0;
+    VC.roomCode=S.room.code;
+    VC.seatSig=(S.room.seats||[]).map(function(x){return x.code||x.name}).join('|');
+    return voiceApi('join').then(function(data){
+      VC.on=true;VC.joining=false;
+      var v=data.voice||{};
+      if(typeof v.seq==='number')VC.since=v.seq;
+      if(S.room&&S.room.voice)S.room.voice.peers=arr(v.peers);
+      voiceAnalyser(S.mySeatIdx,stream);
+      voiceSyncPeers(arr(v.peers));
+      VC.timer=setInterval(voicePoll,700);
+      VC.levelTimer=setInterval(voiceLevels,180);
+      toast('🎤 '+(en?'Voice chat on — others must tap 🎤 too':'الدردشة الصوتية شغالة — لازم الباقين يضغطون 🎤 بعد'));
+      render();
+    });
+  }).catch(function(e){
+    VC.joining=false;
+    if(VC.stream){VC.stream.getTracks().forEach(function(tr){tr.stop()});VC.stream=null}
+    var msg=String(e&&e.message||'');
+    if(e&&(e.status===404||msg==='unknown_action'||msg==='not_found')){
+      toast('🎤 '+(en?'Voice chat needs the server update first':'الدردشة الصوتية تحتاج تحديث السيرفر أولاً'),null,null,8000);
+    }else if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){
+      toast('🎤 '+(en?'Allow microphone access in your browser settings, then tap again'
+        :'اسمح بالوصول للمايك من إعدادات المتصفح ثم اضغط مرة أخرى'),null,null,9000);
+    }else if(e&&(e.name==='NotFoundError'||e.name==='OverconstrainedError')){
+      toast('🎤 '+(en?'No microphone found on this device':'ما لقينا مايك في جهازك'));
+    }else if(msg==='voice_disabled'){
+      toast('🎤 '+(en?'Voice chat is off':'الدردشة الصوتية موقفة من الإدارة'));
+    }else if(msg==='not_for_kids'){
+      toast('🧒 '+(en?'No voice chat in kids mode':'لا توجد دردشة صوتية في وضع الأطفال'));
+    }else errToast(e);
+  });
+}
+function stopVoice(notify){
+  if(!VC.on&&!VC.stream)return;
+  var code=VC.roomCode;
+  Object.keys(VC.peers).forEach(function(idx){voiceClosePeer(idx,notify!==false)});
+  if(VC.timer){clearInterval(VC.timer);VC.timer=null}
+  if(VC.levelTimer){clearInterval(VC.levelTimer);VC.levelTimer=null}
+  if(VC.stream){VC.stream.getTracks().forEach(function(tr){tr.stop()});VC.stream=null}
+  Object.keys(VC.analysers).forEach(voiceDropAnalyser);
+  VC.speaking={};VC.on=false;VC.muted=false;VC.since=0;VC.roomCode='';
+  if(notify!==false&&code){
+    api('/api/room/'+encodeURIComponent(code)+'/voice',
+      {token:S.token,sub:'leave',muted:true,since:0}).catch(function(){});
+  }
+}
+function toggleVoiceMute(){
+  if(!VC.on)return;
+  VC.muted=!VC.muted;
+  if(VC.stream)VC.stream.getAudioTracks().forEach(function(tr){tr.enabled=!VC.muted});
+  voiceApi('poll').catch(function(){});
+  render();
+}
+/* called from setRoom: keep voice in step with the room */
+function voiceOnRoomUpdate(){
+  if(!VC.on)return;
+  if(!S.room||S.room.code!==VC.roomCode||S.room.kids||S.spectating||!feat('voiceChat')){
+    stopVoice(true);return;
+  }
+  var sig=(S.room.seats||[]).map(function(x){return x.code||x.name}).join('|');
+  if(sig!==VC.seatSig){
+    /* seats shifted (lobby join/leave): renegotiate cleanly */
+    VC.seatSig=sig;
+    Object.keys(VC.peers).forEach(function(idx){voiceClosePeer(idx,true)});
+    voicePoll();
+  }
+}
+
 /* ---------- sheets: phrases / emotes / gifts / player menu ---------- */
 function phrasesList(){
   var tx=texts();
@@ -3185,6 +3482,21 @@ document.addEventListener('click',function(e){
         .then(function(data){refreshPlayer(data);toast('✅ '+t('login'));
           return loadHome()}).then(render).catch(errToast);
       break}
+    case 'change-password':{
+      var curP=($('#curPassword')||{}).value||'';
+      var newP=($('#newPassword')||{}).value||'';
+      var newP2=($('#newPassword2')||{}).value||'';
+      if(!curP){toast('⚠️ '+(S.lang==='en'?'Current password':'كلمة المرور الحالية'));break}
+      if(!newP||newP.length<4||!(/^\d+$/.test(newP)||(/^[A-Za-z0-9]+$/.test(newP)&&/[A-Za-z]/.test(newP)&&/\d/.test(newP)))){toast('⚠️ '+t('password'));break}
+      if(newP!==newP2){toast('⚠️ '+(S.lang==='en'?'New passwords do not match':'كلمتا المرور الجديدتان غير متطابقتين'));break}
+      if(newP===curP){toast('⚠️ '+(S.lang==='en'?'New password is the same as current':'كلمة المرور الجديدة نفس الحالية'));break}
+      api('/api/auth/change-password',{token:S.token,currentPassword:curP,newPassword:newP})
+        .then(function(data){if(data.player)refreshPlayer(data);
+          toast('✅ '+(S.lang==='en'?'Password changed':'تم تغيير كلمة المرور'));render()})
+        .catch(function(e){
+          if(e&&e.message==='not_found')toast('⚠️ '+(S.lang==='en'?'Changing password needs the server update first':'تغيير كلمة المرور يحتاج تحديث السيرفر أولاً'));
+          else errToast(e)});
+      break}
     /* friends */
     case 'friend-add':{
       var target=(($('#friendTarget')||{}).value||'').trim();
@@ -3366,6 +3678,9 @@ document.addEventListener('click',function(e){
       leaveRoomUI();break}
     case 'rematch':
       roomAction('rematch').then(function(){S.resultsShownFor=''}).catch(errToast);break;
+    case 'voice-join':joinVoice();break;
+    case 'voice-mute':toggleVoiceMute();break;
+    case 'voice-leave':stopVoice(true);render();break;
     case 'open-phrases':openPhrases(false);break;
     case 'open-cheers':openPhrases(true);break;
     case 'open-emotes':openEmotes();break;
@@ -3392,7 +3707,10 @@ document.addEventListener('click',function(e){
         if(S.player){
           S.player.muted=S.player.muted||[];
           var i=S.player.muted.indexOf(mSeat.code);
-          if(i>-1)S.player.muted.splice(i,1);else S.player.muted.push(mSeat.code);
+          if(i>-1)S.player.muted.splice(i,1);
+          else{S.player.muted.push(mSeat.code);
+            var mIdx=(S.room.seats||[]).indexOf(mSeat);
+            if(mIdx>-1&&typeof voiceClosePeer==='function')voiceClosePeer(mIdx,true);}
         }
         render();
       }).catch(errToast);

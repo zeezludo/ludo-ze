@@ -92,13 +92,13 @@ async function loadAll(full){
 }
 setInterval(()=>{if(adminToken&&S)loadAll(false);},10000); // poll stats/lists only — never clobber unsaved form edits
 
-const FEATURES={chat:'💬 العبارات الجاهزة',sounds:'🔊 الأصوات',publicMatch:'🌍 اللعب العام (مطابقة)',coins:'🪙 الكوينز',photoUpload:'📷 رفع الصور للاعبين',captureFx:'💥 مؤثرات الأسر',hide:'🙈 الاختباء',extend:'⏰ تمديد الوقت',shield:'🛡️ الدرع',punch:'🥊 اللكمة',nearFinish:'🏁 قرب النهاية',teams:'👥 وضع الفرق',tournament:'🏆 البطولات',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',friends:'🤝 الأصدقاء',spectate:'👀 المشاهدة',commentator:'🎙️ المعلّق',training:'🏋️ التدريب ضد البوت',kids:'🧒 وضع الأطفال',english:'🇬🇧 الإنجليزية',boardGifts:'🎁 هدايا على اللوحة',emotes:'😀 الإيموجي',playerCard:'🪪 بطاقة اللاعب',friendAlerts:'🔔 تنبيهات الأصدقاء',visitorCounter:'👥 عدّاد الزوار',showOnlineOnHome:'🟢 المتصلون الآن',support:'❤️ الدعم',shine:'✨ اللمعة',goldenSquares:'🟨 المربعات الذهبية',quickMode:'⚡ الوضع السريع',challenge:'⚔️ التحدي',privateRooms:'🔒 الغرف الخاصة',winSnapshot:'📸 لقطة الفوز'};
+const FEATURES={chat:'💬 العبارات الجاهزة',sounds:'🔊 الأصوات',publicMatch:'🌍 اللعب العام (مطابقة)',coins:'🪙 الكوينز',photoUpload:'📷 رفع الصور للاعبين',captureFx:'💥 مؤثرات الأسر',hide:'🙈 الاختباء',extend:'⏰ تمديد الوقت',shield:'🛡️ الدرع',punch:'🥊 اللكمة',nearFinish:'🏁 قرب النهاية',teams:'👥 وضع الفرق',tournament:'🏆 البطولات',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',friends:'🤝 الأصدقاء',spectate:'👀 المشاهدة',commentator:'🎙️ المعلّق',training:'🏋️ التدريب ضد البوت',kids:'🧒 وضع الأطفال',english:'🇬🇧 الإنجليزية',boardGifts:'🎁 هدايا على اللوحة',emotes:'😀 الإيموجي',playerCard:'🪪 بطاقة اللاعب',friendAlerts:'🔔 تنبيهات الأصدقاء',visitorCounter:'👥 عدّاد الزوار',showOnlineOnHome:'🟢 المتصلون الآن',support:'❤️ الدعم',shine:'✨ اللمعة',goldenSquares:'🟨 المربعات الذهبية',quickMode:'⚡ الوضع السريع',challenge:'⚔️ التحدي',privateRooms:'🔒 الغرف الخاصة',winSnapshot:'📸 لقطة الفوز',voiceChat:'🎤 الدردشة الصوتية بالقيم'};
 const HOME_LABELS={friends:'🤝 الأصدقاء',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',leaderboard:'📅 صدارة الأسبوع',winners:'🏆 آخر الفائزين'};
 
 function normalize(s){
   s.texts=Object.assign({title:'Ludo ZE',subtitle1:'',subtitle2:'',welcome:'',supportText:'',supportUrl:'',phrases:[],kidsPhrases:[],emotes:[],announcement:'',maintenance:false,maintenanceText:''},s.texts);
   s.theme=Object.assign({bg:'#1a1446',bg2:'#0d0a2a',accent:'#ffd94d',card:'#241c55',red:'#e63946',green:'#2a9d4a',yellow:'#f4b400',blue:'#2470c9',font:'Almarai',logoFont:'Titan One',boardSize:100,tokenSize:100,diceSize:100,logoImage:''},s.theme);
-  s.features=Object.assign({},s.features);
+  s.features=Object.assign({voiceChat:true},s.features);
   s.game=Object.assign({turnSeconds:20,extendSeconds:10,startingCoins:500,coinRewards:[200,100,50,20],botDifficulty:'normal',publicWaitSeconds:15},s.game);
   s.vip=Object.assign({coinBonusPct:50,xpBonusPct:50},s.vip);
   s.gifts=s.gifts||[];s.wheel=Object.assign({waitHours:24,enabled:true,prizes:[]},s.wheel);
@@ -408,7 +408,7 @@ function renderPlayers(){
       ${p.canUploadPhoto?`<button class="small ghost" onclick="revokeUpload('${p.token}')">منع الرفع</button>`:`<button class="small" onclick="pAct('${p.token}','grantUpload')">السماح بالرفع 📷</button>`}
       <button class="small" onclick="sendGiftPack('${p.token}')">🎁 حزمة</button>
       ${p.moderator?`<button class="small ghost" onclick="pAct('${p.token}','revokeModerator')">إلغاء الإشراف</button>`:`<button class="small" onclick="pAct('${p.token}','makeModerator')">🛡️ جعله مشرفاً</button>`}
-      ${p.username?`<button class="small ghost" onclick="pAct('${p.token}','resetPassword')">🔑 تصفير كلمة المرور</button>`:''}
+      ${p.username?`<button class="small ghost" onclick="pAct('${p.token}','resetPassword')">🔑 تغيير كلمة المرور</button>`:''}
       ${banLabel(p.ban)?`<button class="small green" onclick="pAct('${p.token}','unban')">رفع الحظر</button>`:`<button class="small red" onclick="banPlayer('${p.token}')">⛔ حظر</button>`}
       <button class="small ghost" onclick="pAct('${p.token}','reset')">تصفير التقدم</button>
       <button class="small red" onclick="pAct('${p.token}','delete')">🗑️ حذف اللاعب</button>
@@ -425,7 +425,12 @@ function pAct(token,action){
   else if(action==='grantXp'){const a=num('كم XP تمنح؟','100');if(a!=null&&!isNaN(a))playerPost({token,action,amount:a});}
   else if(action==='setLevel'){const a=num('المستوى الجديد:','5');if(a!=null&&!isNaN(a))playerPost({token,action,amount:a});}
   else if(action==='grantVip'){const d=num('كم يوم VIP؟ (0 = دائم)','30');if(d!=null&&!isNaN(d))playerPost({token,action,days:d});}
-  else if(action==='resetPassword'){const pw=prompt('كلمة المرور الجديدة للاعب (أحرف وأرقام فقط):');if(pw)playerPost({token,action,password:pw});}
+  else if(action==='resetPassword'){
+    const pw=prompt('كلمة المرور الجديدة للاعب:');if(pw===null)return;
+    if(!(pw.length>=4&&pw.length<=64&&(/^\d+$/.test(pw)||(/^[A-Za-z0-9]+$/.test(pw)&&/[A-Za-z]/.test(pw)&&/\d/.test(pw))))){toast('كلمة المرور غير صالحة ⚠️');return;}
+    const pw2=prompt('تأكيد كلمة المرور الجديدة:');if(pw2===null)return;
+    if(pw!==pw2){toast('كلمتا المرور غير متطابقتين ⚠️');return;}
+    playerPost({token,action,password:pw});}
   else if(action==='reset'){if(confirm('تصفير تقدم هذا اللاعب (كوينز/مستوى/فوز)؟'))playerPost({token,action});}
   else if(action==='delete'){if(confirm('⚠️ حذف هذا اللاعب نهائياً؟ لا يمكن التراجع.'))playerPost({token,action});}
   else if(action==='makeModerator'){if(confirm('جعل هذا اللاعب مشرفاً؟ سيقدر على حظر اللاعبين ومعالجة البلاغات.'))playerPost({token,action});}
