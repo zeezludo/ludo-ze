@@ -18,7 +18,8 @@ main{max-width:980px;margin:auto;padding:14px 12px 90px}
 .stat{background:#241c55;border:1px solid #ffffff22;border-radius:16px;padding:12px;text-align:center}
 .stat b{font-size:26px;display:block}.stat span{color:#cfc8ff;font-size:13px}
 .sec{background:#1d1745;border:1px solid #ffffff22;border-radius:16px;margin-bottom:10px;overflow:hidden}
-.sec>h2{margin:0;padding:14px;font-size:17px;cursor:pointer;display:flex;justify-content:space-between;user-select:none}
+.sec>h2{margin:0;padding:14px;font-size:17px;cursor:pointer;display:flex;justify-content:space-between;user-select:none;color:#fff;-webkit-text-fill-color:#fff}
+.sec>h2 .arr{color:#ffd94d;-webkit-text-fill-color:#ffd94d}
 .sec>.body{display:none;padding:0 14px 14px}.sec.open>.body{display:block}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 label{display:block;font-size:13px;color:#cfc8ff;margin-bottom:4px}
@@ -250,6 +251,14 @@ function renderSections(keepOpen){
       <div><label>عنصر من خزانتي</label><select id="giftItem"><option value="">— بدون —</option>${CATALOG.map(i=>`<option value="${esc(i.id)}">${esc(i.icon||'🎲')} ${esc(i.name)}</option>`).join('')}</select></div>
     </div><button class="gold" style="margin-top:8px" onclick="sendGiftPack()">إرسال الحزمة 🎁</button>
     <p class="muted">لإرسالها للاعب واحد استخدم زر «🎁 حزمة» في بطاقته بالأسفل.</p></div>
+    <div class="item" style="margin-top:10px"><b>🗑️ حذف جماعي</b>
+      <div class="row" style="margin-top:8px">
+        <button class="small ghost" onclick="selectShownPlayers()">☑️ تحديد الظاهرين</button>
+        <button class="small ghost" onclick="clearPlayerSelection()">إلغاء التحديد</button>
+        <button class="small red" id="bulkDeleteBtn" onclick="bulkDeleteSelected()">🗑️ حذف المحددين (0)</button>
+        <button class="small red" onclick="bulkDeleteGuests()">🧹 حذف كل الضيوف/لاعبين الاختبار</button>
+      </div>
+      <p class="muted">«حذف الضيوف/الاختبار» يحذف فقط من ليس له حساب مسجل (بدون اسم مستخدم) ولعب 0 مباراة أو اسمه يبدو اسم اختبار، ولا يمس VIP أو المشرفين أو الحسابات المسجلة. الحذف نهائي ولا يمكن التراجع عنه.</p></div>
     <div id="playersList" style="margin-top:10px"></div>`),
 
   sec('rooms','🚪 الغرف النشطة','<div id="roomsList"></div>'),
@@ -339,11 +348,42 @@ const banLabel=b=>{
   if(until&&until>Date.now())return '⛔ محظور حتى '+new Date(until).toLocaleString('ar');
   return b.reason?'⛔ محظور':'';
 };
+const selectedPlayers=new Set();
+function shownPlayers(){
+  const q=playerQuery.trim().toLowerCase();
+  return PLAYERS.filter(p=>!q||[p.name,p.username,p.code].some(v=>String(v||'').toLowerCase().includes(q)));
+}
+function updateBulkBtn(){const b=$('#bulkDeleteBtn');if(b)b.textContent=`🗑️ حذف المحددين (${selectedPlayers.size})`;}
+function togglePlayerSelect(token,on){on?selectedPlayers.add(token):selectedPlayers.delete(token);updateBulkBtn();}
+function selectShownPlayers(){shownPlayers().forEach(p=>selectedPlayers.add(p.token));renderPlayers();}
+function clearPlayerSelection(){selectedPlayers.clear();renderPlayers();}
+const isTestLike=p=>/audit|test|اختبار|تجرب/i.test(String(p.name||'')+' '+String(p.username||''));
+const isGuestOrTest=p=>!p.username&&!p.vip&&!p.moderator&&((p.games??0)===0||isTestLike(p));
+async function bulkDeletePlayers(list,label){
+  if(!list.length)return toast('لا لاعبين مطابقين للحذف');
+  const names=list.slice(0,15).map(p=>p.name||'لاعب').join('، ')+(list.length>15?' …':'');
+  if(!confirm(`⚠️ ${label}: سيُحذف ${list.length} لاعب نهائياً ولا يمكن التراجع.\n${names}\n\nمتأكد؟`))return;
+  let done=0,failed=0;
+  for(const p of list){
+    try{await api('/api/admin/player',{method:'POST',body:{token:p.token,action:'delete'}});done++;selectedPlayers.delete(p.token);}
+    catch(e){failed++;}
+    toast(`جاري الحذف… ${done+failed}/${list.length}`);
+  }
+  toast(`حُذف ${done} لاعب ✅`+(failed?` · فشل ${failed}`:''));
+  loadAll(false);
+}
+function bulkDeleteSelected(){
+  bulkDeletePlayers(PLAYERS.filter(p=>selectedPlayers.has(p.token)),'حذف المحددين');
+}
+function bulkDeleteGuests(){
+  bulkDeletePlayers(PLAYERS.filter(isGuestOrTest),'حذف الضيوف/لاعبين الاختبار');
+}
 function renderPlayers(){
   const el=$('#playersList');if(!el)return;
-  const q=playerQuery.trim().toLowerCase();
-  const list=PLAYERS.filter(p=>!q||[p.name,p.username,p.code].some(v=>String(v||'').toLowerCase().includes(q)));
+  const list=shownPlayers();
+  updateBulkBtn();
   el.innerHTML=list.length?list.map(p=>`<div class="card">
+    <label class="tgl" title="تحديد للحذف الجماعي"><input type="checkbox" ${selectedPlayers.has(p.token)?'checked':''} onchange="togglePlayerSelect('${p.token}',this.checked)"></label>
     ${(p.photo||p.avatarUrl||(p.avatar&&String(p.avatar).startsWith('data:')?p.avatar:''))?`<img src="${p.photo||p.avatarUrl||p.avatar}">`:`<div class="avatar">${esc(p.avatar&&p.avatar.length<=4?p.avatar:'🎲')}</div>`}
     <div style="flex:1;min-width:190px"><b>${esc(p.name||'لاعب')}</b>
       ${p.online?'<span class="badge green">🟢 متصل</span>':''}

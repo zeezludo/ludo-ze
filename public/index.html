@@ -408,7 +408,7 @@ var S={
   lang:localStorage.getItem('ludoze_lang')||'ar',
   settings:null,catalog:[],avatars:AVATARS.slice(),visitorCount:null,onlineCount:null,
   player:null,leaderboard:[],winners:[],room:null,tournament:null,
-  view:'home',invTab:'dice',openSections:{},
+  view:'home',invTab:'dice',authTab:'register',openSections:{},
   modeSel:{mode:'bots',size:4,fillBots:true,password:'',botDifficulty:'normal',code:''},
   sound:localStorage.getItem('ludoze_sound')!=='0',
   commentator:localStorage.getItem('ludoze_commentator')!=='0',
@@ -446,7 +446,7 @@ var EN={home:'Home',friends:'Friends',inventory:'Vault',leaderboard:'Leaderboard
  tapToken:'Tap the glowing token ✨',leave:'Leave',rematch:'Rematch 🔁',backHome:'Home 🏠',results:'Results 🏆',
  missions:'Missions 🎯',wheel:'Luck Wheel 🎡',season:'Season Path 🛤️',achievements:'Achievements 🏅',
  winners:'Winners Board 🏆',support:'Support the site ❤️',visitors:'Visitors',online:'Online now',
- admin:'⚙️ Admin',profile:'My Profile',name:'Name',save:'Save',register:'Register',login:'Login',
+ admin:'⚙️ Admin',profile:'My Profile',name:'Name',save:'Save',register:'Create account',login:'Sign in',
  username:'Username',password:'Password',friendCode:'Friend code',copy:'Copy',copied:'Copied ✅',
  chooseMode:'Choose a mode',bots:'Vs Bots 🤖',friendsRoom:'Friends Room 👥',publicMatch:'Public Match 🌍',
  teams:'Teams 2v2 🤝',tournament:'Tournament 🏆',quick:'Quick ⚡',challenge:'Challenge 1v1 ⚔️',
@@ -473,7 +473,7 @@ var AR={home:'الرئيسية',friends:'الأصدقاء',inventory:'خزانت
  tapToken:'اضغط القطعة المضيئة ✨',leave:'خروج',rematch:'إعادة اللعب 🔁',backHome:'الرئيسية 🏠',results:'النتيجة 🏆',
  missions:'مهام اليوم 🎯',wheel:'عجلة الحظ 🎡',season:'مسار جوائز الموسم 🛤️',achievements:'إنجازاتي 🏅',
  winners:'لوحة الفائزين 🏆',support:'ادعم الموقع ❤️',visitors:'عدد الزوار',online:'المتواجدون الآن',
- admin:'⚙️ الإدارة',profile:'حسابي',name:'الاسم',save:'حفظ',register:'تسجيل حساب',login:'دخول',
+ admin:'⚙️ الإدارة',profile:'حسابي',name:'الاسم',save:'حفظ',register:'تسجيل حساب جديد',login:'تسجيل الدخول',
  username:'اسم المستخدم',password:'كلمة المرور',friendCode:'كود الصديق',copy:'نسخ',copied:'تم النسخ ✅',
  chooseMode:'اختر نمط اللعب',bots:'ضد الروبوتات 🤖',friendsRoom:'غرفة أصدقاء 👥',publicMatch:'مباراة عامة 🌍',
  teams:'فرق 2 ضد 2 🤝',tournament:'بطولة 🏆',quick:'سريع ⚡',challenge:'تحدي 1 ضد 1 ⚔️',
@@ -625,6 +625,11 @@ var ERR_AR={
   host_only:'المضيف فقط يقدر يسوي هذا',moderator_only:'هذا للمشرفين فقط',
   tournament_not_found:'البطولة غير موجودة',not_in_tournament:'أنت مو داخل بطولة',
   no_punch_window:'انتهى وقت اللكمة',no_targets:'ما فيه هدف متاح',
+  not_complete:'ما أكملت المهمة بعد',not_reached:'ما وصلت للنقاط المطلوبة بعد',
+  tier_not_found:'المرحلة غير موجودة',not_done:'المباراة ما انتهت بعد',
+  room_full:'الغرفة ممتلئة',queue_full:'حاول بعد شوي',invalid_mode:'نمط غير صالح',
+  invalid_size:'عدد لاعبين غير صالح',not_host:'المضيف فقط يقدر يبدأ',
+  already_in_tournament:'أنت داخل بطولة من قبل',tournament_started:'بدأت البطولة من قبل',
   server_error:'صار خطأ، حاول مرة أخرى'
 };
 function errToast(e){
@@ -953,7 +958,7 @@ function avatarSrc(p){
   if(p.photo)return flatAsset(p.photo);
   if(p.avatarUrl)return flatAsset(p.avatarUrl);
   var a=p.avatar||'boy-blue';
-  if(/^https?:|^data:|^\/ /.test(a))return a;
+  if(/^(https?:|data:|\/)/.test(a))return flatAsset(a);
   if(a.indexOf('/')>-1||a.indexOf('.')>-1)return flatAsset(a);
   return '/assets/'+a+'.png';
 }
@@ -982,6 +987,22 @@ function nameHTML(p,extraStyle){
     +(vip?'👑 ':'')+esc(p?p.name||'':'')+'</span>';
 }
 function fmtNum(n){return Number(n||0).toLocaleString(S.lang==='en'?'en-US':'ar-SA')}
+function vipExpiryText(v){
+  var en=S.lang==='en';
+  if(!v)return en?' · permanent':' · دائم';
+  var ms=Number(v);
+  if(!isFinite(ms)||ms<=0){
+    var d0=new Date(v); if(isNaN(d0.getTime()))return en?' · permanent':' · دائم'; ms=d0.getTime();
+  }
+  if(ms<1e12)ms*=1000; /* seconds -> ms */
+  /* far-future grants (e.g. 3650 days) read as permanent */
+  if(ms-Date.now()>1000*86400000)return en?' · permanent':' · دائم';
+  var d=new Date(ms);
+  var ds;
+  try{ds=d.toLocaleDateString(en?'en-GB':'ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long',year:'numeric'})}
+  catch(e){ds=d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()}
+  return (en?' · until ':' · حتى ')+ds;
+}
 function fmtCountdown(ms){
   if(ms<=0)return '0:00';
   var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
@@ -1025,10 +1046,18 @@ function xpPct(p){
   if(next>0)return clamp(Math.round(cur/next*100),0,100);
   return 0;
 }
+function wheelNextAt(){
+  var p=S.player;if(!p)return null;
+  var v=p.wheelNextAt||(p.wheel&&p.wheel.nextAt)||null;
+  if(!v)return null;
+  var ms=typeof v==='number'?v:new Date(v).getTime();
+  return isFinite(ms)&&ms>0?ms:null;
+}
 function wheelReady(){
   var p=S.player;if(!p)return false;
-  if(!p.wheelNextAt)return true;
-  return Date.now()>=new Date(p.wheelNextAt).getTime();
+  if(p.wheel&&p.wheel.canSpin===true)return true;
+  var next=wheelNextAt();if(!next)return true;
+  return Date.now()>=next;
 }
 function claimableMissions(){
   var p=S.player;if(!p||!p.missions)return 0;
@@ -1063,7 +1092,7 @@ function profileCardHTML(){
   h+='<div class="muted">⭐ '+t('level')+' '+fmtNum(p.level||1)
     +' · 🏆 '+fmtNum(p.wins)+' '+t('wins')+' · 🎲 '+fmtNum(p.games)+' '+t('games')+'</div>';
   if(p.username)h+='<div class="muted">@'+esc(p.username)+'</div>';
-  h+='<div class="muted">👑 VIP: '+(p.vip?('مفعّل ✅'+(p.vipUntil?' · حتى '+esc(String(p.vipUntil).slice(0,10)):'')):'غير مفعّل — يمنحه الأدمن من لوحة الإدارة')+'</div>';
+  h+='<div class="muted">👑 VIP: '+(p.vip?((S.lang==='en'?'Active ✅':'مفعّل ✅')+esc(vipExpiryText(p.vipUntil))):(S.lang==='en'?'Not active — granted by admin':'غير مفعّل — يمنحه الأدمن من لوحة الإدارة'))+'</div>';
   h+='</div></div>';
   /* avatar picker: 10 defaults only */
   h+='<label class="flabel">'+(S.lang==='en'?'Choose avatar':'اختر صورتك')+'</label><div class="avatar-grid">';
@@ -1092,13 +1121,31 @@ function profileCardHTML(){
     h+='<div class="row" style="margin-top:10px"><span class="chip">🆔 '+t('friendCode')+': <b dir="ltr">'+esc(p.code)+'</b></span>'
       +'<button class="btn ghost sm" data-act="copy-code">'+t('copy')+'</button></div>';
   }
-  /* optional register / login */
-  h+='<label class="flabel">'+t('username')+'</label>'
-    +'<input class="field" id="authUsername" autocomplete="username" value="'+esc(p.username||'')+'">'
-    +'<label class="flabel">'+t('password')+'</label>'
-    +'<input class="field" id="authPassword" type="password" autocomplete="current-password" placeholder="">'
-    +'<div class="row"><button class="btn sm" data-act="register">'+t('register')+'</button>'
-    +'<button class="btn ghost sm" data-act="login">'+t('login')+'</button></div>';
+  /* optional register / login — separate tabs, each with its own fields */
+  var en=S.lang==='en';
+  var authTab=(S.authTab==='login'||S.authTab==='register')?S.authTab:(p.username?'login':'register');
+  h+='<div class="tabs" role="tablist" style="margin-top:14px">'
+    +'<button role="tab" aria-selected="'+(authTab==='register')+'" class="'+(authTab==='register'?'sel':'')+'" data-act="auth-tab" data-tab="register">🆕 '+t('register')+'</button>'
+    +'<button role="tab" aria-selected="'+(authTab==='login')+'" class="'+(authTab==='login'?'sel':'')+'" data-act="auth-tab" data-tab="login">🔑 '+t('login')+'</button></div>';
+  if(authTab==='register'){
+    h+='<div class="muted">'+(en?'New here? Create an account to save your progress on any device.':'جديد هنا؟ أنشئ حساباً جديداً لحفظ تقدمك على أي جهاز.')+'</div>'
+      +'<label class="flabel">'+t('username')+'</label>'
+      +'<input class="field" id="regUsername" autocomplete="username" value="">'
+      +'<label class="flabel">'+t('password')+'</label>'
+      +'<input class="field" id="regPassword" type="password" autocomplete="new-password" placeholder="">'
+      +'<div class="row" style="margin-top:10px"><button class="btn" style="flex:1" data-act="register">🆕 '+t('register')+'</button></div>';
+  }else{
+    h+='<div class="muted">'+(en?'Already have an account? Sign in with your username and password.':'عندك حساب من قبل؟ سجّل دخولك باسم المستخدم وكلمة المرور.')+'</div>'
+      +'<label class="flabel">'+t('username')+'</label>'
+      +'<input class="field" id="loginUsername" autocomplete="username" value="'+esc(p.username||'')+'">'
+      +'<label class="flabel">'+t('password')+'</label>'
+      +'<input class="field" id="loginPassword" type="password" autocomplete="current-password" placeholder="">'
+      +'<div class="row" style="margin-top:10px"><button class="btn" style="flex:1" data-act="login">🔑 '+t('login')+'</button></div>';
+  }
+  if(p.username){
+    h+='<div class="row" style="margin-top:12px"><span class="chip">✅ @'+esc(p.username)+'</span>'
+      +'<button class="btn ghost sm" data-act="logout">🚪 '+(en?'Sign out':'تسجيل الخروج')+'</button></div>';
+  }
   h+='</div>';
   return h;
 }
@@ -1167,9 +1214,10 @@ function wheelSectionHTML(){
   if(wheelReady()){
     h+='<button class="btn" data-act="wheel-spin">'+t('spin')+'</button>';
   }else{
-    var left=new Date(S.player.wheelNextAt).getTime()-Date.now();
+    var nextAt=wheelNextAt()||Date.now();
+    var left=nextAt-Date.now();
     h+='<button class="btn" disabled>'+t('spin')+'</button>'
-      +'<div class="muted">'+t('nextSpin')+' <b data-countdown="'+esc(S.player.wheelNextAt)+'">'+fmtCountdown(left)+'</b></div>';
+      +'<div class="muted">'+t('nextSpin')+' <b data-countdown="'+nextAt+'">'+fmtCountdown(left)+'</b></div>';
   }
   return h+'</div>';
 }
@@ -1182,14 +1230,14 @@ function seasonSectionHTML(){
     var isObj=typeof tier==='object';
     var need=isObj?(tier.points||tier.need||tier.target||0):tier;
     var num=isObj?(tier.tier!=null?tier.tier:i+1):i+1;
-    var claimed=arr(se.claimed).indexOf(num)>-1||(isObj&&tier.claimed);
+    var claimed=arr(se.claimed).indexOf(i)>-1||arr(se.claimed).indexOf(num)>-1&&false||(isObj&&tier.claimed);
     var ready=!claimed&&(se.points||0)>=need;
     var reward=isObj?((tier.coins?'🪙 '+fmtNum(tier.coins)+' ':'')+(tier.xp?'⭐ '+fmtNum(tier.xp)+' XP':'')+(tier.label?esc(tier.label):'')):'';
     return '<div class="list-item"><span style="font-size:24px">'+(claimed?'✅':ready?'🎁':'🔒')+'</span>'
       +'<div style="flex:1"><b>'+(S.lang==='en'?'Tier ':'المرحلة ')+fmtNum(num)+'</b>'
       +'<div class="muted">'+fmtNum(need)+' '+(S.lang==='en'?'points':'نقطة')+(reward?' · '+reward:'')+'</div></div>'
       +(claimed?'<span class="chip">'+t('claimed')+'</span>'
-        :'<button class="btn sm" data-act="season-claim" data-tier="'+esc(num)+'" '+(ready?'':'disabled')+'>'+t('claim')+'</button>')
+        :'<button class="btn sm" data-act="season-claim" data-tier="'+i+'" '+(ready?'':'disabled')+'>'+t('claim')+'</button>')
       +'</div>';
   }).join('');
   return h;
@@ -1209,7 +1257,8 @@ function rankTableHTML(rows,emptyIcon){
   var medals=['🥇','🥈','🥉'];
   return '<table class="rank">'+rows.slice(0,20).map(function(r,i){
     var name=r.name||r.playerName||'—';
-    var val=r.wins!=null?('🏆 '+fmtNum(r.wins)):(r.coins!=null?'🪙 '+fmtNum(r.coins):(r.level!=null?'⭐ '+fmtNum(r.level):''));
+    var val=r.weeklyPoints!=null?('⭐ '+fmtNum(r.weeklyPoints)+' '+(S.lang==='en'?'pts':'نقطة'))
+      :(r.wins!=null?('🏆 '+fmtNum(r.wins)):(r.coins!=null?'🪙 '+fmtNum(r.coins):(r.level!=null?'⭐ '+fmtNum(r.level):'')));
     return '<tr><td style="width:44px;font-weight:800">'+(medals[i]||fmtNum(i+1))+'</td>'
       +'<td>'+avatarHTML(r,34,r.frame)+' <b>'+nameHTML(r)+'</b>'
       +(r.level!=null&&r.wins!=null?' <span class="muted">⭐ '+fmtNum(r.level)+'</span>':'')+'</td>'
@@ -1218,12 +1267,12 @@ function rankTableHTML(rows,emptyIcon){
 }
 function sectionHTML(key){
   var defs={
-    friends:{title:'👥 أصدقائي',feat:'friends',body:friendsSectionHTML},
+    friends:{title:'👥 '+(S.lang==='en'?'My friends':'أصدقائي'),feat:'friends',body:friendsSectionHTML},
     missions:{title:t('missions'),feat:'missions',body:missionsSectionHTML},
     wheel:{title:t('wheel'),feat:'wheel',body:wheelSectionHTML},
     season:{title:t('season'),feat:'season',body:seasonSectionHTML},
     achievements:{title:t('achievements'),feat:'achievements',body:achievementsSectionHTML},
-    leaderboard:{title:'🏆 صدارة الأسبوع',feat:'leaderboard',body:function(){return rankTableHTML(S.leaderboard,'🏆')}},
+    leaderboard:{title:'🏆 '+(S.lang==='en'?'Weekly leaderboard':'صدارة الأسبوع'),feat:'leaderboard',body:function(){return rankTableHTML(S.leaderboard,'🏆')}},
     winners:{title:t('winners'),feat:'winners',body:function(){return rankTableHTML(S.winners,'👑')}}
   };
   var d=defs[key];if(!d)return '';
@@ -1310,10 +1359,12 @@ function renderAnnouncementPopup(){
 function homeHTML(){
   var tx=texts(),p=S.player||{};
   var h=topBarHTML();
+  if(p.name)h+='<div style="text-align:center;margin:8px 0 0;font-size:20px;font-weight:800">'
+    +(S.lang==='en'?'Welcome, ':'أهلاً بك، ')+esc(p.name)+' 👋</div>';
   h+='<div style="text-align:center;margin:6px 0 2px">'+logoHTML('logo-big')+'</div>';
   h+='<div class="subtitle"><div>'+esc(tx.subtitle1||'')+'</div><div>'+esc(tx.subtitle2||'')+'</div></div>';
   h+=announcementBannerHTML();
-  if(tx.welcome)h+='<div class="muted" style="text-align:center;margin-top:6px">'+esc(tx.welcome)+'</div>';
+  /* greeting with player name is at the top; generic welcome text not duplicated */
   h+='<button class="btn play-btn" data-act="open-modes">'+t('play')+'</button>';
   var order=(S.settings.homeSectionOrder&&S.settings.homeSectionOrder.length)
     ?S.settings.homeSectionOrder:['friends','missions','wheel','season','achievements','leaderboard','winners'];
@@ -1358,6 +1409,10 @@ function segHTML(act,values,current,labels){
 }
 function modeSetupHTML(mode){
   var ms=S.modeSel;ms.mode=mode;
+  if(mode==='tournament'){if([4,8,16].indexOf(ms.size)<0)ms.size=4}
+  else if(mode==='teams')ms.size=4;
+  else if(mode==='challenge')ms.size=2;
+  else if([2,3,4].indexOf(ms.size)<0)ms.size=4;
   var titles={bots:t('bots'),friends:t('friendsRoom'),public:t('publicMatch'),teams:t('teams'),
     tournament:t('tournament'),quick:t('quick'),challenge:t('challenge'),training:t('training'),
     kids:t('kids'),spectate:t('spectate')};
@@ -1385,7 +1440,7 @@ function modeSetupHTML(mode){
     h+='<button class="btn block" data-act="queue-join" style="margin-top:12px">🌍 '+t('publicMatch')+'</button>';
     h+='<div id="queueStatus" class="muted" style="text-align:center;margin-top:10px"></div>';
   }else if(mode==='tournament'){
-    h+='<label class="flabel">'+t('size')+'</label>'+segHTML('mode-size',[4,8,16],ms.size===2||ms.size===3?4:ms.size);
+    h+='<label class="flabel">'+t('size')+'</label>'+segHTML('mode-size',[4,8,16],ms.size);
     h+='<button class="btn block" data-act="tourn-create" style="margin-top:12px">'+t('create')+'</button>';
     h+='<hr style="border-color:var(--line);margin:16px 0">';
     h+='<label class="flabel">'+t('roomCode')+'</label><input class="field" id="tournCode" dir="ltr" style="text-transform:uppercase">'
@@ -1406,8 +1461,8 @@ function modeSetupHTML(mode){
   h+='<button class="btn ghost block" data-act="open-modes" style="margin-top:14px">↩️ '+(S.lang==='en'?'Back':'رجوع')+'</button>';
   return h;
 }
-function inviteBoxHTML(code){
-  var url=location.origin+location.pathname+'?room='+encodeURIComponent(code);
+function inviteBoxHTML(code,param){
+  var url=location.origin+location.pathname+'?'+(param||'room')+'='+encodeURIComponent(code);
   var qr='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(url);
   return '<div class="card" style="margin:10px 0"><div class="row"><b>🔗 '+t('inviteLink')+'</b>'
     +'<span class="sp"></span><span class="chip" dir="ltr">'+esc(code)+'</span></div>'
@@ -1449,7 +1504,7 @@ function inventoryHTML(){
   var items=catalogItems().filter(function(it){return it.type===S.invTab});
   if(!items.length)h+='<div class="card muted">—</div>';
   h+='<div class="inv-grid">'+items.map(function(it){
-    var isOwned=owned.indexOf(it.id)>-1||(it.coins||0)===0&&(it.level||1)<=1;
+    var isOwned=owned.indexOf(it.id)>-1||((it.coins||0)===0&&(it.level||1)<=1&&!it.vipOnly);
     var isEq=eq[it.type]===it.id;
     var lvlOk=(p.level||1)>=(it.level||1);
     var afford=(p.coins||0)>=(it.coins||0);
@@ -1469,12 +1524,19 @@ function inventoryHTML(){
   }).join('')+'</div>';
   /* gifts received */
   var gifts=arr(p.giftsReceived);
+  if(!gifts.length&&p.giftsReceived&&typeof p.giftsReceived==='object'){
+    var giftDefs={};arr(S.settings.gifts).forEach(function(g){giftDefs[g.id]=g});
+    gifts=Object.keys(p.giftsReceived).map(function(id){
+      var def=giftDefs[id]||{};
+      return{id:id,name:def.name||id,icon:def.icon||'🎁',count:p.giftsReceived[id]};
+    });
+  }
   h+='<div class="card"><h3 style="margin:2px 0 8px">'+t('giftsReceived')+'</h3>';
   if(!gifts.length)h+='<div class="muted">—</div>';
   h+=gifts.slice().reverse().slice(0,30).map(function(g){
     return '<div class="list-item"><span style="font-size:30px">'+esc(g.icon||'🎁')+'</span>'
       +'<div style="flex:1"><b>'+esc(g.name||g.giftId||'')+'</b>'
-      +'<div class="muted">'+esc(g.fromName||g.from||'')+'</div></div></div>';
+      +'<div class="muted">'+esc(g.fromName||g.from||'')+(g.count?' × '+fmtNum(g.count):'')+'</div></div></div>';
   }).join('');
   h+='<div class="muted" style="margin-top:8px">🎁 '+t('giftsSent')+': '+fmtNum(
     Array.isArray(p.giftsSent)?p.giftsSent.length:(p.giftsSent||0))+'</div></div>';
@@ -1601,6 +1663,15 @@ function shareCanvas(canvas,filename){
   },'image/png');
 }
 /* ---------- tournament ---------- */
+function tournMyRoomCode(tn){
+  if(!tn)return null;
+  if(tn.myRoomCode)return tn.myRoomCode;
+  var found=null;
+  arr(tn.rounds).forEach(function(round){arr(round).forEach(function(m){
+    if(m&&m.myRoom&&m.roomCode)found=m.roomCode;
+  })});
+  return found;
+}
 function tournamentHTML(){
   var tn=S.tournament;
   var h=topBarHTML()+'<h2 style="margin:8px 2px">🏆 '+t('tournament')+'</h2>';
@@ -1616,10 +1687,11 @@ function tournamentHTML(){
       +(pl.isBot?' <span class="muted">'+t('bot')+'</span>':'')
       +(pl.withdrawn?' <span class="muted">🚪</span>':'')+'</div></div>';
   }).join('');
-  if(tn.myRoomCode)h+='<button class="btn block" data-act="tourn-my-room" data-code="'+esc(tn.myRoomCode)+'" style="margin-top:12px">🎲 '
+  var myRoom=tournMyRoomCode(tn);
+  if(myRoom)h+='<button class="btn block" data-act="tourn-my-room" data-code="'+esc(myRoom)+'" style="margin-top:12px">🎲 '
     +(S.lang==='en'?'Go to my match':'اذهب لمباراتي')+'</button>';
   if(tn.status==='waiting'||tn.status==='lobby'){
-    h+=inviteBoxHTML(tn.code);
+    h+=inviteBoxHTML(tn.code,'tourn');
     h+='<button class="btn block" data-act="tourn-start">'+t('start')+'</button>';
   }
   h+='<div class="row" style="margin-top:12px">'
@@ -1631,9 +1703,9 @@ function tournamentHTML(){
     rounds.forEach(function(round,ri){
       h+='<h4>'+(S.lang==='en'?'Round ':'الجولة ')+fmtNum(ri+1)+'</h4>';
       arr(round).forEach(function(m){
-        var a=typeof m.a==='object'?(m.a?m.a.name:'—'):(m.a||'—');
-        var b=typeof m.b==='object'?(m.b?m.b.name:'—'):(m.b||'—');
-        var w=typeof m.winner==='object'?(m.winner?m.winner.name:''):(m.winner||'');
+        var a=m.aName||(typeof m.a==='object'?(m.a?m.a.name:'—'):((arr(tn.players)[m.a]||{}).name||m.a||'—'));
+        var b=m.bName||(typeof m.b==='object'?(m.b?m.b.name:'—'):((arr(tn.players)[m.b]||{}).name||m.b||'—'));
+        var w=m.winnerName||(typeof m.winner==='object'?(m.winner?m.winner.name:''):((arr(tn.players)[m.winner]||{}).name||(typeof m.winner==='string'?m.winner:'')));
         h+='<div class="bracket-match"><b>'+esc(a)+'</b> ⚔️ <b>'+esc(b)+'</b>'
           +(w?'<div class="muted">🏆 '+esc(w)+'</div>':'')
           +(m.roomCode?' <span class="chip" dir="ltr">'+esc(m.roomCode)+'</span>':'')+'</div>';
@@ -1858,20 +1930,23 @@ function playerCardHTML(seat,idx){
   h+='</div></div>';
   return h;
 }
-function cornersHTML(bottomLeftExtra,bottomRightExtra){
+function cornersHTML(extras){
   var room=S.room,rot=boardRotation();
+  extras=extras||{};
   var byCorner={TL:null,TR:null,BL:null,BR:null};
   arr(room.seats).forEach(function(seat,idx){
     byCorner[displayCorner(seatColor(seat,idx),rot)]={seat:seat,idx:idx};
   });
-  function card(c){var e=byCorner[c];return e?playerCardHTML(e.seat,e.idx):'<div class="pcard empty">—</div>'}
-  /* own side is always BL: dice+roll sit under/beside own card, bottom-left */
-  return '<div class="corners">'+card('TL')+card('TR')+'</div>'
+  function stack(c){
+    var e=byCorner[c];
+    return '<div class="col-stack">'
+      +(e?playerCardHTML(e.seat,e.idx):'<div class="pcard empty">—</div>')
+      +(extras[c]||'')+'</div>';
+  }
+  /* dice sits beside the CURRENT turn player's card/corner only */
+  return '<div class="corners">'+stack('TL')+stack('TR')+'</div>'
     +boardHTML()
-    +'<div class="bottom-corners">'
-    +'<div class="col-stack">'+card('BL')+(bottomLeftExtra||'')+'</div>'
-    +'<div class="col-stack">'+card('BR')+(bottomRightExtra||'')+'</div>'
-    +'</div>';
+    +'<div class="bottom-corners">'+stack('BL')+stack('BR')+'</div>';
 }
 function matchHTML(){
   var room=S.room,game=room.game||{},p=S.player||{};
@@ -1883,7 +1958,16 @@ function matchHTML(){
   if(specCount)h+='<span class="chip">👀 '+fmtNum(specCount)+'</span>';
   h+=toggleIconsHTML();
   h+='<button class="icon-btn sm" data-act="leave-room" title="'+t('leave')+'">🚪</button></div>';
-  if(room.training&&room.hint)h+='<div class="announce">🎓 '+esc(room.hint)+'</div>';
+  if(room.training&&room.hint){
+    var hintTxt=typeof room.hint==='string'?room.hint:(function(){
+      var reasons={leaveBase:'أخرج قطعة من القاعدة',capture:'اكل قطعة الخصم!',home:'وصّل القطعة للبيت',
+        safe:'حرّك قطعة لمكان آمن ⭐',golden:'المربع الذهبي ✨',advance:'قدّم قطعتك للأمام'};
+      var r=reasons[room.hint.reason]||room.hint.reason||'';
+      return (S.lang==='en'?'Suggested move: token ':'الحركة المقترحة: القطعة ')
+        +fmtNum((room.hint.tokenIdx||0)+1)+(r?' — '+r:'');
+    })();
+    h+='<div class="announce">🎓 '+esc(hintTxt)+'</div>';
+  }
   if(room.kids)h+='<div class="announce">🧒 '+t('kids')+'</div>';
   var gameStarted=!!(game.seats&&game.seats.length&&game.phase);
   if(room.status!=='playing'&&room.status!=='done'&&!game.done&&!gameStarted){
@@ -1925,7 +2009,7 @@ function matchHTML(){
   var canRoll=myTurn&&game.phase==='roll';
   var mustMove=myTurn&&game.phase==='move';
   var diceVal=S.diceShown!=null?S.diceShown:(game.dice||1);
-  var diceSkinId=(turnSeat&&turnSeat.diceSkin)||(me&&me.diceSkin)||((p.equipped||{}).dice);
+  var diceSkinId=(turnSeat&&turnSeat.diceSkin)||'dice-sadu';
   var turnLabel;
   if(game.done)turnLabel='🏁 '+t('gameOver');
   else if(S.spectating)turnLabel='👀 '+t('turnOf')+' '+esc(turnSeat?turnSeat.name:'');
@@ -1934,16 +2018,21 @@ function matchHTML(){
   else turnLabel=t('turnOf')+' '+esc(turnSeat?turnSeat.name:'');
   var diceCluster='<div class="dice-cluster">'
     +diceHTML(diceVal,diceSkinId,false,turnSeat&&(turnSeat.diceImage||turnSeat.diceCustomImage));
-  if(S.spectating){
-    if(feat('phrases'))diceCluster+='<button class="btn roll-btn" data-act="open-cheers">'+t('cheer')+'</button>';
-  }else{
+  if(myTurn&&!S.spectating){
+    /* roll button only on my own turn, at my own corner */
     diceCluster+='<button class="btn roll-btn'+(canRoll?' ready':'')+'" data-act="roll" '+(canRoll?'':'disabled')+'>'+t('roll')+'</button>';
+  }else if(S.spectating&&feat('phrases')){
+    diceCluster+='<button class="btn roll-btn" data-act="open-cheers">'+t('cheer')+'</button>';
   }
   diceCluster+='</div>';
   var turnBox='<div class="turn-box"><div class="turn-text">'+turnLabel
     +(room.turnDeadline&&!game.done?' <span class="turn-secs" data-timer-num>30</span><span class="turn-secs">'+t('seconds')+'</span>':'')
     +'</div><div class="timer-bar"><div data-timer-bar style="width:100%"></div></div></div>';
-  h+=cornersHTML(diceCluster,turnBox);
+  var turnCorner=turnSeat?displayCorner(seatColor(turnSeat,game.turn),boardRotation()):'BL';
+  var extras={};extras[turnCorner]=diceCluster;
+  var turnBoxCorner=turnCorner==='BL'?'BR':'BL';
+  extras[turnBoxCorner]=(extras[turnBoxCorner]||'')+turnBox;
+  h+=cornersHTML(extras);
   if(game.done||room.status==='done'){
     var votes=Array.isArray(room.rematchVotes)?room.rematchVotes.length:(room.rematchVotes||0);
     h+='<div class="row" style="margin-top:10px;justify-content:center">'
@@ -1972,7 +2061,8 @@ function resultsOverlayHTML(){
     +'<h2 style="margin:4px 0">'+(iWon?t('youWon'):t('results'))+'</h2>';
   rankings.forEach(function(si,rank){
     var seat=arr(room.seats)[si];if(!seat)return;
-    var rw=Array.isArray(rewards)?rewards[si]:(rewards[si]||rewards[seat.code]||null);
+    var rw=Array.isArray(rewards)?rewards[si]:(rewards[si]!=null?rewards[si]:(rewards[seat.code]!=null?rewards[seat.code]:null));
+    if(typeof rw==='number')rw={coins:rw};
     var rwTxt='';
     if(rw)rwTxt=(rw.coins?'🪙 +'+fmtNum(rw.coins)+' ':'')+(rw.xp?'⭐ +'+fmtNum(rw.xp)+' XP':'');
     h+='<div class="rank-row"><span style="font-size:26px">'+(medals[rank]||fmtNum(rank+1))+'</span>'
@@ -2213,7 +2303,7 @@ function handleEvent(ev,game){
       if(ev.punchEligible&&mine)toast('👊 '+(S.lang==='en'?'Punch now!':'الكم الآن!'));
     }
     if(ev.golden){sfx('golden');toast('✨ '+(S.lang==='en'?'Golden square!':'مربع ذهبي!'));}
-    if(ev.shieldBlocked){S.fx[ev.seat]={icon:'🛡️',at:Date.now()};sfx('shield');
+    if(ev.shieldBlocked&&(ev.shieldBlocked===true||arr(ev.shieldBlocked).length)){S.fx[ev.seat]={icon:'🛡️',at:Date.now()};sfx('shield');
       toast('🛡️ '+(S.lang==='en'?'Shield blocked the capture!':'الدرع صدّ الأكل!'));}
     if(ev.tokenHome)toast('🏠 '+seatName(ev.seat)+' — '+(S.lang==='en'?'token home!':'قطعة وصلت البيت!'));
     if(ev.playerFinished)toast('🏆 '+seatName(ev.seat));
@@ -2334,7 +2424,9 @@ function joinRoomByCode(code,password){
     .catch(errToast);
 }
 function challengeFriend(code){
-  api('/api/room/create',{token:S.token,mode:'challenge',size:2,fillBots:false,password:''})
+  /* deployed server auto-starts mode=challenge vs a bot, so a friend
+     challenge uses a 2-player friends lobby the friend can actually join */
+  api('/api/room/create',{token:S.token,mode:'friends',size:2,fillBots:false,password:''})
     .then(function(data){
       enterRoom(data.room,false);
       return api('/api/invite',{token:S.token,code:code,roomCode:data.room.code});
@@ -2479,7 +2571,8 @@ document.addEventListener('click',function(e){
       var ms=S.modeSel;
       var fillChk=$('#fillBotsChk'),passEl=$('#roomPass');
       var size=ms.mode==='teams'?4:(ms.mode==='challenge'?2:ms.size);
-      api('/api/room/create',{token:S.token,mode:ms.mode,size:size,
+      var createMode=ms.mode==='challenge'?'friends':ms.mode;
+      api('/api/room/create',{token:S.token,mode:createMode,size:size,
         fillBots:fillChk?fillChk.checked:ms.fillBots,
         password:passEl?passEl.value:'',
         botDifficulty:ms.botDifficulty})
@@ -2531,11 +2624,17 @@ document.addEventListener('click',function(e){
     case 'tourn-start':
       api('/api/tournament/start',{token:S.token,code:S.tournament.code})
         .then(function(data){if(data.tournament)S.tournament=data.tournament;render();
-          if(S.tournament.myRoomCode)joinRoomByCode(S.tournament.myRoomCode,'')})
+          var mc=tournMyRoomCode(S.tournament);
+          if(mc)joinRoomByCode(mc,'')})
         .catch(errToast);break;
     case 'tourn-withdraw':
       api('/api/tournament/withdraw',{token:S.token,code:S.tournament.code})
-        .then(function(data){if(data.tournament)S.tournament=data.tournament;render()}).catch(errToast);
+        .then(function(data){
+          if(data.tournament&&data.tournament.status&&data.tournament.status!=='done'){S.tournament=data.tournament;render()}
+          else{S.tournament=null;if(S.tournTimer){clearInterval(S.tournTimer);S.tournTimer=null}
+            S.view='home';loadHome().then(render).catch(function(){render()});
+            toast('🚪 '+(S.lang==='en'?'Withdrawn from tournament':'انسحبت من البطولة'))}
+        }).catch(errToast);
       break;
     case 'tourn-my-room':
       joinRoomByCode(el.getAttribute('data-code'),'');break;
@@ -2559,17 +2658,25 @@ document.addEventListener('click',function(e){
     case 'delete-photo':
       api('/api/photo',{token:S.token,photo:null}).then(function(data){
         if(data.player)done(data);else loadHome().then(render)}).catch(errToast);break;
+    case 'auth-tab':S.authTab=el.getAttribute('data-tab');render();break;
+    case 'logout':{
+      if(!confirm(S.lang==='en'?'Sign out?':'تسجيل الخروج؟'))break;
+      clearSavedRoom();clearToken();ensureToken();S.player=null;S.room=null;S.tournament=null;
+      api('/api/profile',{token:S.token,profile:{}})
+        .then(function(data){refreshPlayer(data);return loadHome()})
+        .then(function(){render();toast('👋')}).catch(function(){render()});
+      break}
     case 'register':{
-      var ru=(($('#authUsername')||{}).value||'').trim();
-      var rp=($('#authPassword')||{}).value||'';
+      var ru=(($('#regUsername')||{}).value||'').trim();
+      var rp=($('#regPassword')||{}).value||'';
       if(ru.length<2){toast('⚠️ '+t('username'));break}
-      if(!rp){toast('⚠️ '+t('password'));break}
+      if(!rp||rp.length<4||!(/^\d+$/.test(rp)||(/^[A-Za-z0-9]+$/.test(rp)&&/[A-Za-z]/.test(rp)&&/\d/.test(rp)))){toast('⚠️ '+t('password'));break}
       api('/api/auth/register',{username:ru,password:rp,name:p.name,avatar:p.avatar,guestToken:S.token})
-        .then(function(data){refreshPlayer(data);toast('✅ '+t('register'));render()}).catch(errToast);
+        .then(function(data){refreshPlayer(data);S.authTab='login';toast('✅ '+t('register'));render()}).catch(errToast);
       break}
     case 'login':{
-      var lu=(($('#authUsername')||{}).value||'').trim();
-      var lp=($('#authPassword')||{}).value||'';
+      var lu=(($('#loginUsername')||{}).value||'').trim();
+      var lp=($('#loginPassword')||{}).value||'';
       if(lu.length<2||!lp){toast('⚠️ '+t('username'));break}
       api('/api/auth/login',{username:lu,password:lp})
         .then(function(data){refreshPlayer(data);toast('✅ '+t('login'));
@@ -2618,7 +2725,9 @@ document.addEventListener('click',function(e){
         var idx=0;
         if(data.prize){
           for(var i=0;i<prizes.length;i++)
-            if(prizes[i].label===data.prize.label||prizes[i].coins===data.prize.coins){idx=i;break}
+            if(data.prize.label&&prizes[i].label===data.prize.label){idx=i;break}
+          if(!data.prize.label)for(var j=0;j<prizes.length;j++)
+            if(prizes[j].coins===data.prize.coins&&(prizes[j].xp||0)===(data.prize.xp||0)){idx=j;break}
         }
         S.wheelRot+=360*5+(360-(idx*360/n))- (S.wheelRot%360);
         var wheel=$('#wheelEl');
@@ -2677,8 +2786,27 @@ document.addEventListener('click',function(e){
     case 'move-token':
       roomAction('move',{tokenIdx:parseInt(el.getAttribute('data-idx'),10)}).catch(errToast);break;
     case 'leave-room':{
+      var roomNow=S.room;
+      var inActiveMatch=roomNow&&roomNow.status==='playing'&&!(roomNow.game&&roomNow.game.done)
+        &&!S.spectating&&mySeat();
+      if(inActiveMatch){
+        showSheet('<div style="text-align:center"><div style="font-size:48px">⚠️</div>'
+          +'<h3>'+(S.lang==='en'?'Leave the match?':'الخروج من القيم؟')+'</h3>'
+          +'<div class="muted" style="margin:8px 0 16px">'
+          +(S.lang==='en'?'If you leave now you will lose this game.':'إذا خرجت الآن ستخسر هذه اللعبة.')
+          +'</div><div class="row" style="justify-content:center">'
+          +'<button class="btn" data-act="close-sheet">'+(S.lang==='en'?'Stay and play':'البقاء واللعب')+'</button>'
+          +'<button class="btn danger" data-act="leave-room-confirm">'+(S.lang==='en'?'Leave anyway':'الخروج رغم ذلك')+'</button>'
+          +'</div></div>');
+        break;
+      }
       var wasRoom=S.room;
       if(wasRoom)api('/api/room/'+encodeURIComponent(wasRoom.code)+'/leave',{token:S.token}).catch(function(){});
+      leaveRoomUI();break}
+    case 'leave-room-confirm':{
+      closeSheet();
+      var wasRoom2=S.room;
+      if(wasRoom2)api('/api/room/'+encodeURIComponent(wasRoom2.code)+'/leave',{token:S.token}).catch(function(){});
       leaveRoomUI();break}
     case 'rematch':
       roomAction('rematch').then(function(){S.resultsShownFor=''}).catch(errToast);break;
@@ -2715,9 +2843,14 @@ document.addEventListener('click',function(e){
       break}
     case 'menu-report':{
       var rSeatIdx=parseInt(el.getAttribute('data-seat'),10);
+      var reasons=S.lang==='en'?['Annoying','Offensive phrases','Cheating','Other']:['إزعاج','عبارات مسيئة','غش','أخرى'];
+      showSheet('<h3>🚩 '+(S.lang==='en'?'Report reason':'سبب الإبلاغ')+'</h3><div class="phrase-grid">'
+        +reasons.map(function(r){return '<button class="phrase-btn" data-act="send-report" data-seat="'+rSeatIdx+'" data-reason="'+esc(r)+'">'+esc(r)+'</button>'}).join('')
+        +'</div>');
+      break}
+    case 'send-report':{
       closeSheet();
-      var reason=prompt(S.lang==='en'?'Report reason':'سبب الإبلاغ');
-      if(reason)roomAction('report',{seatIdx:rSeatIdx,reason:reason})
+      roomAction('report',{seatIdx:parseInt(el.getAttribute('data-seat'),10),reason:el.getAttribute('data-reason')})
         .then(function(){toast('🚩 ✅')}).catch(errToast);
       break}
     case 'menu-gift':openGiftMenu(parseInt(el.getAttribute('data-seat'),10));break;
@@ -2772,7 +2905,8 @@ function enterTournament(tn){
       +'&code='+encodeURIComponent(S.tournament.code)).then(function(data){
         var t2=data.tournament||data;
         S.tournament=t2;
-        if(t2.myRoomCode&&!S.room){joinRoomByCode(t2.myRoomCode,'');return}
+        var mc=tournMyRoomCode(t2);
+        if(mc&&!S.room){joinRoomByCode(mc,'');return}
         render();
       }).catch(function(){});
   },2500);
@@ -2884,6 +3018,11 @@ function init(){
     heartbeat();
     setInterval(heartbeat,15000);
     var params=new URLSearchParams(location.search);
+    var tournCode=params.get('tourn');
+    if(tournCode&&!restored){
+      api('/api/tournament/join',{token:S.token,code:tournCode.toUpperCase()})
+        .then(function(data){enterTournament(data.tournament)}).catch(errToast);
+    }
     var roomCode=params.get('room');
     if(roomCode&&!restored){
       toast('🎲 '+(S.lang==='en'?'Join room ':'الانضمام للغرفة ')+roomCode.toUpperCase(),
