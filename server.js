@@ -10,6 +10,15 @@ const Ludo = require('./ludo.js');
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'db.json');
+/* Persistent storage (optional): set SUPABASE_URL + SUPABASE_SERVICE_KEY in
+   Render env vars and the whole db JSON is kept in Supabase table ludo_state
+   (id=1), so accounts survive free-tier redeploys/restarts. Without them the
+   server falls back to the local DATA_FILE exactly as before.
+   The key is the Supabase secret key (sb_secret_...) or legacy service_role
+   key — server-side only, never sent to browsers. */
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+const SUPABASE_KEY = String(process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '').trim();
+const SUPABASE_ON = !!(SUPABASE_URL && SUPABASE_KEY);
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const AVATARS = ['boy-blue', 'girl-pink', 'boy-yellow', 'princess', 'sunglasses', 'saudi-man', 'hijab-girl', 'grandpa', 'grandma', 'little-girl'];
 const avatarUrl = id => '/assets/' + (AVATARS.includes(id) ? id : AVATARS[0]) + '.png';
@@ -131,31 +140,127 @@ function freshDb() {
     reports: [], winners: [], visitorTokens: {},
   };
 }
-function loadDb() {
+function applyDb(parsed) {
+  if (!parsed || typeof parsed !== 'object') return false;
+  db = freshDb();
+  db.settings = deepMerge(DEFAULT_SETTINGS, parsed.settings || {});
+  db.players = isPlain(parsed.players) ? parsed.players : {};
+  db.stats = { gamesPlayed: 0, roomsCreated: 0, ...(parsed.stats || {}) };
+  db.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
+  db.winners = Array.isArray(parsed.winners) ? parsed.winners : [];
+  db.visitorTokens = isPlain(parsed.visitorTokens) ? parsed.visitorTokens : {};
+  return true;
+}
+function loadDbFile() {
+  try { return applyDb(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); }
+  catch (e) { return false; /* fresh db */ }
+}
+function saveDbFile() {
   try {
-    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-    if (parsed && typeof parsed === 'object') {
-      db = freshDb();
-      db.settings = deepMerge(DEFAULT_SETTINGS, parsed.settings || {});
-      db.players = isPlain(parsed.players) ? parsed.players : {};
-      db.stats = { gamesPlayed: 0, roomsCreated: 0, ...(parsed.stats || {}) };
-      db.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
-      db.winners = Array.isArray(parsed.winners) ? parsed.winners : [];
-      db.visitorTokens = isPlain(parsed.visitorTokens) ? parsed.visitorTokens : {};
+    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+    fs.writeFileSync(DATA_FILE, JSON.stringify(db));
+  } catch (e) { console.error('save failed', e.message); }
+}
+
+/* ---- Supabase persistence (REST, zero dependencies) ---- */
+let supaReady = false;   // true only after a confirmed load (row or empty table)
+let supaDirty = false;
+let supaSaving = false;
+let supaTimer = null;
+function supaHeaders(extra) {
+  const h = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(extra || {}) };
+  // New secret keys (sb_secret_...) go on apikey only — as a Bearer token they
+  // are rejected (not a JWT). Legacy service_role JWTs need both headers.
+  if (!SUPABASE_KEY.startsWith('sb_')) h.Authorization = 'Bearer ' + SUPABASE_KEY;
+  return h;
+}
+async function supaFetch(pathname, options) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 8000);
+  try {
+    return await fetch(SUPABASE_URL + pathname, { ...options, signal: ctl.signal });
+  } finally { clearTimeout(t); }
+}
+async function loadDbSupabase() {
+  // Returns 'row' (loaded), 'empty' (table exists, no row yet) or throws.
+  const r = await supaFetch('/rest/v1/ludo_state?id=eq.1&select=data', { headers: supaHeaders() });
+  if (!r.ok) throw new Error('supabase load HTTP ' + r.status);
+  const rows = await r.json();
+  if (Array.isArray(rows) && rows.length && applyDb(rows[0].data)) return 'row';
+  return 'empty';
+}
+async function saveDbSupabaseNow() {
+  if (!SUPABASE_ON || !supaReady || supaSaving) { if (supaSaving) supaDirty = true; return; }
+  supaSaving = true; supaDirty = false;
+  try {
+    const r = await supaFetch('/rest/v1/ludo_state?on_conflict=id', {
+      method: 'POST',
+      headers: supaHeaders({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify({ id: 1, data: db, updated_at: new Date().toISOString() }),
+    });
+    if (!r.ok) throw new Error('supabase save HTTP ' + r.status);
+  } catch (e) {
+    supaDirty = true;
+    console.error('supabase save failed (will retry):', e.message);
+    clearTimeout(supaTimer);
+    supaTimer = setTimeout(() => { saveDbSupabaseNow(); }, 15000);
+  } finally {
+    supaSaving = false;
+    if (supaDirty && supaReady) {
+      clearTimeout(supaTimer);
+      supaTimer = setTimeout(() => { saveDbSupabaseNow(); }, 1000);
     }
-  } catch (e) { /* fresh db */ }
+  }
+}
+function scheduleSupaSave() {
+  if (!SUPABASE_ON || !supaReady) return;
+  supaDirty = true;
+  clearTimeout(supaTimer);
+  supaTimer = setTimeout(() => { saveDbSupabaseNow(); }, 1000); // debounce bursts
 }
 let saveTimer = null;
 function saveDb() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try {
-      fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-      fs.writeFileSync(DATA_FILE, JSON.stringify(db));
-    } catch (e) { console.error('save failed', e.message); }
-  }, 200);
+  saveTimer = setTimeout(saveDbFile, 200); // local cache / fallback
+  scheduleSupaSave();                      // durable copy in Supabase
 }
-loadDb();
+async function initDb() {
+  if (!SUPABASE_ON) { loadDbFile(); return 'file'; }
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const state = await loadDbSupabase();
+      supaReady = true;
+      if (state === 'row') {
+        console.log('✅ تم تحميل البيانات من Supabase — الحسابات محفوظة دائماً');
+        saveDbFile();
+      } else {
+        // First run with Supabase: seed it from any local data so nothing is lost.
+        loadDbFile();
+        console.log('✅ Supabase متصل (أول مرة) — بنحفظ البيانات الحالية فيه');
+        scheduleSupaSave();
+      }
+      return 'supabase';
+    } catch (e) {
+      console.error('supabase load attempt ' + attempt + ' failed:', e.message);
+      if (attempt < 3) await new Promise(r => setTimeout(r, attempt * 1500));
+    }
+  }
+  // Never overwrite the remote copy with a fresh/partial db when the load
+  // failed: run on the local file and keep Supabase writes off this boot.
+  console.error('⚠️ تعذر الاتصال بـ Supabase — شغال على الملف المحلي مؤقتاً، ولن نمسح بيانات Supabase');
+  loadDbFile();
+  return 'file-fallback';
+}
+// Flush the durable copy before Render stops us (redeploy / restart).
+let shuttingDown = false;
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    try { saveDbFile(); if (supaDirty || supaSaving) await saveDbSupabaseNow(); } catch (e) { /* ignore */ }
+    process.exit(0);
+  });
+}
 const S = () => db.settings;
 const visitorCount = () => Object.keys(db.visitorTokens).length;
 
@@ -1097,7 +1202,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   try {
-    if (p === '/healthz') return sendJson(res, 200, { ok: true });
+    if (p === '/healthz') return sendJson(res, 200, { ok: true, storage: SUPABASE_ON ? (supaReady ? 'supabase' : 'supabase-unreachable') : 'file' });
     if (p === '/' || p === '/index.html') return serveStatic(res, 'index.html');
     if (p === '/admin' || p === '/admin.html') return serveStatic(res, 'admin.html');
     if (req.method === 'GET' && p.startsWith('/assets/')) return serveStatic(res, p.slice(1));
@@ -2172,4 +2277,6 @@ const server = http.createServer(async (req, res) => {
     return err(res, 500, 'server_error');
   }
 });
-server.listen(PORT, () => console.log('Ludo ZE يعمل على المنفذ ' + PORT));
+initDb().then(() => {
+  server.listen(PORT, () => console.log('Ludo ZE يعمل على المنفذ ' + PORT));
+});
