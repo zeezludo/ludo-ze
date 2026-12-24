@@ -237,9 +237,11 @@ html[dir=ltr] .corners .pcard{direction:ltr}
   border-radius:14px;padding:6px 11px;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.4);max-width:92%;
   animation:bubbleIn .2s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes bubbleIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
-.fx-overlay{position:absolute;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;font-size:44px;
+.fx-overlay{position:absolute;top:6px;inset-inline-start:6px;width:30px;height:30px;z-index:15;
+  display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;border-radius:50%;
+  background:rgba(10,6,35,.72);border:1.5px solid rgba(255,214,10,.85);box-shadow:0 4px 10px rgba(0,0,0,.45);
   pointer-events:none;animation:fxPop 1.5s ease forwards}
-@keyframes fxPop{0%{opacity:0;transform:scale(.5)}18%{opacity:1;transform:scale(1.25)}70%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
+@keyframes fxPop{0%{opacity:0;transform:scale(.6)}18%{opacity:1;transform:scale(1.12)}70%{opacity:1}100%{opacity:0;transform:scale(1)}}
 .timer-ring{position:absolute;top:5px;inset-inline-end:5px;width:30px;height:30px;z-index:5}
 .timer-ring svg{transform:rotate(-90deg)}
 .timer-ring .tnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
@@ -256,17 +258,18 @@ body.board3d .board-tilt{transform:rotateX(24deg);filter:drop-shadow(0 26px 24px
 .board .base{position:absolute;width:40%;height:40%;display:flex;align-items:center;justify-content:center}
 .board .base-inner{width:72%;height:72%;background:rgba(255,255,255,.94);border-radius:14%;position:relative;
   box-shadow:inset 0 0 0 2px rgba(0,0,0,.14)}
-.board .slot{position:absolute;width:26%;height:26%;border-radius:50%;transform:translate(-50%,-50%);
+.board .slot{position:absolute;display:block;margin:0;padding:0;width:26%;height:26%;border-radius:50%;transform:translate(-50%,-50%);
   box-shadow:inset 0 3px 7px rgba(0,0,0,.3)}
 .board .center-tri{position:absolute;left:40%;top:40%;width:20%;height:20%;z-index:2}
 .board .center-star{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;font-size:calc(var(--board-size)*.05);
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
-.token{position:absolute;width:var(--token-size);height:var(--token-size);z-index:6;transform:translate(-50%,-50%);
-  transition:left .38s ease,top .38s ease;background:none;padding:0}
-.token .tok-in{width:100%;height:100%;transform-origin:50% 50%;border-radius:50%;display:flex;align-items:center;justify-content:center;
+.token{position:absolute;width:var(--token-size);height:var(--token-size);aspect-ratio:1/1;z-index:6;
+  transform:translate(-50%,-50%);transition:left .38s ease,top .38s ease;background:none;
+  padding:0;margin:0;border:0;min-width:0;min-height:0;line-height:0;font-size:0;display:block}
+.token .tok-in{position:absolute;inset:0;transform-origin:50% 50%;border-radius:50%;display:flex;align-items:center;justify-content:center;
   border:2px solid rgba(255,255,255,.9);box-shadow:0 3px 7px rgba(0,0,0,.5),inset 0 -3px 6px rgba(0,0,0,.3);
   font-size:calc(var(--board-size)*.034);overflow:hidden;background:#fff;line-height:1}
-.token .tok-in img{width:112%;height:112%;object-fit:contain;pointer-events:none}
+.token .tok-in img{width:100%;height:100%;object-fit:contain;pointer-events:none;display:block;margin:0}
 .token.legal{z-index:9;cursor:pointer}
 .token.legal .tok-in{animation:legalPulse .65s ease-in-out infinite alternate;border-color:#fff}
 @keyframes legalPulse{from{box-shadow:0 0 0 2px #ffd60a,0 0 12px #ffd60a}
@@ -1739,7 +1742,7 @@ function boardHTML(){
     h+='<div class="base" style="left:'+(b[1]/15*100)+'%;top:'+(b[0]/15*100)+'%;background:'+COLOR_HEX[color]+'">'
       +'<div class="base-inner">'
       +BASE_SLOT_PCT.map(function(s){
-          return '<span class="slot" style="left:'+s[1]+'%;top:'+s[0]+'%;background:'+COLOR_HEX[color]+'"></span>';
+          return '<span class="slot" style="left:'+s[1]+'%;top:'+s[0]+'%;transform:translate(-50%,-50%);background:'+COLOR_HEX[color]+'"></span>';
         }).join('')
       +'</div></div>';
   });
@@ -1782,7 +1785,7 @@ function boardHTML(){
       var isLegal=si===S.mySeatIdx&&legal.indexOf(ti)>-1;
       var scale=stack>0&&prog>=0&&prog<57?0.82:1;
       h+='<button class="token'+(isLegal?' legal':'')+'" data-act="'+(isLegal?'move-token':'noop')+'" data-idx="'+ti+'" '
-        +'style="left:'+left+'%;top:'+top+'%;z-index:'+(6+stack+(isLegal?4:0))+'" '
+        +'style="left:'+left+'%;top:'+top+'%;transform:translate(-50%,-50%);z-index:'+(6+stack+(isLegal?4:0))+'" '
         +'aria-label="'+esc(seat.name)+' '+(ti+1)+'">'
         +'<span class="tok-in" style="background:'+COLOR_HEX[color]
         +';transform:rotate('+(-rot)+'deg) scale('+scale+')">'
@@ -2060,6 +2063,31 @@ function loadHome(){
     .then(function(data){refreshPlayer(data);return data});
 }
 /* ---------- room state / events ---------- */
+/* refresh-rejoin: persist active room so a page reload returns to the same match/seat */
+function saveRoomCode(room,spectating){
+  try{
+    if(room&&room.code&&room.status!=='done'&&!(room.game&&room.game.done))
+      localStorage.setItem('ludoze_room',JSON.stringify({code:room.code,spectating:!!spectating,at:Date.now()}));
+    else localStorage.removeItem('ludoze_room');
+  }catch(e){}
+}
+function clearSavedRoom(){try{localStorage.removeItem('ludoze_room')}catch(e){}}
+function restoreSavedRoom(){
+  var saved=null;
+  try{saved=JSON.parse(localStorage.getItem('ludoze_room')||'null')}catch(e){}
+  if(!saved||!/^[A-Za-z0-9]{4,8}$/.test(saved.code||'')){clearSavedRoom();return Promise.resolve(false)}
+  if(Date.now()-(saved.at||0)>6*3600*1000){clearSavedRoom();return Promise.resolve(false)}
+  var endpoint=saved.spectating?'/api/room/spectate':'/api/room/join';
+  return api(endpoint,{token:S.token,code:String(saved.code).toUpperCase(),password:''})
+    .then(function(data){
+      var room=data&&data.room;
+      if(!room||room.status==='done'||(room.game&&room.game.done)){clearSavedRoom();return false}
+      var mine=arr(room.seats).some(function(seat){return seat.isMe});
+      if(!mine&&!saved.spectating){clearSavedRoom();return false}
+      enterRoom(room,!!saved.spectating&&!mine);
+      return true;
+    }).catch(function(){clearSavedRoom();return false});
+}
 function setRoom(room,spectating){
   var first=!S.room||S.room.code!==room.code;
   S.room=room;
@@ -2068,6 +2096,7 @@ function setRoom(room,spectating){
   var me=mySeat();
   S.mySeatIdx=me?(room.seats||[]).indexOf(me):-1;
   if(me)S.spectating=false;
+  saveRoomCode(room,S.spectating);
   if(first){
     S.seenChat={};S.seenGifts={};S.seenBoardGifts={};S.seenPunches={};
     S.bubbles={};S.fx={};S.lastEventKey='';S.resultsShownFor='';
@@ -2227,7 +2256,7 @@ function pollRoom(force){
       else if(data.code)setRoom(data);
     }).catch(function(e){
       if(/not found|غير موجود|404/i.test(e.message||'')){
-        stopRoomPolling();S.room=null;S.spectating=false;render();
+        stopRoomPolling();S.room=null;S.spectating=false;clearSavedRoom();render();
         toast('⚠️ '+(S.lang==='en'?'Room closed':'أُغلقت الغرفة'));
       }
     });
@@ -2244,6 +2273,7 @@ function enterRoom(room,spectating){
   window.scrollTo(0,0);
 }
 function leaveRoomUI(){
+  clearSavedRoom();
   stopRoomPolling();
   S.room=null;S.spectating=false;S.mySeatIdx=-1;S.resultsShownFor='';
   $('#overlay').innerHTML='';
@@ -2847,13 +2877,15 @@ function init(){
       }).catch(function(){});
     });
   }).then(function(){
+    return restoreSavedRoom().catch(function(){return false});
+  }).then(function(restored){
     S.loaded=true;
     render();finishLoader();
     heartbeat();
     setInterval(heartbeat,15000);
     var params=new URLSearchParams(location.search);
     var roomCode=params.get('room');
-    if(roomCode){
+    if(roomCode&&!restored){
       toast('🎲 '+(S.lang==='en'?'Join room ':'الانضمام للغرفة ')+roomCode.toUpperCase(),
         t('join'),function(){joinRoomByCode(roomCode.toUpperCase(),'')});
     }
