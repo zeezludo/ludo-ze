@@ -64,7 +64,7 @@ body.in-match #app{padding-bottom:14px}
 .xpbar{height:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:3px}
 .xpfill{height:100%;background:linear-gradient(90deg,#06d6a0,#ffd60a);border-radius:99px;transition:width .5s}
 .xplabel{font-size:11px;color:var(--muted);font-weight:700}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin:10px 0;
+.card{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line);border-radius:20px;padding:14px;margin:10px 0;
   box-shadow:0 10px 26px rgba(0,0,0,.28);backdrop-filter:blur(6px)}
 .announce{background:linear-gradient(90deg,rgba(255,183,3,.25),rgba(230,57,70,.25));border:1px solid rgba(255,183,3,.5);
   border-radius:16px;padding:10px 14px;font-weight:800;text-align:center;margin:8px 0;position:relative}
@@ -97,8 +97,10 @@ body.in-match #app{padding-bottom:14px}
 .mode-btn,.emote-btn{color:#fff;-webkit-text-fill-color:#fff}
 #bottomnav button{-webkit-text-fill-color:currentColor}
 .section-head{width:100%;display:flex;align-items:center;gap:8px;background:transparent;color:#fff;-webkit-text-fill-color:#fff;appearance:none;-webkit-appearance:none;padding:15px 16px;font-size:17px;font-weight:800;text-align:start}
+.section-head>span,.section-body,.section-body b,.list-item,.list-item b{color:#fff;-webkit-text-fill-color:#fff}
 .section-head .arrow{margin-inline-start:auto;transition:transform .25s;color:#ffd60a;-webkit-text-fill-color:#ffd60a;font-size:15px}
-.section.open .section-head .arrow{transform:rotate(180deg)}
+.section.open .section-head>span,.section-body,.section-body b,.list-item,.list-item b{color:#fff;-webkit-text-fill-color:#fff}
+.section-head .arrow{transform:rotate(180deg)}
 .section-body{display:none;padding:0 14px 14px}
 .section.open .section-body{display:block}
 .badge{background:var(--red);color:#fff;border-radius:99px;min-width:22px;height:22px;padding:0 6px;
@@ -344,6 +346,7 @@ var $=function(s,r){return (r||document).querySelector(s)};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function clamp(n,a,b){return Math.max(a,Math.min(b,n))}
+function arr(v){if(Array.isArray(v))return v;if(v&&typeof v==='object')return Object.keys(v).map(function(k){var x=v[k];return (x&&typeof x==='object'&&!Array.isArray(x)&&x.id==null)?Object.assign({id:k},x):x});return []}
 var AVATARS=['boy-blue','girl-pink','boy-yellow','princess','sunglasses','saudi-man','hijab-girl','grandpa','grandma','little-girl'];
 var COLORS=['red','green','yellow','blue'];
 var COLOR_AR={red:'الأحمر',green:'الأخضر',yellow:'الأصفر',blue:'الأزرق'};
@@ -419,7 +422,7 @@ var EN={home:'Home',friends:'Friends',inventory:'Vault',leaderboard:'Leaderboard
 var AR={home:'الرئيسية',friends:'الأصدقاء',inventory:'خزانتي',leaderboard:'الصدارة',account:'حسابي',
  play:'▶ العب الآن',coins:'عملة',level:'المستوى',roll:'ارمِ 🎲',yourTurn:'دورك الآن! 🎲',waitTurn:'بانتظار الدور…',
  tapToken:'اضغط القطعة المضيئة ✨',leave:'خروج',rematch:'إعادة اللعب 🔁',backHome:'الرئيسية 🏠',results:'النتيجة 🏆',
- missions:'المهام 🎯',wheel:'عجلة الحظ 🎡',season:'طريق الموسم 🛤️',achievements:'الإنجازات 🏅',
+ missions:'مهام اليوم 🎯',wheel:'عجلة الحظ 🎡',season:'مسار جوائز الموسم 🛤️',achievements:'إنجازاتي 🏅',
  winners:'لوحة الفائزين 🏆',support:'ادعم الموقع ❤️',visitors:'عدد الزوار',online:'المتواجدون الآن',
  admin:'⚙️ الإدارة',profile:'حسابي',name:'الاسم',save:'حفظ',register:'تسجيل حساب',login:'دخول',
  username:'اسم المستخدم',password:'كلمة المرور',friendCode:'كود الصديق',copy:'نسخ',copied:'تم النسخ ✅',
@@ -583,7 +586,7 @@ function errToast(e){
     if(/failed to fetch|network|load failed/i.test(code))msg='تعذر الاتصال، تأكد من الإنترنت وحاول مرة أخرى';
     else if(/_disabled$/.test(code))msg='هذه الميزة موقوفة حالياً';
     else if(/^[a-z0-9_]+$/i.test(code)||/^HTTP \d+$/.test(code))msg='صار خطأ، حاول مرة أخرى';
-    else msg=code;
+    else msg='صار خطأ، حاول مرة أخرى';
   }
   toast('⚠️ '+msg);
 }
@@ -864,7 +867,18 @@ function applyTheme(){
   var map={bg:'--bg',bg2:'--bg2',accent:'--accent',card:'--card',red:'--red',green:'--green',
     yellow:'--yellow',blue:'--blue',font:'--font',logoFont:'--logo-font',
     boardSize:'--board-size',tokenSize:'--token-size',diceSize:'--dice-size'};
-  Object.keys(map).forEach(function(k){if(th[k])r.setProperty(map[k],th[k])});
+  Object.keys(map).forEach(function(k){
+    var v=th[k];if(v==null||v==='')return;
+    if(k==='card'){ /* server theme card is #ffffff: white text on white = invisible. Keep dark translucent card. */
+      if(typeof v!=='string'||/^#(?:fff(?:fff)?|f[0-9a-f]{5})$/i.test(v.trim())||/rgba?\(\s*2[0-9][0-9]/i.test(v))return;
+    }
+    if(k==='boardSize'||k==='tokenSize'||k==='diceSize'){
+      if(typeof v==='number'||/^\d+(\.\d+)?$/.test(String(v).trim()))return; /* percent scale, not CSS length */
+    }
+    if(k==='font'&&typeof v==='string'&&v.indexOf(',')<0)v="'"+v+"',system-ui,sans-serif";
+    if(k==='logoFont'&&typeof v==='string'&&v.indexOf(',')<0)v="'"+v+"',cursive";
+    r.setProperty(map[k],String(v));
+  });
   COLORS.forEach(function(c){if(th[c])COLOR_HEX[c]=th[c]});
   document.body.classList.toggle('board3d',S.board3d);
 }
@@ -892,11 +906,11 @@ function wheelReady(){
 }
 function claimableMissions(){
   var p=S.player;if(!p||!p.missions)return 0;
-  return p.missions.filter(function(m){return !m.claimed&&(m.progress||0)>=(m.target||1)}).length;
+  return arr(p.missions).filter(function(m){return !m.claimed&&(m.progress||0)>=(m.target||1)}).length;
 }
 function sectionBadge(key){
   var p=S.player;if(!p)return '';
-  if(key==='friends'){var n=(p.friendRequests||[]).length;return n?'<span class="badge">'+n+'</span>':''}
+  if(key==='friends'){var n=arr(p.friendRequests).length;return n?'<span class="badge">'+n+'</span>':''}
   if(key==='wheel'&&wheelReady())return '<span class="badge gold">🎡</span>';
   if(key==='missions'){var m=claimableMissions();return m?'<span class="badge">'+m+'</span>':''}
   return '';
@@ -926,7 +940,7 @@ function profileCardHTML(){
   h+='</div></div>';
   /* avatar picker: 10 defaults only */
   h+='<label class="flabel">'+(S.lang==='en'?'Choose avatar':'اختر صورتك')+'</label><div class="avatar-grid">';
-  (S.avatars&&S.avatars.length?S.avatars:AVATARS).slice(0,10).forEach(function(a){
+  arr(S.avatars&&S.avatars.length?S.avatars:AVATARS).slice(0,10).forEach(function(a){
     var id=typeof a==='string'?a:(a.id||a.name||'boy-blue');
     var src=flatAsset((typeof a==='object'&&(a.url||a.image))||('/assets/'+id+'.png'));
     h+='<button class="avatar-pick'+(p.avatar===id&&!p.photo?' sel':'')+'" data-act="pick-avatar" data-id="'+esc(id)+'">'
@@ -963,7 +977,7 @@ function profileCardHTML(){
 }
 function friendsSectionHTML(){
   var p=S.player||{},h='';
-  var reqs=p.friendRequests||[];
+  var reqs=arr(p.friendRequests);
   if(reqs.length){
     h+='<div style="font-weight:800;margin:4px 0">'+t('friendRequests')+' <span class="badge">'+reqs.length+'</span></div>';
     reqs.forEach(function(r){
@@ -975,7 +989,7 @@ function friendsSectionHTML(){
   }
   h+='<div class="row" style="margin:8px 0"><input class="field" id="friendTarget" style="flex:1" placeholder="'+(S.lang==='en'?'Username or friend code':'اسم المستخدم أو كود الصديق')+'">'
     +'<button class="btn sm" data-act="friend-add">'+t('addFriend')+'</button></div>';
-  var friends=p.friends||[];
+  var friends=arr(p.friends);
   if(!friends.length)h+='<div class="muted">'+t('noFriends')+'</div>';
   friends.forEach(function(f){
     h+='<div class="list-item"><span class="online-dot'+(f.online?' on':'')+'"></span>'
@@ -991,12 +1005,12 @@ function friendsSectionHTML(){
   return h;
 }
 function missionsSectionHTML(){
-  var ms=(S.player&&S.player.missions)||[];
+  var ms=arr(S.player&&S.player.missions);if(!ms.length)ms=arr((S.settings||{}).missions);
   if(!ms.length)return '<div class="muted">—</div>';
   return ms.map(function(m){
     var pct=clamp(Math.round((m.progress||0)/Math.max(1,m.target||1)*100),0,100);
     var ready=!m.claimed&&(m.progress||0)>=(m.target||1);
-    return '<div class="list-item"><div style="flex:1"><b>'+esc(m.label||m.id)+'</b>'
+    return '<div class="list-item"><div style="flex:1;color:#fff"><b style="color:#fff;-webkit-text-fill-color:#fff">'+esc(m.label||m.name||m.title||m.id||'مهمة')+'</b>'
       +'<div class="muted">'+fmtNum(m.progress||0)+' / '+fmtNum(m.target||0)
       +(m.coins?' · 🪙 '+fmtNum(m.coins):'')+(m.xp?' · ⭐ '+fmtNum(m.xp)+' XP':'')+'</div>'
       +'<div class="progress"><div style="width:'+pct+'%"></div></div></div>'
@@ -1006,7 +1020,7 @@ function missionsSectionHTML(){
   }).join('');
 }
 function wheelSectionHTML(){
-  var prizes=((S.settings.wheel||{}).prizes)||[];
+  var prizes=arr((S.settings.wheel||{}).prizes);
   var n=Math.max(2,prizes.length);
   var cols=['#e63946','#f4b400','#2a9d4a','#1d6fe0','#7b2cbf','#f77f00','#0e7c86','#ff4d6d'];
   var seg=prizes.map(function(pr,i){
@@ -1027,14 +1041,14 @@ function wheelSectionHTML(){
 }
 function seasonSectionHTML(){
   var se=(S.player&&S.player.season)||{points:0,tiers:[],claimed:[]};
-  var tiers=se.tiers||[];
+  var tiers=arr(se.tiers);if(!tiers.length)tiers=arr(((S.settings||{}).season||{}).tiers);
   var h='<div class="row"><span class="chip">🛤️ '+fmtNum(se.points||0)+' '+(S.lang==='en'?'points':'نقطة')+'</span></div>';
   if(!tiers.length)return h+'<div class="muted">—</div>';
   h+=tiers.map(function(tier,i){
     var isObj=typeof tier==='object';
     var need=isObj?(tier.points||tier.need||tier.target||0):tier;
     var num=isObj?(tier.tier!=null?tier.tier:i+1):i+1;
-    var claimed=(se.claimed||[]).indexOf(num)>-1||(isObj&&tier.claimed);
+    var claimed=arr(se.claimed).indexOf(num)>-1||(isObj&&tier.claimed);
     var ready=!claimed&&(se.points||0)>=need;
     var reward=isObj?((tier.coins?'🪙 '+fmtNum(tier.coins)+' ':'')+(tier.xp?'⭐ '+fmtNum(tier.xp)+' XP':'')+(tier.label?esc(tier.label):'')):'';
     return '<div class="list-item"><span style="font-size:24px">'+(claimed?'✅':ready?'🎁':'🔒')+'</span>'
@@ -1047,7 +1061,7 @@ function seasonSectionHTML(){
   return h;
 }
 function achievementsSectionHTML(){
-  var list=(S.player&&S.player.achievements)||[];
+  var list=arr(S.player&&S.player.achievements);if(!list.length)list=arr((S.settings||{}).achievements);
   if(!list.length)return '<div class="muted">—</div>';
   return list.map(function(a){
     return '<div class="list-item"><span style="font-size:26px">'+(a.unlocked?'🏅':'🔒')+'</span>'
@@ -1057,7 +1071,7 @@ function achievementsSectionHTML(){
   }).join('');
 }
 function rankTableHTML(rows,emptyIcon){
-  if(!rows||!rows.length)return '<div class="muted">'+emptyIcon+' —</div>';
+  rows=arr(rows);if(!rows.length)return '<div class="muted">'+emptyIcon+' —</div>';
   var medals=['🥇','🥈','🥉'];
   return '<table class="rank">'+rows.slice(0,20).map(function(r,i){
     var name=r.name||r.playerName||'—';
@@ -1070,12 +1084,12 @@ function rankTableHTML(rows,emptyIcon){
 }
 function sectionHTML(key){
   var defs={
-    friends:{title:'👥 '+t('friends'),feat:'friends',body:friendsSectionHTML},
+    friends:{title:'👥 أصدقائي',feat:'friends',body:friendsSectionHTML},
     missions:{title:t('missions'),feat:'missions',body:missionsSectionHTML},
     wheel:{title:t('wheel'),feat:'wheel',body:wheelSectionHTML},
     season:{title:t('season'),feat:'season',body:seasonSectionHTML},
     achievements:{title:t('achievements'),feat:'achievements',body:achievementsSectionHTML},
-    leaderboard:{title:'🏆 '+t('leaderboard'),feat:'leaderboard',body:function(){return rankTableHTML(S.leaderboard,'🏆')}},
+    leaderboard:{title:'🏆 صدارة الأسبوع',feat:'leaderboard',body:function(){return rankTableHTML(S.leaderboard,'🏆')}},
     winners:{title:t('winners'),feat:'winners',body:function(){return rankTableHTML(S.winners,'👑')}}
   };
   var d=defs[key];if(!d)return '';
@@ -1095,8 +1109,8 @@ function moderatorSectionHTML(){
     if(!S.modData)h+='<button class="btn sm" data-act="mod-load">'+(S.lang==='en'?'Load':'تحميل')+'</button>';
     else{
       var d=S.modData;
-      h+='<h4>'+t('players')+' ('+((d.players||[]).length)+')</h4>';
-      (d.players||[]).slice(0,40).forEach(function(pl){
+      h+='<h4>'+t('players')+' ('+(arr(d.players).length)+')</h4>';
+      arr(d.players).slice(0,40).forEach(function(pl){
         h+='<div class="list-item">'+avatarHTML(pl,36,pl.frame)
           +'<div style="flex:1"><b>'+esc(pl.name)+'</b><div class="muted" dir="ltr">'+esc(pl.code||pl.username||'')+(pl.banned?' · ⛔':'')+'</div></div>'
           +(pl.banned
@@ -1105,18 +1119,18 @@ function moderatorSectionHTML(){
           +'</div>';
       });
       h+='<h4>'+(S.lang==='en'?'Rooms':'الغرف')+' ('+((d.rooms||[]).length)+')</h4>';
-      (d.rooms||[]).forEach(function(rm){
+      arr(d.rooms).forEach(function(rm){
         h+='<div class="list-item"><div style="flex:1"><b dir="ltr">'+esc(rm.code)+'</b>'
           +'<div class="muted">'+esc(rm.mode||'')+' · '+esc(rm.status||'')+' · '+fmtNum((rm.seats||[]).length||rm.size||0)+'</div></div>'
           +'<button class="btn danger sm" data-act="mod-close-room" data-code="'+esc(rm.code)+'">'+(S.lang==='en'?'Close':'إغلاق')+'</button></div>';
-        (rm.seats||[]).forEach(function(st,si){
+        arr(rm.seats).forEach(function(st,si){
           if(st.isBot)return;
           h+='<div class="list-item" style="padding-inline-start:18px"><div style="flex:1">'+esc(st.name)+'</div>'
             +'<button class="btn ghost sm" data-act="mod-kick" data-code="'+esc(rm.code)+'" data-seat="'+si+'">'+t('kick')+'</button></div>';
         });
       });
       h+='<h4>'+(S.lang==='en'?'Reports':'البلاغات')+' ('+((d.reports||[]).length)+')</h4>';
-      (d.reports||[]).forEach(function(rp){
+      arr(d.reports).forEach(function(rp){
         h+='<div class="list-item"><div style="flex:1"><b>'+esc(rp.reportedName||rp.name||rp.code||'')+'</b>'
           +'<div class="muted">'+esc(rp.reason||'')+(rp.byName?' · '+(S.lang==='en'?'by ':'من ')+esc(rp.byName):'')+'</div></div>'
           +'<button class="btn ghost sm" data-act="mod-report" data-id="'+esc(rp.id)+'" data-how="dismiss">'+(S.lang==='en'?'Dismiss':'تجاهل')+'</button>'
@@ -1169,7 +1183,7 @@ function homeHTML(){
   h+='<button class="btn play-btn" data-act="open-modes">'+t('play')+'</button>';
   var order=(S.settings.homeSectionOrder&&S.settings.homeSectionOrder.length)
     ?S.settings.homeSectionOrder:['friends','missions','wheel','season','achievements','leaderboard','winners'];
-  order.forEach(function(key){h+=sectionHTML(key)});
+  arr(order).forEach(function(key){h+=sectionHTML(key)});
   h+=moderatorSectionHTML();
   if(feat('support')&&tx.supportUrl){
     h+='<div class="support-wrap"><a class="support-btn" href="'+esc(tx.supportUrl)+'" target="_blank" rel="noopener">'
@@ -1284,7 +1298,7 @@ function fallbackCatalog(){
     items.push({id:'frame-'+id,type:'frame',name:id,icon:'🖼️',level:1+i,coins:i*200})});
   return items;
 }
-function catalogItems(){return (S.catalog&&S.catalog.length)?S.catalog:fallbackCatalog()}
+function catalogItems(){return arr(S.catalog).length?arr(S.catalog):fallbackCatalog()}
 function itemPreviewHTML(item){
   var p=S.player||{};
   if(item.type==='dice'){
@@ -1297,7 +1311,7 @@ function itemPreviewHTML(item){
   return '<span style="font-size:44px">'+esc(item.icon||'🎁')+'</span>';
 }
 function inventoryHTML(){
-  var p=S.player||{},eq=p.equipped||{},owned=p.owned||[];
+  var p=S.player||{},eq=p.equipped||{},owned=arr(p.owned);
   var tabs=[['dice',t('dice')],['piece',t('pieces')],['board',t('boards')],['frame',t('frames')]];
   var h=topBarHTML()+'<h2 style="margin:8px 2px">🎒 '+t('inventory')+'</h2>';
   h+='<div class="tabs">'+tabs.map(function(tb){
@@ -1325,7 +1339,7 @@ function inventoryHTML(){
       +((it.level||1)>1?' · ⭐ '+fmtNum(it.level):'')+(it.vipOnly?' · 👑':'')+'</div>'+btn+'</div>';
   }).join('')+'</div>';
   /* gifts received */
-  var gifts=p.giftsReceived||[];
+  var gifts=arr(p.giftsReceived);
   h+='<div class="card"><h3 style="margin:2px 0 8px">'+t('giftsReceived')+'</h3>';
   if(!gifts.length)h+='<div class="muted">—</div>';
   h+=gifts.slice().reverse().slice(0,30).map(function(g){
@@ -1467,7 +1481,7 @@ function tournamentHTML(){
     +'<span class="chip">👥 '+fmtNum((tn.players||[]).length)+' / '+fmtNum(tn.size)+'</span></div>';
   if(tn.champion)h+='<div style="text-align:center;font-size:24px;font-weight:800;margin:12px 0">👑 '
     +esc(typeof tn.champion==='object'?tn.champion.name:tn.champion)+'</div>';
-  h+='<h4>'+t('players')+'</h4>'+(tn.players||[]).map(function(pl){
+  h+='<h4>'+t('players')+'</h4>'+arr(tn.players).map(function(pl){
     return '<div class="list-item">'+avatarHTML(pl,38,pl.frame)
       +'<div style="flex:1"><b>'+nameHTML(pl)+'</b>'+(pl.isMe?' <span class="chip">'+t('you')+'</span>':'')
       +(pl.isBot?' <span class="muted">'+t('bot')+'</span>':'')
@@ -1482,12 +1496,12 @@ function tournamentHTML(){
   h+='<div class="row" style="margin-top:12px">'
     +'<button class="btn danger sm" data-act="tourn-withdraw">'+t('withdraw')+'</button>'
     +'<button class="btn ghost sm" data-act="nav" data-view="home">'+t('backHome')+'</button></div></div>';
-  var rounds=tn.rounds||[];
+  var rounds=arr(tn.rounds);
   if(rounds.length){
     h+='<div class="card"><h3 style="margin:2px 0 8px">🗂️ '+t('bracket')+'</h3>';
     rounds.forEach(function(round,ri){
       h+='<h4>'+(S.lang==='en'?'Round ':'الجولة ')+fmtNum(ri+1)+'</h4>';
-      (round||[]).forEach(function(m){
+      arr(round).forEach(function(m){
         var a=typeof m.a==='object'?(m.a?m.a.name:'—'):(m.a||'—');
         var b=typeof m.b==='object'?(m.b?m.b.name:'—'):(m.b||'—');
         var w=typeof m.winner==='object'?(m.winner?m.winner.name:''):(m.winner||'');
@@ -1533,9 +1547,12 @@ var BASE_SLOTS=[[1.85,1.85],[1.85,4.15],[4.15,1.85],[4.15,4.15]]; /* row,col off
 var CORNER_OF={red:'BL',green:'TL',yellow:'TR',blue:'BR'};
 var ROT_OF={red:0,green:-90,yellow:180,blue:90};
 function goldenSet(){
-  var g=(S.room&&S.room.game&&(S.room.game.goldenCells||S.room.game.golden))||
-        (S.room&&S.room.goldenCells)||DEFAULT_GOLDEN;
-  var set={};(g||[]).forEach(function(n){set[n]=1});return set;
+  var gm=(S.room&&S.room.game)||{};
+  var g=Array.isArray(gm.goldenCellList)?gm.goldenCellList
+    :(Array.isArray(gm.goldenCells)?gm.goldenCells
+    :(Array.isArray(gm.golden)?gm.golden
+    :(gm.goldenCells===false?[]:DEFAULT_GOLDEN)));
+  var set={};arr(g).forEach(function(n){set[n]=1});return set;
 }
 function tokenCell(color,progress,tokenIdx){
   if(progress==null||progress<0){
@@ -1620,10 +1637,10 @@ function boardHTML(){
   /* tokens (stacking offsets) */
   var placed={};
   var legal=(game.phase==='move'&&mySeat()&&game.turn===S.mySeatIdx)?(game.legal||[]):[];
-  (room.seats||[]).forEach(function(seat,si){
+  arr(room.seats).forEach(function(seat,si){
     var gs=(game.seats||[])[si];if(!gs)return;
     var color=seatColor(seat,si);
-    (gs.tokens||[]).forEach(function(prog,ti){
+    arr(gs.tokens).forEach(function(prog,ti){
       var cell=tokenCell(color,prog,ti);
       var key=cell[0]+','+cell[1];
       var stack=placed[key]||0;placed[key]=stack+1;
@@ -1652,7 +1669,7 @@ function homeCountOf(seat,idx){
   if(seat&&seat.homeCount!=null)return seat.homeCount;
   var gs=S.room&&S.room.game&&(S.room.game.seats||[])[idx];
   if(!gs)return 0;
-  return (gs.tokens||[]).filter(function(p){return p>=57}).length;
+  return arr(gs.tokens).filter(function(p){return p>=57}).length;
 }
 function playerCardHTML(seat,idx){
   var room=S.room,game=room.game||{};
@@ -1709,7 +1726,7 @@ function playerCardHTML(seat,idx){
 function cornersHTML(){
   var room=S.room,rot=boardRotation();
   var byCorner={TL:null,TR:null,BL:null,BR:null};
-  (room.seats||[]).forEach(function(seat,idx){
+  arr(room.seats).forEach(function(seat,idx){
     byCorner[displayCorner(seatColor(seat,idx),rot)]={seat:seat,idx:idx};
   });
   function card(c){var e=byCorner[c];return e?playerCardHTML(e.seat,e.idx):'<div class="pcard empty">—</div>'}
@@ -1735,7 +1752,7 @@ function matchHTML(){
     h+='<div class="card"><h3 style="margin:2px 0">👥 '+t('waiting')+'</h3>'
       +'<div class="muted">'+t('roomCode')+': <b dir="ltr">'+esc(room.code)+'</b>'
       +(room.private?' · 🔒':'')+(room.teams?' · 🤝 2v2':'')+'</div>';
-    (room.seats||[]).forEach(function(seat,idx){
+    arr(room.seats).forEach(function(seat,idx){
       var color=seatColor(seat,idx);
       h+='<div class="list-item"><span style="color:'+COLOR_HEX[color]+';font-size:20px">●</span>'
         +avatarHTML(seat,44,seat.frame)
@@ -1748,7 +1765,7 @@ function matchHTML(){
     for(var i=(room.seats||[]).length;i<(room.size||4);i++)
       h+='<div class="list-item muted">⏳ '+(S.lang==='en'?'Empty seat':'مقعد فارغ')+'</div>';
     h+=inviteBoxHTML(room.code);
-    var friends=(p.friends||[]).filter(function(f){return f.online});
+    var friends=arr(p.friends).filter(function(f){return f.online});
     if(friends.length&&feat('friends')){
       h+='<h4>✉️ '+t('invite')+' '+t('friends')+'</h4>'+friends.map(function(f){
         return '<div class="list-item">'+avatarHTML(f,38,f.frame)
@@ -1803,8 +1820,8 @@ function matchHTML(){
 function resultsOverlayHTML(){
   var room=S.room;if(!room||!room.game||!room.game.done)return '';
   var game=room.game;
-  var rankings=game.rankings&&game.rankings.length?game.rankings
-    :(room.seats||[]).map(function(s,i){return i}).sort(function(a,b){
+  var rankings=arr(game.rankings).length?arr(game.rankings)
+    :arr(room.seats).map(function(s,i){return i}).sort(function(a,b){
         var ra=(game.seats[a]||{}).rank||99,rb=(game.seats[b]||{}).rank||99;return ra-rb});
   var rewards=room.rewards||{};
   var me=mySeat();
@@ -1814,7 +1831,7 @@ function resultsOverlayHTML(){
     +'<div style="font-size:56px">'+(iWon?'🎉🏆🎉':'🏆')+'</div>'
     +'<h2 style="margin:4px 0">'+(iWon?t('youWon'):t('results'))+'</h2>';
   rankings.forEach(function(si,rank){
-    var seat=(room.seats||[])[si];if(!seat)return;
+    var seat=arr(room.seats)[si];if(!seat)return;
     var rw=Array.isArray(rewards)?rewards[si]:(rewards[si]||rewards[seat.code]||null);
     var rwTxt='';
     if(rw)rwTxt=(rw.coins?'🪙 +'+fmtNum(rw.coins)+' ':'')+(rw.xp?'⭐ +'+fmtNum(rw.xp)+' XP':'');
@@ -1896,8 +1913,8 @@ function render(){
 }
 function refreshPlayer(data){
   if(data&&data.player){S.player=data.player}
-  if(data&&data.leaderboard)S.leaderboard=data.leaderboard;
-  if(data&&data.winners)S.winners=data.winners;
+  if(data&&data.leaderboard)S.leaderboard=arr(data.leaderboard);
+  if(data&&data.winners)S.winners=arr(data.winners);
   if(data&&data.onlineCount!=null)S.onlineCount=data.onlineCount;
   if(data&&data.visitorCount!=null)S.visitorCount=data.visitorCount;
 }
@@ -1917,10 +1934,10 @@ function setRoom(room,spectating){
   if(first){
     S.seenChat={};S.seenGifts={};S.seenBoardGifts={};S.seenPunches={};
     S.bubbles={};S.fx={};S.lastEventKey='';S.resultsShownFor='';
-    (room.chat||[]).forEach(function(c,i){S.seenChat[c.id||i]=1});
-    (room.gifts||[]).forEach(function(g){S.seenGifts[g.id]=1});
-    (room.boardGifts||[]).forEach(function(g){S.seenBoardGifts[g.id]=1});
-    (room.punches||[]).forEach(function(pn){S.seenPunches[pn.id]=1});
+    arr(room.chat).forEach(function(c,i){S.seenChat[c.id||i]=1});
+    arr(room.gifts).forEach(function(g){S.seenGifts[g.id]=1});
+    arr(room.boardGifts).forEach(function(g){S.seenBoardGifts[g.id]=1});
+    arr(room.punches).forEach(function(pn){S.seenPunches[pn.id]=1});
     if(room.game&&room.game.dice)S.diceShown=room.game.dice;
     S.lastTurnSeat=room.game?room.game.turn:-1;
   }
@@ -1949,25 +1966,25 @@ function flyEmoji(icon,fromSeat,toSeat){
 function processRoomEvents(room){
   var game=room.game||{};
   /* chat / emote bubbles */
-  (room.chat||[]).forEach(function(c,i){
+  arr(room.chat).forEach(function(c,i){
     var key=c.id||('c'+i+'-'+c.at+'-'+c.seat);
     if(S.seenChat[key])return;
     S.seenChat[key]=1;
     if(c.seat!=null)S.bubbles[c.seat]={text:c.text,at:Date.now()};
   });
   /* gifts */
-  (room.gifts||[]).forEach(function(g){
+  arr(room.gifts).forEach(function(g){
     if(S.seenGifts[g.id])return;S.seenGifts[g.id]=1;
     flyEmoji(g.icon||'🎁',g.from,g.to);sfx('gift');
     if(g.to===S.mySeatIdx)toast((g.icon||'🎁')+' '+esc(g.name||'')+' — '+seatName(g.from));
   });
-  (room.boardGifts||[]).forEach(function(g){
+  arr(room.boardGifts).forEach(function(g){
     if(S.seenBoardGifts[g.id])return;S.seenBoardGifts[g.id]=1;
     var icons={rose:'🌹',tomato:'🍅',heart:'❤️',star:'⭐'};
     flyEmoji(icons[g.kind]||'🎁',g.from,g.to);
     sfx(g.kind==='tomato'?'punch':'gift');
   });
-  (room.punches||[]).forEach(function(pn){
+  arr(room.punches).forEach(function(pn){
     if(S.seenPunches[pn.id])return;S.seenPunches[pn.id]=1;
     setTimeout(function(){
       var card=$('#pcard-'+pn.to);
@@ -2022,7 +2039,7 @@ function handleEvent(ev,game){
     sfx('move');
     if(ev.captured&&ev.captured.length){
       S.fx[ev.seat]={icon:'🔥',at:Date.now()};
-      ev.captured.forEach(function(c){S.fx[c.seat]={icon:'❄️',at:Date.now()}});
+      arr(ev.captured).forEach(function(c){S.fx[c.seat]={icon:'❄️',at:Date.now()}});
       sfx('eat');buzz(mine?[70,40,120]:[160]);
       if(feat('commentator'))commentate(S.lang==='en'
         ?seatName(ev.seat)+' captured a token!'
@@ -2100,7 +2117,7 @@ function heartbeat(){
   if(!S.token)return;
   api('/api/heartbeat',{token:S.token}).then(function(data){
     if(data.onlineCount!=null)S.onlineCount=data.onlineCount;
-    var reqs=data.friendRequests||[];
+    var reqs=arr(data.friendRequests);
     var newReqs=reqs.filter(function(r){return !S.knownFriendReqs[r.code]});
     reqs.forEach(function(r){S.knownFriendReqs[r.code]=1});
     if(S.heartbeatReady&&newReqs.length){
@@ -2111,7 +2128,7 @@ function heartbeat(){
       });
       loadHome().then(function(){if(!S.room)render()}).catch(function(){});
     }
-    var invites=data.invites||[];
+    var invites=arr(data.invites);
     invites.forEach(function(inv){
       var key=inv.roomCode+'-'+(inv.at||'')+'-'+inv.fromName;
       if(S.knownInvites[key])return;
@@ -2122,7 +2139,7 @@ function heartbeat(){
         sfx('turn');buzz([100,50,100]);
       }
     });
-    var online=data.friendsOnline||[];
+    var online=arr(data.friendsOnline);
     var onlineCodes={};
     online.forEach(function(f){
       var code=typeof f==='object'?f.code:f;
@@ -2187,12 +2204,12 @@ setInterval(updateTimerUI,250);
 /* ---------- sheets: phrases / emotes / gifts / player menu ---------- */
 function phrasesList(){
   var tx=texts();
-  if(S.room&&S.room.kids&&tx.kidsPhrases&&tx.kidsPhrases.length)return tx.kidsPhrases;
-  return (tx.phrases&&tx.phrases.length)?tx.phrases:DEFAULT_PHRASES;
+  if(S.room&&S.room.kids&&arr(tx.kidsPhrases).length)return arr(tx.kidsPhrases);
+  return arr(tx.phrases).length?arr(tx.phrases):DEFAULT_PHRASES;
 }
 function emotesList(){
   var tx=texts();
-  return (tx.emotes&&tx.emotes.length)?tx.emotes:DEFAULT_EMOTES;
+  return arr(tx.emotes).length?arr(tx.emotes):DEFAULT_EMOTES;
 }
 function openPhrases(cheer){
   var list=phrasesList();
@@ -2208,9 +2225,9 @@ function openEmotes(){
       }).join('')+'</div>');
 }
 function openPlayerMenu(seatIdx){
-  var seat=(S.room.seats||[])[seatIdx];if(!seat)return;
+  var seat=arr(S.room.seats)[seatIdx];if(!seat)return;
   var h='<h3>'+avatarHTML(seat,40,seat.frame)+' '+nameHTML(seat)+'</h3><div class="phrase-grid">';
-  var muted=(S.player&&S.player.muted)||[];
+  var muted=arr(S.player&&S.player.muted);
   var isMuted=seat.code&&muted.indexOf(seat.code)>-1;
   h+='<button class="phrase-btn" data-act="menu-mute" data-seat="'+seatIdx+'">'
     +(isMuted?'🔊 '+(S.lang==='en'?'Unmute':'إلغاء الكتم'):t('mute'))+'</button>';
@@ -2222,7 +2239,7 @@ function openPlayerMenu(seatIdx){
   showSheet(h+'</div>');
 }
 function openGiftMenu(seatIdx){
-  var gifts=S.settings.gifts||[];
+  var gifts=arr(S.settings.gifts);
   showSheet('<h3>'+t('gift')+' — '+esc(seatName(seatIdx))+'</h3><div class="inv-grid">'
     +gifts.map(function(g){
         return '<div class="inv-item"><div style="font-size:42px">'+esc(g.icon||'🎁')+'</div>'
@@ -2415,7 +2432,7 @@ document.addEventListener('click',function(e){
     case 'friend-challenge':challengeFriend(el.getAttribute('data-code'));break;
     case 'friend-spectate':{
       var fcode=el.getAttribute('data-code');
-      var friend=(p.friends||[]).filter(function(f){return f.code===fcode})[0];
+      var friend=arr(p.friends).filter(function(f){return f.code===fcode})[0];
       var rcode=friend&&(friend.roomCode||friend.currentRoom);
       if(rcode){
         api('/api/room/spectate',{token:S.token,code:rcode,password:''})
@@ -2429,7 +2446,7 @@ document.addEventListener('click',function(e){
     case 'wheel-spin':{
       el.disabled=true;
       api('/api/wheel/spin',{token:S.token}).then(function(data){
-        var prizes=((S.settings.wheel||{}).prizes)||[];
+        var prizes=arr((S.settings.wheel||{}).prizes);
         var n=Math.max(2,prizes.length);
         var idx=0;
         if(data.prize){
@@ -2633,9 +2650,15 @@ function mergeSettings(incoming){
   ['texts','theme','features','game','wheel'].forEach(function(k){
     S.settings[k]=Object.assign({},base[k],incoming[k]||{});
   });
-  if(incoming.gifts&&incoming.gifts.length)S.settings.gifts=incoming.gifts;
-  if(incoming.homeSectionOrder&&incoming.homeSectionOrder.length)
-    S.settings.homeSectionOrder=incoming.homeSectionOrder;
+  if(arr(incoming.gifts).length)S.settings.gifts=arr(incoming.gifts);
+  if(arr(incoming.missions).length)S.settings.missions=arr(incoming.missions);
+  if(incoming.season)S.settings.season=incoming.season;
+  if(arr(incoming.achievements).length)S.settings.achievements=arr(incoming.achievements);
+  if(incoming.announcement!==undefined)S.settings.announcement=incoming.announcement;
+  if(incoming.vip)S.settings.vip=incoming.vip;
+  if(arr(incoming.customItems).length)S.settings.customItems=arr(incoming.customItems);
+  if(arr(incoming.homeSectionOrder).length)
+    S.settings.homeSectionOrder=arr(incoming.homeSectionOrder);
   /* legacy subtitle fallback */
   if(incoming.texts&&incoming.texts.subtitle&&!incoming.texts.subtitle1)
     S.settings.texts.subtitle1=incoming.texts.subtitle;
@@ -2662,8 +2685,8 @@ function init(){
   setTimeout(finishLoader,2400); /* never hangs */
   var configDone=apiGet('/api/config').then(function(data){
     mergeSettings(data.settings);
-    if(data.catalog)S.catalog=data.catalog;
-    if(data.avatars&&data.avatars.length)S.avatars=data.avatars;
+    if(data.catalog)S.catalog=arr(data.catalog);
+    if(arr(data.avatars).length)S.avatars=arr(data.avatars);
     if(data.visitorCount!=null)S.visitorCount=data.visitorCount;
     if(data.onlineCount!=null)S.onlineCount=data.onlineCount;
     applyTheme();
