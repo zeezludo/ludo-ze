@@ -291,6 +291,28 @@ body.board3d .board-tilt{transform:rotateX(24deg);filter:drop-shadow(0 26px 24px
 .near-banner{position:absolute;top:6%;left:50%;transform:translateX(-50%);z-index:13;background:rgba(60,10,0,.88);
   border:2px solid #ff8c00;color:#ffe1b3;font-weight:800;border-radius:99px;padding:8px 18px;font-size:16px;white-space:nowrap;
   box-shadow:0 10px 26px rgba(0,0,0,.5);animation:bubbleIn .3s ease}
+/* token-home celebration: confetti + fireworks + banner (never blocks play) */
+.home-celebration{position:fixed;inset:0;z-index:140;pointer-events:none;overflow:hidden}
+.home-celebration .confetti{position:absolute;top:-4vh;border-radius:2px;opacity:0;
+  animation:confettiFall var(--dur,2.2s) cubic-bezier(.2,.7,.4,1) var(--delay,0s) forwards}
+.home-celebration .confetti.round{border-radius:50%}
+@keyframes confettiFall{0%{opacity:0;transform:translate3d(0,-4vh,0) rotate(0deg)}
+  8%{opacity:1}100%{opacity:0;transform:translate3d(var(--drift,0px),108vh,0) rotate(var(--spin,540deg))}}
+.home-celebration .firework{position:absolute;width:8px;height:8px;border-radius:50%;opacity:0;
+  animation:fireworkBurst var(--dur,1.15s) ease-out var(--delay,0s) forwards}
+@keyframes fireworkBurst{0%{opacity:1;transform:translate(0,0) scale(1)}
+  70%{opacity:1}100%{opacity:0;transform:translate(var(--fx,0px),var(--fy,0px)) scale(.35)}}
+.home-banner{position:fixed;top:14%;left:50%;transform:translateX(-50%);z-index:141;pointer-events:none;
+  background:linear-gradient(180deg,rgba(88,28,135,.96),rgba(49,10,101,.96));border:2px solid #ffd60a;
+  color:#fff;font-weight:900;border-radius:99px;padding:11px 22px;font-size:19px;white-space:nowrap;
+  max-width:94vw;overflow:hidden;text-overflow:ellipsis;text-align:center;
+  box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 26px rgba(255,214,10,.45);
+  animation:homeBannerIn .35s cubic-bezier(.2,1.4,.4,1),homeBannerOut .4s ease var(--banner-dur,2.6s) forwards}
+.home-banner.big{font-size:23px;padding:15px 28px;border-width:3px}
+@keyframes homeBannerIn{from{opacity:0;transform:translateX(-50%) translateY(-22px) scale(.8)}
+  to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes homeBannerOut{to{opacity:0;transform:translateX(-50%) translateY(-14px) scale(.94)}}
+@media (prefers-reduced-motion:reduce){.home-celebration{display:none}.home-banner{animation:none}}
 body.pulse-now .board-rot{animation:boardShake .5s ease}
 body.pulse-now::after{content:'';position:fixed;inset:0;background:rgba(255,214,10,.22);z-index:80;pointer-events:none}
 @keyframes boardShake{0%,100%{transform:rotate(var(--rot,0deg)) translateX(0)}20%{transform:rotate(var(--rot,0deg)) translateX(-7px)}
@@ -870,6 +892,12 @@ function sfx(name){
   else if(name==='punch'){tone(140,0.22,'sine',0.3,0,50);tone(90,0.25,'triangle',0.25,0.03,40);}
   else if(name==='laugh'){[660,780,660,880,780,990].forEach(function(f,i){tone(f,0.11,'square',0.07,i*0.11,f*0.82)});}
   else if(name==='win'){[523,659,784,1046,784,1046].forEach(function(f,i){tone(f,0.24,'triangle',0.16,i*0.15)});}
+  else if(name==='home'){noiseHit(0,0.09,0.22,2400);
+    [659,784,988,1318].forEach(function(f,i){tone(f,0.22,'triangle',0.16,i*0.11)});}
+  else if(name==='homeBig'){noiseHit(0,0.14,0.3,2000);noiseHit(0.35,0.12,0.24,2600);
+    noiseHit(0.7,0.12,0.24,1800);
+    [523,659,784,1046,784,1046,1318,1568].forEach(function(f,i){
+      tone(f,0.3,'triangle',0.17,i*0.14)});}
   else if(name==='turn'){tone(880,0.14,'sine',0.16);tone(1174,0.2,'sine',0.16,0.14);}
   else if(name==='gift'){[1046,1318,1568].forEach(function(f,i){tone(f,0.18,'sine',0.13,i*0.1)});}
   else if(name==='golden'){[1568,2093,2637].forEach(function(f,i){tone(f,0.22,'sine',0.12,i*0.09)});}
@@ -1899,8 +1927,10 @@ var BASE_SLOT_C=[[2.0496,2.0496],[2.0496,3.9504],[3.9504,2.0496],[3.9504,3.9504]
 var CORNER_OF={green:'TL',yellow:'TR',blue:'BR',red:'BL'};
 /* rotate board so the player's own corner lands bottom-left */
 var ROT_OF={green:-90,yellow:180,blue:90,red:0};
-/* home-entry arrows: track cell (progress 51) pointing into that colour's home column */
-var HOME_ENTRY={51:{c:'green',a:'\u2198'},12:{c:'yellow',a:'\u2199'},25:{c:'blue',a:'\u2196'},38:{c:'red',a:'\u2197'}};
+/* home-entry arrows: square DIRECTLY in line with (under) that colour's home
+   column, immediately before its first home cell — not the diagonal track
+   cell after it. green [7,0]->, yellow [0,7]v, blue [7,14]<-, red [14,7]^ */
+var HOME_ENTRY={50:{c:'green',a:'\u2192'},11:{c:'yellow',a:'\u2193'},24:{c:'blue',a:'\u2190'},37:{c:'red',a:'\u2191'}};
 function goldenSet(){
   var gm=(S.room&&S.room.game)||{};
   var g=Array.isArray(gm.goldenCellList)?gm.goldenCellList
@@ -2351,7 +2381,7 @@ function animStepMs(steps){
   return base;
 }
 function clearTokenAnim(){
-  S.animDisplay={};S.animTarget={};S.animQueue=[];S.animRunning=false;S.animCurrent=null;
+  S.animDisplay={};S.animTarget={};S.animQueue=[];S.animRunning=false;S.animCurrent=null;S.animCurrentJob=null;
 }
 function queueTokenWalks(oldRoom,newRoom){
   if(!oldRoom||!newRoom||oldRoom.code!==newRoom.code)return;
@@ -2367,7 +2397,12 @@ function queueTokenWalks(oldRoom,newRoom){
       var key=si+':'+ti;
       var from=(key in S.animTarget)?S.animTarget[key]:oldProg;
       if(from===to)return;
-      jobs.push({key:key,seat:si,ti:ti,from:from,to:to,captured:to<0&&from>=0});
+      var seatTokens=arr(gs.tokens);
+      var homeNow=seatTokens.filter(function(p){return p>=57}).length;
+      jobs.push({key:key,seat:si,ti:ti,from:from,to:to,captured:to<0&&from>=0,
+        reachedHome:from<57&&to>=57,
+        finalHome:from<57&&to>=57&&homeNow>=seatTokens.length&&seatTokens.length>0,
+        moveCount:ng.moveCount||0});
       S.animTarget[key]=to;
       if(!(key in S.animDisplay))S.animDisplay[key]=from;
     });
@@ -2387,8 +2422,8 @@ function walkSteps(job){
 function runAnimQueue(){
   if(S.animRunning)return;
   var job=S.animQueue.shift();
-  if(!job){S.animCurrent=null;return}
-  S.animRunning=true;S.animCurrent=job.key;
+  if(!job){S.animCurrent=null;S.animCurrentJob=null;return}
+  S.animRunning=true;S.animCurrent=job.key;S.animCurrentJob=job;
   var steps=walkSteps(job);
   var stepMs=job.captured?Math.max(320,animStepMs(1)):animStepMs(steps.length);
   var i=0;
@@ -2397,8 +2432,10 @@ function runAnimQueue(){
     if(!stillQueued){
       delete S.animDisplay[job.key];delete S.animTarget[job.key];
     }
-    S.animRunning=false;S.animCurrent=null;
+    S.animRunning=false;S.animCurrent=null;S.animCurrentJob=null;
     if(S.room)render();
+    if(job.reachedHome)celebrateTokenHome(job.seat,!!job.finalHome,
+      'walk:'+job.seat+':'+job.ti+':'+job.moveCount);
     runAnimQueue();
   }
   function step(){
@@ -2434,7 +2471,7 @@ function setRoom(room,spectating){
   saveRoomCode(room,S.spectating);
   if(first){
     clearTokenAnim();
-    S.seenChat={};S.seenGifts={};S.seenBoardGifts={};S.seenPunches={};S.splats={};S.zaps={};
+    S.seenChat={};S.seenGifts={};S.seenBoardGifts={};S.seenPunches={};S.splats={};S.zaps={};S._zapMarks=[];
     S.bubbles={};S.fx={};S.lastEventKey='';S.resultsShownFor='';
     arr(room.chat).forEach(function(c,i){S.seenChat[c.id||i]=1});
     arr(room.gifts).forEach(function(g){S.seenGifts[g.id]=1});
@@ -2483,6 +2520,23 @@ function zapSeat(seatIdx){
     if(S.zaps[seatIdx]&&Date.now()>=S.zaps[seatIdx]){delete S.zaps[seatIdx];if(S.room)render()}
   },2600);
 }
+/* taser on old servers (no 'taser' board-gift kind): sender sends the 🔥
+   emote marker, then a 'star' board gift to the target; every updated
+   client that sees marker+star from the same seat plays the zap instead. */
+function zapMarker(){
+  var list=emotesList(),idx=list.indexOf('⚡');
+  if(idx<0)idx=list.indexOf('🔥');
+  return idx<0?null:{id:'e'+idx,text:list[idx]};
+}
+function consumeZapMark(g){
+  var marks=S._zapMarks||[];
+  for(var i=0;i<marks.length;i++){
+    if(marks[i].seat===g.from&&Math.abs((g.at||0)-marks[i].at)<=8000){
+      marks.splice(i,1);return true;
+    }
+  }
+  return false;
+}
 function processRoomEvents(room){
   var game=room.game||{};
   /* chat / emote bubbles */
@@ -2491,6 +2545,11 @@ function processRoomEvents(room){
     if(S.seenChat[key])return;
     S.seenChat[key]=1;
     if(c.seat!=null)S.bubbles[c.seat]={text:c.text,at:Date.now()};
+    var zm=zapMarker();
+    if(zm&&c.kind==='emote'&&c.text===zm.text&&c.seat!=null){
+      S._zapMarks=(S._zapMarks||[]).filter(function(m){return Date.now()-m.seen<15000});
+      S._zapMarks.push({seat:c.seat,at:c.at||Date.now(),seen:Date.now()});
+    }
   });
   /* gifts */
   arr(room.gifts).forEach(function(g){
@@ -2517,7 +2576,7 @@ function processRoomEvents(room){
           if(S.splats[g.to]&&Date.now()>=S.splats[g.to]){delete S.splats[g.to];if(S.room)render()}
         },3300);
       });
-    }else if(g.kind==='taser'){
+    }else if(g.kind==='taser'||(g.kind==='star'&&consumeZapMark(g))){
       flyEmoji('⚡',g.from,g.to,function(){zapSeat(g.to)});
     }else{
       flyEmoji(icons[g.kind]||'🎁',g.from,g.to);
@@ -2574,6 +2633,66 @@ function processRoomEvents(room){
     }
   }
 }
+/* celebration when ANY player's token enters the center home 🏠🎉 */
+var homeCelebrated={};
+function celebrateTokenHome(seatIdx,big,key){
+  if(key){
+    if(homeCelebrated[key])return;
+    homeCelebrated[key]=Date.now();
+    var keys=Object.keys(homeCelebrated);
+    if(keys.length>60)keys.slice(0,keys.length-60).forEach(function(k){delete homeCelebrated[k]});
+  }
+  var name=seatName(seatIdx);
+  var banner=document.createElement('div');
+  banner.className='home-banner'+(big?' big':'');
+  banner.style.setProperty('--banner-dur',big?'3.6s':'2.6s');
+  banner.textContent=S.lang==='en'
+    ?('🏠🎉 '+name+(big?' got all tokens home! 🏆':' got a token home!'))
+    :('دخل حجر '+name+' بيته 🏠🎉'+(big?' 🏆':''));
+  document.body.appendChild(banner);
+  setTimeout(function(){if(banner.parentNode)banner.remove()},big?4300:3300);
+  sfx(big?'homeBig':'home');
+  if(seatIdx===S.mySeatIdx)buzz(big?[120,60,120,60,240]:[80,40,120]);
+  if(reducedMotion())return;
+  var layer=document.createElement('div');
+  layer.className='home-celebration';
+  var colors=['#e63946','#2ee66b','#ffd60a','#38b6ff','#ff8fab','#b388ff','#ffffff'];
+  var pieces=big?150:80,i,el;
+  for(i=0;i<pieces;i++){
+    el=document.createElement('span');
+    el.className='confetti'+(Math.random()<0.35?' round':'');
+    var size=6+Math.random()*(big?9:7);
+    el.style.left=(Math.random()*100)+'vw';
+    el.style.width=size+'px';
+    el.style.height=(Math.random()<0.5?size:size*0.45)+'px';
+    el.style.background=colors[i%colors.length];
+    el.style.setProperty('--dur',(1.9+Math.random()*1.5)+'s');
+    el.style.setProperty('--delay',(Math.random()*(big?0.9:0.45))+'s');
+    el.style.setProperty('--drift',((Math.random()-0.5)*220)+'px');
+    el.style.setProperty('--spin',((Math.random()<0.5?-1:1)*(360+Math.random()*540))+'deg');
+    layer.appendChild(el);
+  }
+  var bursts=big?7:3;
+  for(var b=0;b<bursts;b++){
+    var cx=12+Math.random()*76,cy=14+Math.random()*38;
+    var color=colors[b%colors.length];
+    for(i=0;i<18;i++){
+      el=document.createElement('span');
+      el.className='firework';
+      var ang=(i/18)*Math.PI*2,dist=(big?95:70)+Math.random()*45;
+      el.style.left=cx+'vw';el.style.top=cy+'vh';
+      el.style.background=color;
+      el.style.boxShadow='0 0 10px '+color;
+      el.style.setProperty('--fx',(Math.cos(ang)*dist)+'px');
+      el.style.setProperty('--fy',(Math.sin(ang)*dist+34)+'px');
+      el.style.setProperty('--dur',(0.95+Math.random()*0.45)+'s');
+      el.style.setProperty('--delay',(b*(big?0.34:0.22))+'s');
+      layer.appendChild(el);
+    }
+  }
+  document.body.appendChild(layer);
+  setTimeout(function(){if(layer.parentNode)layer.remove()},big?5200:4200);
+}
 function handleEvent(ev,game){
   var mine=ev.seat===S.mySeatIdx;
   if(ev.type==='moved'){
@@ -2590,8 +2709,19 @@ function handleEvent(ev,game){
     if(ev.golden){sfx('golden');toast('✨ '+(S.lang==='en'?'Golden square!':'مربع ذهبي!'));}
     if(ev.shieldBlocked&&(ev.shieldBlocked===true||arr(ev.shieldBlocked).length)){S.fx[ev.seat]={icon:'🛡️',at:Date.now()};sfx('shield');
       toast('🛡️ '+(S.lang==='en'?'Shield blocked the capture!':'الدرع صدّ الأكل!'));}
-    if(ev.tokenHome)toast('🏠 '+seatName(ev.seat)+' — '+(S.lang==='en'?'token home!':'قطعة وصلت البيت!'));
-    if(ev.playerFinished)toast('🏆 '+seatName(ev.seat));
+    if(ev.tokenHome||ev.playerFinished){
+      var gsHome=(game.seats||[])[ev.seat];
+      var toksHome=gsHome?arr(gsHome.tokens):[];
+      var allHome=!!ev.playerFinished||(toksHome.length>0&&
+        toksHome.filter(function(p){return p>=57}).length>=toksHome.length);
+      /* normally the walk animation celebrates on arrival; this covers
+         reduced-motion / missed animation, deduped by move+token */
+      var queued=S.animQueue.some(function(j){
+        return j.seat===ev.seat&&j.reachedHome})||
+        !!(S.animCurrentJob&&S.animCurrentJob.seat===ev.seat&&S.animCurrentJob.reachedHome);
+      if(reducedMotion()||!queued)celebrateTokenHome(ev.seat,allHome,
+        'ev:'+ev.seat+':'+(ev.token!=null?ev.token:'')+':'+(game.moveCount||0));
+    }
     if(ev.nearFinish||ev.nearFinishSeat!=null){
       var who=ev.nearFinishSeat!=null?ev.nearFinishSeat:ev.seat;
       S.nearFinishName=seatName(who);S.nearFinishUntil=Date.now()+4200;
@@ -3224,13 +3354,15 @@ document.addEventListener('click',function(e){
       var bgKind=el.getAttribute('data-kind');
       var bgSeat=parseInt(el.getAttribute('data-seat'),10);
       roomAction('boardgift',{gift:bgKind,toSeat:bgSeat}).catch(function(e){
-        if(bgKind==='taser'&&e&&e.message==='bad_gift'){
-          /* old server without taser kind: star goes to everyone, zap preview locally */
-          zapSeat(bgSeat);
-          toast('⚡ '+(S.lang==='en'
-            ?'Electric gun needs the server update — sent a star instead'
-            :'المسدس الكهربائي يحتاج تحديث السيرفر، أُرسلت نجمة بدلاً منه'));
-          return roomAction('boardgift',{gift:'star',toSeat:bgSeat});
+        if(bgKind==='taser'&&e&&e.message==='bad_gift'&&!(S.room&&S.room.kids)){
+          /* old server without taser kind: 🔥 marker emote + star board gift;
+             every updated client decodes the pair as a zap on the target */
+          var zm=zapMarker();
+          var marker=zm?roomAction('emote',{emoteId:zm.id}).catch(function(){return null})
+            :Promise.resolve(null);
+          return marker.then(function(){
+            return roomAction('boardgift',{gift:'star',toSeat:bgSeat});
+          });
         }
         throw e;
       }).catch(errToast);break}
