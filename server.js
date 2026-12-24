@@ -1,0 +1,2079 @@
+'use strict';
+/* Ludo ZE — hosted server. Node 20+, zero dependencies.
+   Preset phrases/emotes only (ids, never free text). No coin betting, ever. */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const Ludo = require('./ludo.js');
+
+const PORT = process.env.PORT || 3000;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'db.json');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const AVATARS = ['boy-blue', 'girl-pink', 'boy-yellow', 'princess', 'sunglasses', 'saudi-man', 'hijab-girl', 'grandpa', 'grandma', 'little-girl'];
+const avatarUrl = id => '/assets/avatars/' + (AVATARS.includes(id) ? id : AVATARS[0]) + '.png';
+
+/* ---------------- settings defaults ---------------- */
+const DEFAULT_SETTINGS = {
+  texts: {
+    title: 'Ludo ZE',
+    subtitle1: 'العب مع أصدقائك أو ضد الروبوتات',
+    subtitle2: 'أول من يوصل القطعه الرابعة يفوز!',
+    welcome: 'أهلاً بك في Ludo ZE!',
+    supportText: 'ادعم الموقع ❤️',
+    supportUrl: 'https://creators.sa/ze9z',
+    phrases: ['أحسنت! 👏', 'حظك قوي! 🔥', 'انتظرني جايك 🏃', 'لا تأكل قطعتي! 😱', 'لعبة حلوة 🎲', 'بالتوفيق 🍀', 'يا سلام! 😎', 'لا تستسلم 💪', 'برافو عليك 🏆', 'دورك يا بطل ⭐', 'قربت أوصل! 🏠', 'العب زين يا وحش 🦁'],
+    kidsPhrases: ['أحسنت يا بطل! 🌟', 'برافو عليك! 👏', 'أنت شاطر! 🎈', 'يلا كمل، تقدر! 💪', 'لعبة حلوة! 🎲', 'بالتوفيق يا صديقي 🍀', 'واو! رائع! ✨', 'لا تستسلم يا بطل 🌈'],
+    emotes: ['😀', '😂', '😎', '😱', '🔥', '👏', '💪', '🍀', '🏆', '😜', '❤️', '🎲'],
+    announcement: '',
+    maintenance: false,
+    maintenanceText: 'الموقع تحت الصيانة مؤقتاً',
+  },
+  theme: {
+    bg: '#1b1035', bg2: '#2d1b69', accent: '#ffc107', card: '#ffffff',
+    red: '#e53935', green: '#43a047', yellow: '#fdd835', blue: '#1e88e5',
+    font: 'Almarai', logoFont: 'Titan One',
+    boardSize: 100, tokenSize: 100, diceSize: 100, logoImage: null,
+  },
+  features: {
+    chat: true, sounds: true, publicMatch: true, coins: true, photoUpload: true,
+    captureFx: true, hide: true, extend: true, shield: true, punch: true,
+    nearFinish: true, teams: true, tournament: true, missions: true, wheel: true,
+    season: true, achievements: true, friends: true, spectate: true,
+    commentator: true, training: true, kids: true, english: true, boardGifts: true,
+    emotes: true, playerCard: true, friendAlerts: true, visitorCounter: true,
+    showOnlineOnHome: false, support: true, shine: true, goldenSquares: true,
+    quickMode: true, challenge: true, privateRooms: true, winSnapshot: true,
+  },
+  game: {
+    turnSeconds: 30, extendSeconds: 10, startingCoins: 500,
+    coinRewards: [200, 100, 50, 25], botDifficulty: 'medium', publicWaitSeconds: 8,
+  },
+  vip: { coinBonusPct: 50, xpBonusPct: 50 },
+  gifts: [
+    { id: 'rose', name: 'وردة', icon: '🌹', cost: 10, vipOnly: false },
+    { id: 'coffee', name: 'قهوة', icon: '☕', cost: 25, vipOnly: false },
+    { id: 'heart', name: 'قلب', icon: '❤️', cost: 50, vipOnly: false },
+    { id: 'crown', name: 'تاج', icon: '👑', cost: 200, vipOnly: false },
+    { id: 'diamond', name: 'ألماسة', icon: '💎', cost: 500, vipOnly: false },
+    { id: 'car', name: 'سيارة فاخرة', icon: '🏎️', cost: 1000, vipOnly: false },
+    { id: 'yacht', name: 'يخت VIP', icon: '🛥️', cost: 2000, vipOnly: true },
+    { id: 'castle', name: 'قصر VIP', icon: '🏰', cost: 5000, vipOnly: true },
+  ],
+  wheel: {
+    waitHours: 24, enabled: true,
+    prizes: [
+      { label: '50 عملة', coins: 50, xp: 0, weight: 30 },
+      { label: '100 عملة', coins: 100, xp: 0, weight: 25 },
+      { label: '20 خبرة', coins: 0, xp: 20, weight: 15 },
+      { label: '200 عملة', coins: 200, xp: 0, weight: 12 },
+      { label: '50 خبرة', coins: 0, xp: 50, weight: 8 },
+      { label: '300 عملة', coins: 300, xp: 0, weight: 5 },
+      { label: '500 عملة', coins: 500, xp: 0, weight: 3 },
+      { label: '1000 عملة', coins: 1000, xp: 100, weight: 2 },
+    ],
+  },
+  missions: [
+    { id: 'play1', label: 'العب مباراة واحدة', target: 1, coins: 50, xp: 10 },
+    { id: 'play3', label: 'العب 3 مباريات', target: 3, coins: 120, xp: 25 },
+    { id: 'win1', label: 'افوز بمباراة واحدة', target: 1, coins: 150, xp: 30 },
+    { id: 'capture5', label: 'اكل 5 قطع', target: 5, coins: 100, xp: 20 },
+    { id: 'home4', label: 'وصّل 4 قطع للبيت', target: 4, coins: 100, xp: 20 },
+  ],
+  season: {
+    tiers: [10, 25, 45, 70, 100, 140, 190, 250, 320, 400].map((points, i) => ({
+      points, coins: 100 + i * 100, xp: 20 + i * 15,
+    })),
+  },
+  achievements: [
+    { id: 'firstWin', label: 'أول فوز', desc: 'افوز بأول مباراة لك', coins: 100 },
+    { id: 'wins10', label: '10 انتصارات', desc: 'افوز بـ10 مباريات', coins: 300 },
+    { id: 'wins50', label: '50 انتصاراً', desc: 'افوز بـ50 مباراة', coins: 1000 },
+    { id: 'games25', label: 'لاعب نشيط', desc: 'العب 25 مباراة', coins: 250 },
+    { id: 'captures50', label: 'صياد القطع', desc: 'اكل 50 قطعة', coins: 400 },
+    { id: 'level5', label: 'المستوى 5', desc: 'اوصل للمستوى 5', coins: 200 },
+    { id: 'level10', label: 'المستوى 10', desc: 'اوصل للمستوى 10', coins: 500 },
+    { id: 'giftsSent5', label: 'كريم', desc: 'ارسل 5 هدايا', coins: 150 },
+    { id: 'tournamentWin', label: 'بطل البطولة', desc: 'افوز ببطولة', coins: 800 },
+    { id: 'challengeWin', label: 'قاهر التحدي', desc: 'افوز بمباراة تحدي', coins: 300 },
+  ],
+  progression: {
+    xpPerGame: 20, xpWin: 60, xpSecond: 35, xpCapture: 8, xpHome: 10, xpFinishAll: 25,
+    unlocks: {}, // admin overrides: { itemId: {level, coins, vipOnly} }
+  },
+  homeSectionOrder: ['friends', 'missions', 'wheel', 'season', 'achievements', 'leaderboard', 'winners'],
+  customItems: [], // admin-added {id,type,name,icon,image,colors,level,coins,vipOnly}
+  announcement: { // 📣 admin announcement: banner on top OR popup visitors close with ✕
+    enabled: false, text: '', media: null, mediaType: null, // media: data URL (image/video)
+    mode: 'banner', // 'banner' | 'popup'
+    duration: 'permanent', // permanent|day|3days|week|month|custom
+    startsAt: null, endsAt: null, updatedAt: 0,
+  },
+};
+function isPlain(o) { return o && typeof o === 'object' && !Array.isArray(o); }
+function deepMerge(base, over) {
+  const out = structuredClone(base);
+  if (!isPlain(over)) return out;
+  for (const k of Object.keys(over)) {
+    if (isPlain(out[k]) && isPlain(over[k])) out[k] = deepMerge(out[k], over[k]);
+    else if (over[k] !== undefined) out[k] = structuredClone(over[k]);
+  }
+  return out;
+}
+
+/* ---------------- db ---------------- */
+let db = freshDb();
+function freshDb() {
+  return {
+    settings: structuredClone(DEFAULT_SETTINGS), players: {},
+    stats: { gamesPlayed: 0, roomsCreated: 0 },
+    reports: [], winners: [], visitorTokens: {},
+  };
+}
+function loadDb() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    if (parsed && typeof parsed === 'object') {
+      db = freshDb();
+      db.settings = deepMerge(DEFAULT_SETTINGS, parsed.settings || {});
+      db.players = isPlain(parsed.players) ? parsed.players : {};
+      db.stats = { gamesPlayed: 0, roomsCreated: 0, ...(parsed.stats || {}) };
+      db.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
+      db.winners = Array.isArray(parsed.winners) ? parsed.winners : [];
+      db.visitorTokens = isPlain(parsed.visitorTokens) ? parsed.visitorTokens : {};
+    }
+  } catch (e) { /* fresh db */ }
+}
+let saveTimer = null;
+function saveDb() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+      fs.writeFileSync(DATA_FILE, JSON.stringify(db));
+    } catch (e) { console.error('save failed', e.message); }
+  }, 200);
+}
+loadDb();
+const S = () => db.settings;
+const visitorCount = () => Object.keys(db.visitorTokens).length;
+
+/* ---------------- catalog ---------------- */
+function mkItem(id, type, name, icon, level, coins, vipOnly, extra) {
+  return { id, type, name, icon, level, coins, vipOnly: !!vipOnly, ...(extra || {}) };
+}
+function buildCatalog() {
+  const out = [];
+  const dice = [
+    ['dice-sadu', 'نرد السدو السعودي', '🧶', ['#b71c1c', '#f5e6c8']],
+    ['dice-indian', 'نرد هندي ماندالا', '🪷', ['#e65100', '#fff3e0']],
+    ['dice-pharaoh', 'نرد فرعوني', '𓂀', ['#f9a825', '#263238']],
+    ['dice-greek', 'نرد يوناني', '🏛️', ['#1565c0', '#ffffff']],
+    ['dice-japanese', 'نرد ياباني', '🌸', ['#f8bbd0', '#880e4f']],
+    ['dice-aztec', 'نرد أزتيك مكسيكي', '☀️', ['#00897b', '#ffecb3']],
+    ['dice-african', 'نرد أفريقي', '🛡️', ['#6d4c41', '#ffcc80']],
+    ['dice-chinese', 'نرد صيني تنين', '🐉', ['#c62828', '#ffd54f']],
+    ['dice-viking', 'نرد فايكنغ نوردي', '🧭', ['#37474f', '#b0bec5']],
+    ['dice-moroccan', 'نرد مغربي أندلسي', '🕌', ['#00695c', '#a7ffeb']],
+    ['dice-heart', 'نرد القلوب', '❤️', ['#e91e63', '#ffffff']],
+    ['dice-candy', 'نرد الحلوى', '🍬', ['#ab47bc', '#fce4ec']],
+    ['dice-football', 'نرد كرة القدم', '⚽', ['#212121', '#ffffff']],
+    ['dice-wood', 'نرد خشبي', '🪵', ['#8d6e63', '#efebe9']],
+    ['dice-rose', 'نرد الورد', '🌹', ['#ad1457', '#f8bbd0']],
+    ['dice-ice', 'نرد الثلج', '❄️', ['#4fc3f7', '#e1f5fe']],
+    ['dice-fire', 'نرد النار', '🔥', ['#bf360c', '#ffcc80']],
+    ['dice-rainbow', 'نرد قوس قزح', '🌈', ['#7b1fa2', '#ffecb3']],
+    ['dice-marble', 'نرد الرخام', '🤍', ['#eceff1', '#607d8b']],
+    ['dice-galaxy', 'نرد المجرة', '🌌', ['#311b92', '#b39ddb']],
+    ['dice-diamond', 'نرد الألماس', '💎', ['#80deea', '#ffffff']],
+    ['dice-neon', 'نرد النيون', '💡', ['#00e5ff', '#1a237e']],
+    ['dice-robot', 'نرد الروبوت', '🤖', ['#90a4ae', '#eceff1']],
+    ['dice-pirate', 'نرد القراصنة', '🏴‍☠️', ['#263238', '#ffd54f']],
+    ['dice-lion', 'نرد الأسد', '🦁', ['#f9a825', '#4e342e']],
+    ['dice-dragon', 'نرد التنين', '🐲', ['#2e7d32', '#ffd54f']],
+  ];
+  dice.forEach(([id, name, icon, colors], i) => {
+    out.push(mkItem(id, 'dice', name, icon, i === 0 ? 1 : 2 + i, i === 0 ? 0 : 150 + i * 120, false, { colors }));
+  });
+  [['dice-gold-royal', 'نرد الذهب الملكي', '👑'], ['dice-falcon-gold', 'نرد الصقر الذهبي', '🦅'],
+   ['dice-sadu-royal', 'نرد السدو الملكي', '🏵️'], ['dice-pharaoh-black', 'نرد الفرعون الأسود', '🖤']]
+    .forEach(([id, name, icon]) => out.push(mkItem(id, 'dice', name, icon, 1, 0, true, { colors: ['#ffd700', '#3e2723'] })));
+
+  const boards = [
+    ['board-classic', 'لوح كلاسيكي', '🏁', false], ['board-emerald', 'لوح زمردي', '💚', false],
+    ['board-sunset', 'لوح الغروب', '🌅', false], ['board-night', 'لوح ليلي', '🌙', false],
+    ['board-royal', 'لوح ملكي ذهبي', '👑', false],
+    ['board-wood', 'لوح خشبي', '🪵', true], ['board-cyberpunk', 'لوح سايبربانك', '🤖', true],
+    ['board-space', 'لوح الفضاء', '🚀', true], ['board-pharaoh', 'لوح فرعوني', '𓂀', true],
+    ['board-watercolor', 'لوح ألوان مائية', '🎨', true], ['board-nordic', 'لوح نوردي', '❄️', true],
+    ['board-steampunk', 'لوح ستيمبانك', '⚙️', true], ['board-castle', 'لوح القلعة', '🏰', true],
+    ['board-retro80', 'لوح ريترو 80', '📼', true], ['board-crystal', 'لوح الكريستال', '🔮', true],
+    ['board-candy', 'لوح الحلوى', '🍭', true], ['board-mosaic', 'لوح الفسيفساء', '🧩', true],
+    ['board-tropical', 'لوح استوائي', '🌴', true], ['board-ocean', 'لوح المحيط', '🌊', true],
+    ['board-pixel', 'لوح بكسل', '👾', true], ['board-comics', 'لوح كوميكس', '💥', true],
+    ['board-sakura', 'لوح الساكورا', '🌸', true], ['board-marble-gold', 'لوح رخام ذهبي', '✨', true],
+    ['board-pirate', 'لوح القراصنة', '🏴‍☠️', true], ['board-zen', 'لوح الزن', '🧘', true],
+    ['board-circus', 'لوح السيرك', '🎪', true], ['board-mandala', 'لوح الماندالا', '🪷', true],
+    ['board-ice', 'لوح الجليد', '🧊', true], ['board-origami', 'لوح الأوريغامي', '🦢', true],
+  ];
+  boards.forEach(([id, name, icon, vip], i) => {
+    out.push(mkItem(id, 'board', name, icon, vip ? 1 : (i === 0 ? 1 : 2 + i * 2), vip ? 0 : (i === 0 ? 0 : 300 + i * 250), vip));
+  });
+
+  const frames = [
+    ['frame-none', 'بدون إطار', '⭕', false], ['frame-gold', 'إطار ذهبي', '🟡', false],
+    ['frame-fire', 'إطار ناري', '🔥', false], ['frame-diamond', 'إطار ألماسي', '💎', false],
+    ['frame-forest-beast', 'وحش الغابة', '🐺', false], ['frame-lion-king', 'ملك الأسود', '🦁', false],
+    ['frame-moon-wolf', 'ذئب القمر', '🌕', false], ['frame-golden-tiger', 'النمر الذهبي', '🐯', false],
+    ['frame-shark', 'القرش', '🦈', false], ['frame-emerald-snake', 'الثعبان الزمردي', '🐍', false],
+    ['frame-ice-beast', 'وحش الجليد', '❄️', false], ['frame-phoenix', 'العنقاء', '🦅', false],
+    ['frame-fire-dragon', 'تنين النار', '🐉', false], ['frame-dark-beast', 'الوحش المظلم', '🦇', false],
+    ['frame-royal-throne', 'العرش الملكي', '👑', false], ['frame-champion', 'البطل', '🏆', false],
+    ['frame-falcon-king', 'ملك الصقور', '🦅', true], ['frame-legendary-king', 'الملك الأسطوري', '⚜️', true],
+    ['frame-dice-king', 'ملك النرد', '🎲', true],
+  ];
+  frames.forEach(([id, name, icon, vip], i) => {
+    out.push(mkItem(id, 'frame', name, icon, vip ? 1 : (i === 0 ? 1 : 2 + i), vip ? 0 : (i === 0 ? 0 : 200 + i * 180), vip));
+  });
+
+  const imagePieces = [
+    ['piece-glossy', 'قطع لامعة', '✨', 'glossy'], ['piece-monster', 'قطع الوحوش', '👹', 'monster'],
+    ['piece-animal', 'قطع الحيوانات', '🦁', 'animal'], ['piece-ball3d', 'قطع الكرات', '⚽', 'ball3d'],
+    ['piece-nightmare', 'قطع الكوابيس', '🌑', 'nightmare'], ['piece-skull', 'قطع الجماجم', '💀', 'skull'],
+    ['piece-demon', 'قطع الشياطين', '😈', 'demon'], ['piece-princess', 'قطع الأميرات', '👸', 'princess'],
+  ];
+  imagePieces.forEach(([id, name, icon, set], i) => {
+    const colors = set === 'princess' ? ['pink', 'purple', 'peach', 'blue'] : ['red', 'green', 'yellow', 'blue'];
+    const images = {};
+    colors.forEach(c => { images[c] = '/assets/tokens/' + set + '-' + c + '.png'; });
+    if (set === 'princess') { images.red = images.pink; images.green = images.purple; images.yellow = images.peach; }
+    out.push(mkItem(id, 'piece', name, icon, i === 0 ? 1 : 2 + i * 2, i === 0 ? 0 : 250 + i * 220, false,
+      { imageSet: set, image: images[colors[0]], images, colors }));
+  });
+  const emojiPieces = [
+    ['piece-hearts', 'قطع القلوب', '❤️', false], ['piece-football', 'قطع كرة القدم', '⚽', false],
+    ['piece-roses', 'قطع الورد', '🌹', false], ['piece-butterflies', 'قطع الفراشات', '🦋', false],
+    ['piece-bees', 'قطع النحل', '🐝', false], ['piece-donuts', 'قطع الدونات', '🍩', false],
+    ['piece-coffee', 'قطع القهوة', '☕', false], ['piece-owls', 'قطع البوم', '🦉', false],
+    ['piece-foxes', 'قطع الثعالب', '🦊', false], ['piece-cars', 'قطع السيارات', '🏎️', false],
+    ['piece-planes', 'قطع الطائرات', '✈️', false], ['piece-ships', 'قطع السفن', '🚢', false],
+    ['piece-rockets', 'قطع الصواريخ', '🚀', false], ['piece-robots', 'قطع الروبوتات', '🤖', false],
+    ['piece-ninja', 'قطع النينجا', '🥷', false], ['piece-pirates', 'قطع القراصنة', '🏴‍☠️', false],
+    ['piece-knights', 'قطع الفرسان', '⚔️', false], ['piece-wizards', 'قطع السحرة', '🧙', false],
+    ['piece-lions', 'قطع الأسود', '🦁', false], ['piece-gems', 'قطع الجواهر', '💎', false],
+    ['piece-pyramids', 'قطع الأهرامات', '🔺', false], ['piece-camels', 'قطع الجمال', '🐪', false],
+    ['piece-golden-keys', 'قطع المفاتيح الذهبية', '🗝️', false],
+    ['piece-crowns', 'قطع التيجان', '👑', true], ['piece-dragons', 'قطع التنانين', '🐉', true],
+    ['piece-lamps', 'قطع المصابيح', '🪔', true], ['piece-falcons', 'قطع الصقور', '🦅', true],
+    ['piece-sadu', 'قطع السدو', '🧶', true],
+  ];
+  emojiPieces.forEach(([id, name, icon, vip], i) => {
+    out.push(mkItem(id, 'piece', name, icon, vip ? 1 : 3 + i, vip ? 0 : 300 + i * 150, vip, { emoji: icon }));
+  });
+  return out;
+}
+const BASE_CATALOG = buildCatalog();
+function catalog() {
+  const over = (S().progression && S().progression.unlocks) || {};
+  const custom = (Array.isArray(S().customItems) ? S().customItems : [])
+    .filter(it => it && it.id && ['dice', 'board', 'frame', 'piece'].includes(it.type))
+    .map(it => mkItem(String(it.id), it.type, it.name || String(it.id), it.icon || '⭐',
+      it.level || 1, it.coins || 0, !!it.vipOnly,
+      { image: it.image || null, colors: it.colors || null, custom: true }));
+  const byId = new Map();
+  BASE_CATALOG.concat(custom).forEach(it => byId.set(it.id, { ...it, ...(over[it.id] || {}) }));
+  return [...byId.values()];
+}
+const START_ITEMS = ['dice-sadu', 'board-classic', 'frame-none', 'piece-glossy'];
+const START_EQUIPPED = { dice: 'dice-sadu', board: 'board-classic', frame: 'frame-none', piece: 'piece-glossy' };
+
+/* ---------------- players ---------------- */
+const BOT_NAMES = ['فهد', 'سارة', 'خالد', 'نورة', 'عمر', 'ريم', 'يوسف', 'لينا', 'طارق', 'هند', 'زياد', 'منى', 'سلطان', 'دانة', 'فيصل', 'جود'];
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function randCode(len, taken) {
+  let code;
+  do { code = Array.from({ length: len }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); }
+  while (taken && taken.has(code));
+  return code;
+}
+function levelOf(p) { return Math.floor(Math.sqrt((p.xp || 0) / 100)) + 1; }
+function titleOf(level) {
+  if (level >= 20) return 'أسطورة اللودو 👑';
+  if (level >= 12) return 'بطل النرد 🏆';
+  if (level >= 7) return 'نجم صاعد ⭐';
+  if (level >= 4) return 'لاعب محترف 🎲';
+  if (level >= 2) return 'لاعب نشيط 🔥';
+  return 'مبتدئ 🌱';
+}
+function isVip(p) { return !!(p && p.vipUntil && p.vipUntil > Date.now()); }
+function isBanned(p) { return !!(p && p.ban && (p.ban.until === null || p.ban.until > Date.now())); }
+function xpGain(p, base) {
+  const bonus = isVip(p) ? 1 + (S().vip.xpBonusPct || 0) / 100 : 1;
+  p.xp = (p.xp || 0) + Math.round(base * bonus);
+}
+function validPhoto(s) {
+  return typeof s === 'string' && s.length <= 190000 &&
+    /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+}
+function riyadhParts() {
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const day = fmt.format(new Date()); // YYYY-MM-DD
+  const d = new Date(day + 'T12:00:00Z');
+  const jan1 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const week = Math.ceil((((d - jan1) / 86400000) + jan1.getUTCDay() + 1) / 7);
+  return { day, month: day.slice(0, 7), week: d.getUTCFullYear() + '-W' + week };
+}
+const CARD_SHOW_KEYS = ['matches', 'wins', 'winPct', 'captures', 'coins', 'gifts', 'level', 'vip'];
+function sanitizeCardShow(v, base) {
+  const out = {};
+  for (const k of CARD_SHOW_KEYS) out[k] = isPlain(v) && typeof v[k] === 'boolean' ? v[k] : (base ? base[k] !== false : true);
+  return out;
+}
+function ensurePlayerFields(p) {
+  const now = Date.now();
+  if (!p.code) {
+    const taken = new Set(Object.values(db.players).map(x => x.code));
+    p.code = randCode(6, taken);
+  }
+  if (p.username === undefined) p.username = null;
+  if (!p.name) p.name = 'لاعب';
+  if (!AVATARS.includes(p.avatar)) p.avatar = AVATARS[0];
+  if (p.photo === undefined) p.photo = null;
+  if (p.adminPhoto === undefined) p.adminPhoto = null;
+  if (p.canUploadPhoto === undefined) p.canUploadPhoto = false;
+  if (!p.color) p.color = '#ffc107';
+  if (typeof p.coins !== 'number') p.coins = S().game.startingCoins;
+  if (typeof p.wins !== 'number') p.wins = 0;
+  if (typeof p.games !== 'number') p.games = 0;
+  if (typeof p.xp !== 'number') p.xp = 0;
+  if (!Array.isArray(p.owned)) p.owned = START_ITEMS.slice();
+  START_ITEMS.forEach(id => { if (!p.owned.includes(id)) p.owned.push(id); });
+  if (!isPlain(p.equipped)) p.equipped = { ...START_EQUIPPED };
+  for (const k of Object.keys(START_EQUIPPED)) if (!p.equipped[k]) p.equipped[k] = START_EQUIPPED[k];
+  if (p.vipUntil === undefined) p.vipUntil = 0;
+  if (!p.vipColor) p.vipColor = '#ffd700';
+  if (!isPlain(p.giftsReceived)) p.giftsReceived = {};
+  if (typeof p.giftsSent !== 'number') p.giftsSent = 0;
+  if (!Array.isArray(p.friends)) p.friends = [];
+  if (!Array.isArray(p.friendRequests)) p.friendRequests = [];
+  if (!Array.isArray(p.invites)) p.invites = [];
+  if (!Array.isArray(p.muted)) p.muted = [];
+  p.cardShow = sanitizeCardShow(p.cardShow);
+  if (p.moderator === undefined) p.moderator = false;
+  if (p.ban === undefined) p.ban = null;
+  if (!isPlain(p.stats)) p.stats = { captures: 0, homes: 0, tournamentWins: 0, challengeWins: 0 };
+  for (const k of ['captures', 'homes', 'tournamentWins', 'challengeWins']) if (typeof p.stats[k] !== 'number') p.stats[k] = 0;
+  if (!isPlain(p.missionProgress)) p.missionProgress = {};
+  if (!Array.isArray(p.missionsClaimed)) p.missionsClaimed = [];
+  if (p.wheelLast === undefined) p.wheelLast = 0;
+  if (typeof p.seasonPoints !== 'number') p.seasonPoints = 0;
+  if (!Array.isArray(p.seasonClaimed)) p.seasonClaimed = [];
+  if (!Array.isArray(p.achievementsUnlocked)) p.achievementsUnlocked = [];
+  if (typeof p.weeklyPoints !== 'number') p.weeklyPoints = 0;
+  if (!p.createdAt) p.createdAt = now;
+  if (!p.lastSeen) p.lastSeen = now;
+  if (!p.onlineAt) p.onlineAt = 0;
+  // period rollovers (Asia/Riyadh)
+  const rp = riyadhParts();
+  if (p.missionsDay !== rp.day) { p.missionsDay = rp.day; p.missionProgress = {}; p.missionsClaimed = []; }
+  if (p.seasonMonth !== rp.month) { p.seasonMonth = rp.month; p.seasonPoints = 0; p.seasonClaimed = []; }
+  if (p.weeklyWeek !== rp.week) { p.weeklyWeek = rp.week; p.weeklyPoints = 0; }
+  p.invites = p.invites.filter(inv => now - (inv.at || 0) < 24 * 3600000);
+  return p;
+}
+function getPlayer(token, profile) {
+  if (!token || typeof token !== 'string' || token.length < 8 || token.length > 80) return null;
+  let p = db.players[token];
+  if (!p) {
+    p = ensurePlayerFields({
+      token, name: 'لاعب', avatar: AVATARS[0], coins: S().game.startingCoins,
+      owned: START_ITEMS.slice(), equipped: { ...START_EQUIPPED }, createdAt: Date.now(),
+    });
+    db.players[token] = p;
+  }
+  ensurePlayerFields(p);
+  if (profile && isPlain(profile)) {
+    if (typeof profile.name === 'string' && profile.name.trim()) p.name = profile.name.trim().slice(0, 20);
+    if (AVATARS.includes(profile.avatar)) p.avatar = profile.avatar;
+    if (typeof profile.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(profile.color)) p.color = profile.color;
+    if (typeof profile.vipColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(profile.vipColor) && isVip(p)) p.vipColor = profile.vipColor;
+  }
+  p.lastSeen = Date.now();
+  p.onlineAt = Date.now();
+  saveDb();
+  return p;
+}
+function findByUsername(username) {
+  const u = String(username || '').toLowerCase();
+  return Object.values(db.players).find(p => p.username && p.username.toLowerCase() === u) || null;
+}
+function findByCode(code) {
+  const c = String(code || '').toUpperCase().trim();
+  return Object.values(db.players).find(p => p.code === c) || null;
+}
+function onlineCount() {
+  const now = Date.now();
+  return Object.values(db.players).filter(p => now - (p.onlineAt || 0) < 45000).length;
+}
+function checkAchievements(p) {
+  if (!S().features.achievements) return [];
+  ensurePlayerFields(p);
+  const cond = {
+    firstWin: p.wins >= 1, wins10: p.wins >= 10, wins50: p.wins >= 50,
+    games25: p.games >= 25, captures50: p.stats.captures >= 50,
+    level5: levelOf(p) >= 5, level10: levelOf(p) >= 10,
+    giftsSent5: p.giftsSent >= 5,
+    tournamentWin: p.stats.tournamentWins >= 1, challengeWin: p.stats.challengeWins >= 1,
+  };
+  const newly = [];
+  for (const a of (S().achievements || [])) {
+    if (cond[a.id] && !p.achievementsUnlocked.includes(a.id)) {
+      p.achievementsUnlocked.push(a.id);
+      if (S().features.coins) p.coins += a.coins || 0;
+      newly.push(a.id);
+    }
+  }
+  return newly;
+}
+function missionView(p) {
+  return (S().missions || []).map(m => ({
+    id: m.id, label: m.label, target: m.target, coins: m.coins, xp: m.xp,
+    progress: Math.min(p.missionProgress[m.id] || 0, m.target),
+    claimed: p.missionsClaimed.includes(m.id),
+    complete: (p.missionProgress[m.id] || 0) >= m.target,
+  }));
+}
+function friendView(p) {
+  const now = Date.now();
+  return {
+    code: p.code, username: p.username || null, name: p.name, avatar: p.avatar,
+    avatarUrl: avatarUrl(p.avatar), photo: p.adminPhoto || p.photo || null,
+    frame: (p.equipped || {}).frame || 'frame-none', vip: isVip(p),
+    vipColor: p.vipColor || '#ffd700', level: levelOf(p),
+    online: now - (p.onlineAt || 0) < 45000,
+  };
+}
+function publicPlayer(p, self) {
+  ensurePlayerFields(p);
+  const level = levelOf(p);
+  const waitMs = (S().wheel.waitHours || 24) * 3600000;
+  const wheelNext = p.wheelLast ? p.wheelLast + waitMs : 0;
+  return {
+    token: self ? p.token : undefined,
+    code: p.code, username: p.username || null, name: p.name,
+    avatar: p.avatar, avatarUrl: avatarUrl(p.avatar),
+    photo: p.adminPhoto || p.photo || null,
+    ownPhoto: p.photo || null, hasAdminPhoto: !!p.adminPhoto,
+    canUploadPhoto: !!p.canUploadPhoto,
+    color: p.color, coins: p.coins, wins: p.wins, games: p.games,
+    level, title: titleOf(level), xp: p.xp || 0,
+    xpForLevel: 100 * (level - 1) * (level - 1), xpNextLevel: 100 * level * level,
+    owned: p.owned || [], equipped: p.equipped || { ...START_EQUIPPED },
+    vip: isVip(p), vipUntil: p.vipUntil || 0, vipColor: p.vipColor || '#ffd700',
+    giftsReceived: p.giftsReceived || {}, giftsSent: p.giftsSent || 0,
+    moderator: !!p.moderator, ban: isBanned(p) ? p.ban : null,
+    cardShow: p.cardShow,
+    stats: p.stats,
+    friends: p.friends.map(t => db.players[t]).filter(Boolean).map(q => friendView(ensurePlayerFields(q))),
+    friendRequests: p.friendRequests.map(r => {
+      const q = db.players[r.from];
+      return q ? { code: q.code, username: q.username || null, name: q.name, avatar: q.avatar, avatarUrl: avatarUrl(q.avatar), photo: q.adminPhoto || q.photo || null, at: r.at } : null;
+    }).filter(Boolean),
+    invites: p.invites,
+    muted: p.muted.map(t => (db.players[t] ? db.players[t].code : t)),
+    missions: missionView(p),
+    wheel: { nextAt: wheelNext > Date.now() ? wheelNext : null, canSpin: wheelNext <= Date.now() },
+    season: {
+      month: p.seasonMonth, points: p.seasonPoints,
+      tiers: (S().season.tiers || []).map((t, i) => ({
+        points: t.points, coins: t.coins, xp: t.xp,
+        claimed: p.seasonClaimed.includes(i), reached: p.seasonPoints >= t.points,
+      })),
+      claimed: p.seasonClaimed,
+    },
+    achievements: (S().achievements || []).map(a => ({
+      id: a.id, label: a.label, desc: a.desc, coins: a.coins,
+      unlocked: p.achievementsUnlocked.includes(a.id),
+    })),
+    weeklyPoints: p.weeklyPoints,
+    createdAt: p.createdAt, lastSeen: p.lastSeen,
+    online: Date.now() - (p.onlineAt || 0) < 45000,
+  };
+}
+function hashPassword(password, salt) {
+  return crypto.scryptSync(String(password), salt, 32).toString('hex');
+}
+function validUsername(u) {
+  return typeof u === 'string' && u.trim().length >= 2 && u.trim().length <= 24 &&
+    /^[\p{L}\p{N}_]+$/u.test(u.trim());
+}
+function validPassword(pw) {
+  // digits-only OR letters+digits, no symbols/spaces, min 4
+  return typeof pw === 'string' && pw.length >= 4 && pw.length <= 64 &&
+    (/^\d+$/.test(pw) || (/^[A-Za-z0-9]+$/.test(pw) && /[A-Za-z]/.test(pw) && /\d/.test(pw)));
+}
+function refreshSeats(player) {
+  for (const room of rooms.values()) {
+    const seat = room.seats.find(s => s.token === player.token && !s.takenOver);
+    if (seat) {
+      seat.name = player.name; seat.avatar = player.avatar;
+      seat.photo = player.adminPhoto || player.photo || null;
+      seat.color = player.color; seat.code = player.code;
+      seat.diceSkin = player.equipped.dice; seat.frame = player.equipped.frame;
+      seat.piece = player.equipped.piece; seat.board = player.equipped.board;
+      seat.vip = isVip(player); seat.vipColor = player.vipColor;
+      touch(room);
+    }
+  }
+}
+
+/* ---------------- rooms ---------------- */
+const rooms = new Map();       // code -> room
+const queue = [];              // {token, size, since}
+const queueResults = new Map();// token -> {code, at}
+const tournaments = new Map(); // code -> tournament
+let botCounter = 0;
+function makeRoomCode() {
+  let code;
+  do { code = randCode(5); } while (rooms.has(code) || tournaments.has(code));
+  return code;
+}
+const BOT_DICE = ['dice-sadu', 'dice-indian', 'dice-pharaoh', 'dice-greek', 'dice-japanese', 'dice-fire', 'dice-galaxy', 'dice-heart', 'dice-ice', 'dice-dragon'];
+const BOT_FRAMES = ['frame-none', 'frame-gold', 'frame-fire', 'frame-diamond', 'frame-lion-king', 'frame-moon-wolf', 'frame-golden-tiger', 'frame-phoenix', 'frame-fire-dragon', 'frame-dark-beast'];
+const BOT_PIECES = ['piece-glossy', 'piece-monster', 'piece-animal', 'piece-ball3d', 'piece-owls', 'piece-foxes', 'piece-lions', 'piece-robots'];
+function makeBotSeat() {
+  botCounter++;
+  const name = BOT_NAMES[(botCounter * 7 + Math.floor(Math.random() * 5)) % BOT_NAMES.length];
+  return {
+    token: 'bot-' + botCounter + '-' + crypto.randomBytes(3).toString('hex'),
+    code: null, name: name + ' 🤖', avatar: AVATARS[botCounter % AVATARS.length],
+    photo: null, color: '#90a4ae', isBot: true, takenOver: false, host: false,
+    lastSeen: Date.now(),
+    diceSkin: BOT_DICE[botCounter % BOT_DICE.length],
+    frame: BOT_FRAMES[botCounter % BOT_FRAMES.length],
+    piece: BOT_PIECES[botCounter % BOT_PIECES.length],
+    board: 'board-classic', vip: false, vipColor: '#ffd700',
+    powersUsed: { hide: false, extend: false, shield: false },
+    hidden: false, hiddenSnapshot: null, hiddenTurnEnded: false,
+    timeouts: 0, consecutiveTimeouts: 0, boardGiftAt: 0,
+  };
+}
+function makeHumanSeat(player, host) {
+  ensurePlayerFields(player);
+  return {
+    token: player.token, code: player.code, name: player.name, avatar: player.avatar,
+    photo: player.adminPhoto || player.photo || null, color: player.color,
+    isBot: false, takenOver: false, host: !!host, lastSeen: Date.now(),
+    diceSkin: player.equipped.dice || 'dice-sadu', frame: player.equipped.frame || 'frame-none',
+    piece: player.equipped.piece || 'piece-glossy', board: player.equipped.board || 'board-classic',
+    vip: isVip(player), vipColor: player.vipColor || '#ffd700',
+    powersUsed: { hide: false, extend: false, shield: false },
+    hidden: false, hiddenSnapshot: null, hiddenTurnEnded: false,
+    timeouts: 0, consecutiveTimeouts: 0, boardGiftAt: 0,
+  };
+}
+function createRoom(opts) {
+  const code = makeRoomCode();
+  const room = {
+    code, mode: opts.mode, size: opts.size, fillBots: !!opts.fillBots,
+    status: 'lobby', seats: [], spectators: new Map(),
+    game: null, chat: [], gifts: [], boardGifts: [], punches: [], punchWindow: null,
+    rematchVotes: new Set(), rewards: null, rewardsGiven: false,
+    createdAt: Date.now(), lastActivity: Date.now(), version: 1,
+    turnDeadline: null, botActAt: 0,
+    password: opts.password || null, private: !!opts.password || !!opts.private,
+    botDifficulty: opts.botDifficulty || S().game.botDifficulty || 'medium',
+    kids: opts.mode === 'kids', training: opts.mode === 'training',
+    teams: opts.mode === 'teams', quick: opts.mode === 'quick',
+    tournamentRef: opts.tournamentRef || null,
+  };
+  if (room.kids) room.botDifficulty = 'easy';
+  if (room.mode === 'challenge') room.botDifficulty = 'hard';
+  rooms.set(code, room);
+  db.stats.roomsCreated++; saveDb();
+  return room;
+}
+function touch(room) { room.version++; room.lastActivity = Date.now(); }
+function setTurnDeadline(room) {
+  if (room.kids) room.turnDeadline = null;
+  else room.turnDeadline = Date.now() + (S().game.turnSeconds || 30) * 1000;
+  room.botActAt = Date.now() + 900 + Math.random() * 700;
+}
+function startGame(room) {
+  while (room.seats.length < room.size && room.fillBots) room.seats.push(makeBotSeat());
+  room.size = room.seats.length;
+  room.seats.forEach(s => {
+    s.powersUsed = { hide: false, extend: false, shield: false };
+    s.hidden = false; s.hiddenSnapshot = null; s.hiddenTurnEnded = false;
+    s.timeouts = 0; s.consecutiveTimeouts = 0;
+  });
+  room.game = Ludo.createGame(room.size, {
+    tokensPerPlayer: room.quick ? 2 : 4,
+    teams: room.teams,
+    goldenCells: !!S().features.goldenSquares,
+  });
+  room.status = 'playing';
+  room.rewardsGiven = false; room.rewards = null;
+  room.rematchVotes = new Set();
+  room.punchWindow = null;
+  setTurnDeadline(room);
+  touch(room);
+}
+function trainingHint(room, forToken) {
+  if (!room.training || !room.game || room.game.done || room.game.phase !== 'move') return null;
+  const idx = room.seats.findIndex(s => s.token === forToken && !s.isBot);
+  if (idx < 0 || room.game.turn !== idx) return null;
+  const ti = Ludo.chooseBotMove(room.game, idx, room.game.dice, 'hard');
+  if (ti === null) return null;
+  const seat = room.game.seats[idx];
+  const from = seat.tokens[ti];
+  const to = from === -1 ? 0 : from + room.game.dice;
+  const abs = Ludo.absCell(seat.color, to);
+  let reason = 'advance';
+  if (from === -1) reason = 'leaveBase';
+  else if (to === Ludo.FINISH) reason = 'home';
+  else if (abs !== null && !Ludo.isSafeAbs(abs) && room.game.seats.some((o, oi) =>
+    oi !== idx && o.tokens.some(p => p >= 0 && p <= 51 && Ludo.absCell(o.color, p) === abs))) reason = 'capture';
+  else if (abs !== null && Ludo.isSafeAbs(abs)) reason = 'safe';
+  else if (to >= 52) reason = 'homeColumn';
+  return { tokenIdx: ti, reason };
+}
+function roomState(room, forToken) {
+  const now = Date.now();
+  const viewer = db.players[forToken];
+  const mutedTokens = viewer ? (viewer.muted || []) : [];
+  const myIdx = room.seats.findIndex(s => s.token === forToken);
+  const hiddenFor = i => room.seats[i].hidden && i !== myIdx;
+  let game = null;
+  if (room.game) {
+    const g = room.game;
+    let lastEvent = g.lastEvent;
+    if (lastEvent && typeof lastEvent.seat === 'number' && hiddenFor(lastEvent.seat)) {
+      lastEvent = { type: 'hidden', seat: lastEvent.seat };
+    }
+    const turnHidden = hiddenFor(g.turn);
+    game = {
+      seats: g.seats.map((s, i) => ({
+        color: s.color,
+        tokens: hiddenFor(i) && room.seats[i].hiddenSnapshot
+          ? room.seats[i].hiddenSnapshot.slice() : s.tokens.slice(),
+        rank: s.rank, forfeited: s.forfeited, shield: !!s.shield, team: s.team,
+      })),
+      turn: g.turn, phase: g.phase,
+      dice: turnHidden ? null : g.dice,
+      legal: turnHidden ? [] : g.legal.slice(),
+      rankings: g.rankings.slice(), done: g.done,
+      lastEvent, moveCount: g.moveCount,
+      tokensPerPlayer: g.tokensPerPlayer, teams: g.teams,
+      goldenCells: g.goldenCells, goldenCellList: g.goldenCellList,
+    };
+  }
+  return {
+    code: room.code, mode: room.mode, size: room.size, fillBots: room.fillBots,
+    status: room.status, version: room.version, turnDeadline: room.turnDeadline,
+    serverNow: now, kids: room.kids, training: room.training, teams: room.teams,
+    quick: room.quick, private: room.private, botDifficulty: room.botDifficulty,
+    spectators: room.spectators.size,
+    isSpectator: room.spectators.has(forToken),
+    seats: room.seats.map((s, i) => {
+      const pubTokens = game ? game.seats[i].tokens : null;
+      return {
+        idx: i, name: s.name, avatar: s.avatar, avatarUrl: avatarUrl(s.avatar),
+        photo: s.photo || null, color: s.color, code: s.code || null,
+        isBot: s.isBot, takenOver: !!s.takenOver, host: s.host,
+        vip: !!s.vip, vipColor: s.vipColor || '#ffd700',
+        diceSkin: s.diceSkin || 'dice-sadu', frame: s.frame || 'frame-none',
+        piece: s.piece || 'piece-glossy', board: s.board || 'board-classic',
+        connected: s.isBot || now - s.lastSeen < 12000,
+        isMe: s.token === forToken,
+        gameColor: room.game ? room.game.seats[i].color : null,
+        homeCount: pubTokens ? pubTokens.filter(p => p === Ludo.FINISH).length : 0,
+        powersUsed: { ...s.powersUsed },
+        hidden: !!s.hidden,
+        shield: room.game ? !!room.game.seats[i].shield : false,
+        team: room.teams ? i % 2 : null,
+      };
+    }),
+    game,
+    chat: room.chat.filter(c => !c.token || !mutedTokens.includes(c.token)).slice(-40)
+      .map(c => ({ seat: c.seat, name: c.name, text: c.text, at: c.at, kind: c.kind })),
+    gifts: room.gifts.slice(-20),
+    boardGifts: room.boardGifts.slice(-20),
+    punches: room.punches.slice(-20),
+    punchWindow: room.punchWindow && room.punchWindow.until > now ? room.punchWindow : null,
+    rematchVotes: room.seats.map((s, i) => room.rematchVotes.has(s.token) ? i : -1).filter(i => i >= 0),
+    rewards: room.rewards || null,
+    hint: trainingHint(room, forToken),
+  };
+}
+function bumpMission(p, id, by) {
+  if (!S().features.missions) return;
+  ensurePlayerFields(p);
+  p.missionProgress[id] = (p.missionProgress[id] || 0) + (by || 1);
+}
+function finishGame(room) {
+  room.status = 'done';
+  room.turnDeadline = null;
+  room.punchWindow = null;
+  room.seats.forEach(s => { s.hidden = false; s.hiddenSnapshot = null; });
+  if (room.rewardsGiven) return;
+  room.rewardsGiven = true;
+  db.stats.gamesPlayed++;
+  room.rewards = {};
+  const rewards = S().game.coinRewards || [200, 100, 50, 25];
+  const weeklyPts = [10, 6, 3, 1], seasonPts = [30, 20, 10, 5];
+  let winnerName = null;
+  room.game.seats.forEach((gs, i) => {
+    const seat = room.seats[i];
+    const rank = gs.rank || room.size;
+    if (rank === 1) winnerName = seat.name;
+    let coins = S().features.coins ? (rewards[rank - 1] || 10) : 0;
+    const p = seat.code || !String(seat.token).startsWith('bot-') ? db.players[seat.token] : null;
+    if (p && isVip(p)) coins = Math.round(coins * (1 + (S().vip.coinBonusPct || 0) / 100));
+    room.rewards[i] = coins;
+    if (p) {
+      ensurePlayerFields(p);
+      p.games++; p.coins += coins;
+      if (rank === 1) {
+        p.wins++;
+        if (room.mode === 'challenge') p.stats.challengeWins++;
+      }
+      xpGain(p, rank === 1 ? S().progression.xpWin : rank === 2 ? S().progression.xpSecond : S().progression.xpPerGame);
+      p.weeklyPoints += weeklyPts[rank - 1] || 1;
+      if (S().features.season) p.seasonPoints += seasonPts[rank - 1] || 5;
+      bumpMission(p, 'play1'); bumpMission(p, 'play3');
+      if (rank === 1) bumpMission(p, 'win1');
+      checkAchievements(p);
+    }
+  });
+  if (winnerName) {
+    db.winners.unshift({ name: winnerName, at: Date.now(), mode: room.mode });
+    db.winners = db.winners.slice(0, 20);
+  }
+  saveDb();
+  if (room.tournamentRef) onTournamentRoomDone(room);
+}
+function afterAction(room) {
+  if (room.game) {
+    // hidden seat: reveal once its next turn starts
+    room.seats.forEach((s, i) => {
+      if (s.hidden && room.game.turn !== i) s.hiddenTurnEnded = true;
+      else if (s.hidden && room.game.turn === i && s.hiddenTurnEnded && room.game.phase === 'roll') {
+        s.hidden = false; s.hiddenSnapshot = null; s.hiddenTurnEnded = false;
+      }
+    });
+  }
+  if (room.game && room.game.done && room.status === 'playing') finishGame(room);
+  else if (room.status === 'playing') setTurnDeadline(room);
+  touch(room);
+}
+function doRoll(room) {
+  const dice = 1 + Math.floor(Math.random() * 6);
+  const ev = Ludo.applyRoll(room.game, dice);
+  afterAction(room);
+  return ev;
+}
+function doMove(room, tokenIdx) {
+  const ev = Ludo.applyMove(room.game, tokenIdx);
+  if (ev.error) return ev;
+  const seat = room.seats[ev.seat];
+  const p = db.players[seat.token];
+  if (p && !String(seat.token).startsWith('bot-')) {
+    ensurePlayerFields(p);
+    const pr = S().progression;
+    if (ev.captured && ev.captured.length) {
+      xpGain(p, pr.xpCapture * ev.captured.length);
+      p.stats.captures += ev.captured.length;
+      bumpMission(p, 'capture5', ev.captured.length);
+    }
+    if (ev.tokenHome) { xpGain(p, pr.xpHome); p.stats.homes++; bumpMission(p, 'home4'); }
+    if (ev.playerFinished) xpGain(p, pr.xpFinishAll);
+    checkAchievements(p);
+    saveDb();
+  }
+  if (ev.punchEligible && S().features.punch && ev.captured && ev.captured.length) {
+    room.punchWindow = { seat: ev.seat, to: ev.captured[0].seat, until: Date.now() + 12000 };
+  }
+  afterAction(room);
+  return ev;
+}
+function botTakeover(room, seatIdx) {
+  const seat = room.seats[seatIdx];
+  if (!seat || seat.isBot) return;
+  seat.isBot = true;
+  seat.takenOver = true; // original token kept so the human can reclaim
+  touch(room);
+}
+
+/* ---------------- tournament ---------------- */
+function tournamentState(t, forToken) {
+  return {
+    code: t.code, size: t.size, status: t.status,
+    host: t.hostToken === forToken,
+    players: t.players.map(p => ({
+      name: p.name, code: p.code || null, avatar: p.avatar, avatarUrl: avatarUrl(p.avatar),
+      photo: p.photo || null, isBot: p.isBot, isMe: p.token === forToken, withdrawn: !!p.withdrawn,
+    })),
+    rounds: t.rounds.map(round => round.map(m => ({
+      a: m.a, b: m.b, winner: m.winner, roomCode: m.roomCode || null,
+      aName: m.a !== null && t.players[m.a] ? t.players[m.a].name : null,
+      bName: m.b !== null && t.players[m.b] ? t.players[m.b].name : null,
+      myRoom: !!(m.roomCode && rooms.has(m.roomCode) &&
+        rooms.get(m.roomCode).seats.some(s => s.token === forToken)),
+    }))),
+    champion: t.champion !== null && t.players[t.champion]
+      ? { idx: t.champion, name: t.players[t.champion].name } : null,
+  };
+}
+function tournamentSeatFor(t, playerIdx) {
+  const p = t.players[playerIdx];
+  if (p.isBot) {
+    const seat = makeBotSeat();
+    seat.name = p.name; seat.avatar = p.avatar; seat.token = p.token;
+    return seat;
+  }
+  const pl = db.players[p.token];
+  return pl ? makeHumanSeat(pl, false) : makeBotSeat();
+}
+function createTournamentRound(t, entrants) {
+  const round = [];
+  for (let i = 0; i < entrants.length; i += 2) {
+    const a = entrants[i], b = i + 1 < entrants.length ? entrants[i + 1] : null;
+    const m = { a, b, winner: null, roomCode: null, resolveAt: 0 };
+    if (b === null) m.winner = a;
+    else if (t.players[a].isBot && t.players[b].isBot) m.resolveAt = Date.now() + 3000 + Math.random() * 4000;
+    else {
+      const room = createRoom({
+        mode: 'friends', size: 2, fillBots: false, private: true,
+        tournamentRef: { code: t.code, round: t.rounds.length, match: round.length },
+      });
+      room.seats.push(tournamentSeatFor(t, a), tournamentSeatFor(t, b));
+      m.roomCode = room.code;
+      startGame(room);
+    }
+    round.push(m);
+  }
+  t.rounds.push(round);
+}
+function advanceTournament(t) {
+  if (t.status !== 'playing') return;
+  const round = t.rounds[t.rounds.length - 1];
+  if (!round || round.some(m => m.winner === null)) return;
+  const winners = round.map(m => m.winner);
+  if (winners.length === 1) {
+    t.status = 'done';
+    t.champion = winners[0];
+    const champ = t.players[t.champion];
+    if (champ && !champ.isBot && db.players[champ.token]) {
+      const p = ensurePlayerFields(db.players[champ.token]);
+      p.stats.tournamentWins++;
+      xpGain(p, 100);
+      checkAchievements(p);
+      saveDb();
+    }
+    return;
+  }
+  createTournamentRound(t, winners);
+}
+function onTournamentRoomDone(room) {
+  const ref = room.tournamentRef;
+  const t = tournaments.get(ref.code);
+  if (!t) return;
+  const m = t.rounds[ref.round] && t.rounds[ref.round][ref.match];
+  if (!m || m.winner !== null) return;
+  const winnerSeatIdx = room.game.seats.findIndex(s => s.rank === 1);
+  const winnerToken = winnerSeatIdx >= 0 ? room.seats[winnerSeatIdx].token : null;
+  m.winner = winnerToken === t.players[m.a].token ? m.a : m.b;
+  advanceTournament(t);
+}
+
+/* ---------------- ticker: bots, timeouts, queue, tournaments ---------------- */
+setInterval(() => {
+  const now = Date.now();
+  // public queue matching
+  if (S().features.publicMatch && queue.length) {
+    const bySize = {};
+    queue.forEach(q => { (bySize[q.size] = bySize[q.size] || []).push(q); });
+    for (const sizeStr of Object.keys(bySize)) {
+      const size = +sizeStr, group = bySize[sizeStr];
+      const waited = now - Math.min(...group.map(q => q.since));
+      if (group.length >= size || waited > (S().game.publicWaitSeconds || 8) * 1000) {
+        const members = group.slice(0, size);
+        members.forEach(m => { const i = queue.indexOf(m); if (i >= 0) queue.splice(i, 1); });
+        const host = db.players[members[0].token];
+        if (!host) continue;
+        const room = createRoom({ mode: 'public', size, fillBots: true });
+        room.seats.push(makeHumanSeat(host, true));
+        members.slice(1).forEach(m => {
+          const p = db.players[m.token];
+          if (p) room.seats.push(makeHumanSeat(p, false));
+        });
+        members.forEach(m => queueResults.set(m.token, { code: room.code, at: now }));
+        startGame(room);
+      }
+    }
+  }
+  for (const room of rooms.values()) {
+    if (room.punchWindow && room.punchWindow.until <= now) { room.punchWindow = null; touch(room); }
+    if (room.status !== 'playing' || !room.game || room.game.done) continue;
+    const turnSeat = room.seats[room.game.turn];
+    if (!turnSeat) continue;
+    if (turnSeat.isBot && now >= room.botActAt) {
+      if (room.game.phase === 'roll') doRoll(room);
+      else if (room.game.phase === 'move') {
+        const ti = Ludo.chooseBotMove(room.game, room.game.turn, room.game.dice, room.botDifficulty);
+        if (ti !== null) doMove(room, ti);
+        else afterAction(room);
+      }
+    } else if (!turnSeat.isBot && room.turnDeadline && now > room.turnDeadline) {
+      // silent timeout: pass the turn, never auto roll/move for a human
+      const seatIdx = room.game.turn;
+      turnSeat.timeouts++;
+      turnSeat.consecutiveTimeouts++;
+      Ludo.passTurn(room.game);
+      if (turnSeat.consecutiveTimeouts >= 2) botTakeover(room, seatIdx);
+      afterAction(room);
+    }
+  }
+  // tournament bot-vs-bot matches + advancement
+  for (const t of tournaments.values()) {
+    if (t.status !== 'playing') continue;
+    const round = t.rounds[t.rounds.length - 1];
+    if (round) {
+      round.forEach(m => {
+        if (m.winner === null && m.resolveAt && now >= m.resolveAt) {
+          m.winner = Math.random() < 0.5 ? m.a : m.b;
+        }
+      });
+    }
+    advanceTournament(t);
+  }
+  // cleanup old rooms / queue results / tournaments
+  for (const [code, room] of rooms) {
+    if (now - room.lastActivity > 2 * 60 * 60 * 1000) rooms.delete(code);
+  }
+  for (const [token, r] of queueResults) if (now - r.at > 5 * 60 * 1000) queueResults.delete(token);
+  for (const [code, t] of tournaments) {
+    if (now - t.createdAt > 4 * 60 * 60 * 1000) tournaments.delete(code);
+  }
+}, 400);
+
+/* ---------------- http helpers ---------------- */
+function sendJson(res, status, obj) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+const err = (res, status, error, extra) => sendJson(res, status, { error, ...(extra || {}) });
+const ANN_DURATIONS = { day: 86400000, '3days': 3 * 86400000, week: 7 * 86400000, month: 30 * 86400000 };
+function sanitizeAnnouncement(a) {
+  const out = { enabled: false, text: '', media: null, mediaType: null, mode: 'banner', duration: 'permanent', startsAt: null, endsAt: null, updatedAt: 0 };
+  if (!isPlain(a)) return out;
+  out.enabled = !!a.enabled;
+  out.text = typeof a.text === 'string' ? a.text.slice(0, 500) : '';
+  if (typeof a.media === 'string') {
+    const m = a.media.match(/^data:(image\/(?:jpeg|png|webp|gif)|video\/(?:mp4|webm|quicktime));base64,[A-Za-z0-9+/=]+$/);
+    const isVideo = m && m[1].startsWith('video/');
+    if (m && a.media.length <= (isVideo ? 17 * 1024 * 1024 : 6 * 1024 * 1024)) { // video up to ~12MB
+      out.media = a.media; out.mediaType = isVideo ? 'video' : 'image';
+    }
+  }
+  out.mode = a.mode === 'popup' ? 'popup' : 'banner';
+  out.duration = ['permanent', 'day', '3days', 'week', 'month', 'custom'].includes(a.duration) ? a.duration : 'permanent';
+  out.startsAt = typeof a.startsAt === 'number' && a.startsAt > 0 ? a.startsAt : null;
+  out.endsAt = typeof a.endsAt === 'number' && a.endsAt > 0 ? a.endsAt : null;
+  out.updatedAt = typeof a.updatedAt === 'number' ? a.updatedAt : 0;
+  return out;
+}
+function announcementView() {
+  const a = sanitizeAnnouncement(S().announcement);
+  const legacy = (S().texts && S().texts.announcement) || '';
+  if (!a.enabled && !legacy) return null;
+  if (!a.enabled && legacy) return { enabled: true, text: legacy, mediaType: null, mediaUrl: null, mode: 'banner', updatedAt: 0 };
+  const now = Date.now();
+  const start = a.startsAt || a.updatedAt || 0;
+  if (start && now < start) return null;
+  let end = null;
+  if (a.duration === 'custom') end = a.endsAt;
+  else if (ANN_DURATIONS[a.duration]) end = (a.startsAt || a.updatedAt || now) + ANN_DURATIONS[a.duration];
+  else end = a.endsAt;
+  if (end && now > end) return null;
+  if (!a.text && !a.media) return null;
+  return { enabled: true, text: a.text, mediaType: a.mediaType, mode: a.mode, updatedAt: a.updatedAt,
+    mediaUrl: a.media ? '/api/announcement-media?v=' + a.updatedAt : null };
+}
+function readBody(req, maxBytes) {
+  const limit = maxBytes || 600 * 1024;
+  return new Promise((resolve, reject) => {
+    let data = '', size = 0;
+    req.on('data', c => {
+      size += c.length;
+      if (size > limit) { reject(Object.assign(new Error('too_large'), { status: 413 })); req.destroy(); return; }
+      data += c;
+    });
+    req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch (e) { resolve({}); } });
+    req.on('error', () => resolve({}));
+  });
+}
+const adminSessions = new Set();
+function isAdmin(req) {
+  const t = req.headers['x-admin-token'];
+  return !!(t && adminSessions.has(t));
+}
+const MIME = {
+  '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml',
+  '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav', '.woff2': 'font/woff2',
+};
+function serveStatic(res, relPath) {
+  let decoded;
+  try { decoded = decodeURIComponent(relPath); } catch (e) { res.writeHead(400); return res.end('bad path'); }
+  const filePath = path.normalize(path.join(PUBLIC_DIR, decoded));
+  if (filePath !== PUBLIC_DIR && !filePath.startsWith(PUBLIC_DIR + path.sep)) {
+    res.writeHead(403); return res.end('forbidden');
+  }
+  fs.readFile(filePath, (e, content) => {
+    if (e) { res.writeHead(404); return res.end('not found'); }
+    const ext = path.extname(filePath).toLowerCase();
+    const type = MIME[ext] || 'application/octet-stream';
+    const cache = ext === '.html' ? 'no-cache' : 'public, max-age=86400';
+    res.writeHead(200, { 'Content-Type': type + (type.startsWith('text/') ? '; charset=utf-8' : ''), 'Cache-Control': cache });
+    res.end(content);
+  });
+}
+function bannedReply(res, p) {
+  return err(res, 403, 'banned', { reason: p.ban.reason || '', until: p.ban.until });
+}
+function phraseText(room, id) {
+  const m = String(id || '').match(/^([pe])(\d{1,2})$/);
+  if (!m) return null;
+  let list;
+  if (m[1] === 'e') list = S().texts.emotes;
+  else list = room && room.kids ? S().texts.kidsPhrases : S().texts.phrases;
+  const text = (list || [])[parseInt(m[2], 10)];
+  return text ? { text, kind: m[1] === 'e' ? 'emote' : 'phrase' } : null;
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const p = url.pathname;
+  try {
+    if (p === '/healthz') return sendJson(res, 200, { ok: true });
+    if (p === '/' || p === '/index.html') return serveStatic(res, 'index.html');
+    if (p === '/admin' || p === '/admin.html') return serveStatic(res, 'admin.html');
+    if (req.method === 'GET' && p.startsWith('/assets/')) return serveStatic(res, p.slice(1));
+    if (req.method === 'GET' && !p.startsWith('/api/') && /\.(css|js|png|jpg|jpeg|gif|svg|webp|ico|mp3|wav|woff2)$/i.test(p)) {
+      return serveStatic(res, p.slice(1));
+    }
+    if (!p.startsWith('/api/')) return err(res, 404, 'not_found');
+
+    if (p === '/api/announcement-media' && req.method === 'GET') {
+      const a = sanitizeAnnouncement(S().announcement);
+      const m = a.media && a.media.match(/^data:([^;]+);base64,(.+)$/);
+      if (!m) return err(res, 404, 'no_media');
+      const buf = Buffer.from(m[2], 'base64');
+      res.writeHead(200, { 'Content-Type': m[1], 'Content-Length': buf.length, 'Cache-Control': 'public, max-age=86400' });
+      return res.end(buf);
+    }
+    if (p === '/api/config' && req.method === 'GET') {
+      const settings = { ...S(), announcement: announcementView() };
+      return sendJson(res, 200, {
+        settings, catalog: catalog(), avatars: AVATARS,
+        visitorCount: visitorCount(),
+        onlineCount: S().features.showOnlineOnHome ? onlineCount() : null,
+      });
+    }
+    // maintenance gate: everything except config + admin
+    if (S().texts.maintenance && !p.startsWith('/api/admin/')) {
+      return err(res, 503, 'maintenance', { text: S().texts.maintenanceText });
+    }
+
+    if (p === '/api/visit' && req.method === 'POST') {
+      const body = await readBody(req);
+      if (body.token && typeof body.token === 'string' && body.token.length <= 80 &&
+          !db.visitorTokens[body.token]) {
+        db.visitorTokens[body.token] = Date.now();
+        saveDb();
+      }
+      return sendJson(res, 200, { visitorCount: visitorCount() });
+    }
+    if (p === '/api/heartbeat' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token);
+      if (!player) return err(res, 400, 'bad_token');
+      const now = Date.now();
+      return sendJson(res, 200, {
+        ok: true,
+        onlineCount: S().features.showOnlineOnHome ? onlineCount() : null,
+        friendRequests: player.friendRequests.length,
+        invites: player.invites,
+        friendsOnline: player.friends.map(t => db.players[t])
+          .filter(q => q && now - (q.onlineAt || 0) < 45000).map(q => q.code),
+      });
+    }
+    if (p === '/api/profile' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token, body.profile);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      refreshSeats(player);
+      return sendJson(res, 200, { player: publicPlayer(player, true) });
+    }
+    if (p === '/api/auth/register' && req.method === 'POST') {
+      const body = await readBody(req);
+      const username = String(body.username || '').trim();
+      if (!validUsername(username)) return err(res, 400, 'bad_username');
+      if (!validPassword(body.password)) return err(res, 400, 'bad_password');
+      if (findByUsername(username)) return err(res, 409, 'username_taken');
+      let player = null;
+      if (body.guestToken && db.players[body.guestToken]) {
+        player = db.players[body.guestToken];
+        ensurePlayerFields(player);
+        if (player.username) return err(res, 409, 'already_registered');
+        if (isBanned(player)) return bannedReply(res, player);
+      } else {
+        const token = crypto.randomBytes(24).toString('hex');
+        player = ensurePlayerFields({
+          token, name: 'لاعب', avatar: AVATARS[0], coins: S().game.startingCoins,
+          owned: START_ITEMS.slice(), equipped: { ...START_EQUIPPED }, createdAt: Date.now(),
+        });
+        db.players[token] = player;
+      }
+      player.username = username;
+      player.passSalt = crypto.randomBytes(16).toString('hex');
+      player.passHash = hashPassword(body.password, player.passSalt);
+      if (typeof body.name === 'string' && body.name.trim()) player.name = body.name.trim().slice(0, 20);
+      if (AVATARS.includes(body.avatar)) player.avatar = body.avatar;
+      player.onlineAt = Date.now(); player.lastSeen = Date.now();
+      saveDb();
+      return sendJson(res, 200, { token: player.token, player: publicPlayer(player, true) });
+    }
+    if (p === '/api/auth/login' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = findByUsername(body.username);
+      if (!player || !player.passHash) return err(res, 401, 'bad_credentials');
+      const hash = hashPassword(body.password || '', player.passSalt || '');
+      const ok = hash.length === player.passHash.length &&
+        crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(player.passHash));
+      if (!ok) return err(res, 401, 'bad_credentials');
+      ensurePlayerFields(player);
+      if (isBanned(player)) return bannedReply(res, player);
+      player.onlineAt = Date.now(); player.lastSeen = Date.now();
+      saveDb();
+      return sendJson(res, 200, { token: player.token, player: publicPlayer(player, true) });
+    }
+    if (p === '/api/photo' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      if (body.photo === null) {
+        player.photo = null; // own photo only; adminPhoto untouched
+      } else {
+        if (!S().features.photoUpload) return err(res, 403, 'photo_disabled');
+        if (!player.canUploadPhoto) return err(res, 403, 'photo_not_allowed');
+        if (!validPhoto(body.photo)) return err(res, 400, 'bad_photo');
+        player.photo = body.photo;
+      }
+      saveDb(); refreshSeats(player);
+      return sendJson(res, 200, { player: publicPlayer(player, true) });
+    }
+    if (p === '/api/player-card' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      player.cardShow = sanitizeCardShow(body.cardShow, player.cardShow);
+      saveDb();
+      return sendJson(res, 200, { player: publicPlayer(player, true) });
+    }
+    if (p === '/api/inventory' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      const item = catalog().find(i => i.id === body.itemId);
+      if (!item) return err(res, 404, 'item_not_found');
+      if (body.action === 'claim' || body.action === 'buy') {
+        if (player.owned.includes(item.id)) return err(res, 409, 'already_owned');
+        if (item.vipOnly && !isVip(player)) return err(res, 403, 'vip_only');
+        if (levelOf(player) < item.level) return err(res, 403, 'level_locked', { needLevel: item.level });
+        if (body.action === 'buy') {
+          if (!S().features.coins) return err(res, 403, 'coins_disabled');
+          if (player.coins < item.coins) return err(res, 403, 'not_enough_coins');
+          player.coins -= item.coins;
+        } else if (item.coins > 0) {
+          return err(res, 403, 'needs_coins', { coins: item.coins });
+        }
+        player.owned.push(item.id);
+      } else if (body.action === 'equip') {
+        if (!player.owned.includes(item.id)) return err(res, 403, 'not_owned');
+        if (item.vipOnly && !isVip(player)) return err(res, 403, 'vip_only');
+        player.equipped[item.type] = item.id;
+      } else return err(res, 400, 'bad_action');
+      saveDb(); refreshSeats(player);
+      return sendJson(res, 200, { player: publicPlayer(player, true) });
+    }
+    if (p === '/api/home' && req.method === 'GET') {
+      const token = url.searchParams.get('token') || '';
+      const player = token && db.players[token] ? ensurePlayerFields(db.players[token]) : null;
+      if (player) { player.onlineAt = Date.now(); }
+      const leaderboard = Object.values(db.players).map(q => ensurePlayerFields(q))
+        .sort((a, b) => (b.weeklyPoints - a.weeklyPoints) || (b.wins - a.wins))
+        .slice(0, 10)
+        .map(q => ({
+          name: q.name, code: q.code, avatar: q.avatar, avatarUrl: avatarUrl(q.avatar),
+          photo: q.adminPhoto || q.photo || null, frame: q.equipped.frame,
+          vip: isVip(q), vipColor: q.vipColor, level: levelOf(q),
+          weeklyPoints: q.weeklyPoints, wins: q.wins,
+        }));
+      return sendJson(res, 200, {
+        player: player ? publicPlayer(player, true) : null,
+        leaderboard,
+        winners: db.winners.slice(0, 20),
+        visitorCount: visitorCount(),
+        onlineCount: S().features.showOnlineOnHome ? onlineCount() : null,
+      });
+    }
+
+    /* ----- friends / invite ----- */
+    if (p.startsWith('/api/friends/') || p === '/api/invite') {
+      if (!S().features.friends) return err(res, 403, 'friends_disabled');
+      const body = await readBody(req);
+      const player = getPlayer(body.token);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      if (p === '/api/friends/request') {
+        const target = findByCode(body.target) || findByUsername(body.target);
+        if (!target) return err(res, 404, 'not_found');
+        ensurePlayerFields(target);
+        if (target.token === player.token) return err(res, 400, 'self');
+        if (player.friends.includes(target.token)) return err(res, 409, 'already_friends');
+        if (target.friendRequests.some(r => r.from === player.token)) return err(res, 409, 'pending');
+        // reverse request exists -> accept it
+        const rev = player.friendRequests.findIndex(r => r.from === target.token);
+        if (rev >= 0) {
+          player.friendRequests.splice(rev, 1);
+          player.friends.push(target.token);
+          if (!target.friends.includes(player.token)) target.friends.push(player.token);
+          saveDb();
+          return sendJson(res, 200, { ok: true, accepted: true, player: publicPlayer(player, true) });
+        }
+        target.friendRequests.push({ from: player.token, at: Date.now() });
+        saveDb();
+        return sendJson(res, 200, { ok: true, player: publicPlayer(player, true) });
+      }
+      if (p === '/api/friends/respond') {
+        const other = findByCode(body.code) || findByUsername(body.code);
+        if (!other) return err(res, 404, 'not_found');
+        ensurePlayerFields(other);
+        const i = player.friendRequests.findIndex(r => r.from === other.token);
+        if (i < 0) return err(res, 404, 'no_request');
+        player.friendRequests.splice(i, 1);
+        if (body.accept) {
+          if (!player.friends.includes(other.token)) player.friends.push(other.token);
+          if (!other.friends.includes(player.token)) other.friends.push(player.token);
+        }
+        saveDb();
+        return sendJson(res, 200, { ok: true, player: publicPlayer(player, true) });
+      }
+      if (p === '/api/friends/remove') {
+        const other = findByCode(body.code) || findByUsername(body.code);
+        if (!other) return err(res, 404, 'not_found');
+        ensurePlayerFields(other);
+        player.friends = player.friends.filter(t => t !== other.token);
+        other.friends = other.friends.filter(t => t !== player.token);
+        saveDb();
+        return sendJson(res, 200, { ok: true, player: publicPlayer(player, true) });
+      }
+      if (p === '/api/invite') {
+        const other = findByCode(body.code) || findByUsername(body.code);
+        if (!other) return err(res, 404, 'not_found');
+        ensurePlayerFields(other);
+        if (!player.friends.includes(other.token)) return err(res, 403, 'not_friend');
+        const roomCode = String(body.roomCode || '').toUpperCase().trim();
+        if (!rooms.has(roomCode)) return err(res, 404, 'room_not_found');
+        other.invites = other.invites.filter(inv => !(inv.roomCode === roomCode && inv.fromCode === player.code));
+        other.invites.unshift({ fromName: player.name, fromCode: player.code, roomCode, at: Date.now() });
+        other.invites = other.invites.slice(0, 20);
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+    }
+
+    /* ----- wheel / missions / season ----- */
+    if (p === '/api/wheel/spin' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      if (!S().features.wheel || !S().wheel.enabled) return err(res, 403, 'wheel_disabled');
+      const waitMs = (S().wheel.waitHours || 24) * 3600000;
+      if (player.wheelLast && Date.now() < player.wheelLast + waitMs) {
+        return err(res, 429, 'wheel_wait', { nextAt: player.wheelLast + waitMs });
+      }
+      const prizes = S().wheel.prizes || [];
+      const total = prizes.reduce((a, x) => a + (x.weight || 1), 0);
+      let roll = Math.random() * total, prize = prizes[0];
+      for (const x of prizes) { roll -= (x.weight || 1); if (roll <= 0) { prize = x; break; } }
+      player.wheelLast = Date.now();
+      if (prize) {
+        if (S().features.coins) player.coins += prize.coins || 0;
+        if (prize.xp) xpGain(player, prize.xp);
+      }
+      checkAchievements(player);
+      saveDb();
+      return sendJson(res, 200, { prize, player: publicPlayer(player, true) });
+    }
+    if (p === '/api/mission/claim' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token);
+      if (!player) return err(res, 400, 'bad_token');
+      if (!S().features.missions) return err(res, 403, 'missions_disabled');
+      const m = (S().missions || []).find(x => x.id === body.missionId);
+      if (!m) return err(res, 404, 'mission_not_found');
+      if (player.missionsClaimed.includes(m.id)) return err(res, 409, 'already_claimed');
+      if ((player.missionProgress[m.id] || 0) < m.target) return err(res, 403, 'not_complete');
+      player.missionsClaimed.push(m.id);
+      if (S().features.coins) player.coins += m.coins || 0;
+      if (m.xp) xpGain(player, m.xp);
+      checkAchievements(player);
+      saveDb();
+      return sendJson(res, 200, { ok: true, player: publicPlayer(player, true) });
+    }
+    if (p === '/api/season/claim' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token);
+      if (!player) return err(res, 400, 'bad_token');
+      if (!S().features.season) return err(res, 403, 'season_disabled');
+      const tierIdx = parseInt(body.tier, 10);
+      const tier = (S().season.tiers || [])[tierIdx];
+      if (!tier) return err(res, 404, 'tier_not_found');
+      if (player.seasonClaimed.includes(tierIdx)) return err(res, 409, 'already_claimed');
+      if (player.seasonPoints < tier.points) return err(res, 403, 'not_reached');
+      player.seasonClaimed.push(tierIdx);
+      if (S().features.coins) player.coins += tier.coins || 0;
+      if (tier.xp) xpGain(player, tier.xp);
+      checkAchievements(player);
+      saveDb();
+      return sendJson(res, 200, { ok: true, player: publicPlayer(player, true) });
+    }
+
+    /* ----- room create / join / spectate / queue ----- */
+    if (p === '/api/room/create' && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token, body.profile);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      const modes = ['bots', 'friends', 'teams', 'quick', 'kids', 'training', 'challenge'];
+      const mode = modes.includes(body.mode) ? body.mode : 'friends';
+      if (mode === 'teams' && !S().features.teams) return err(res, 403, 'teams_disabled');
+      if (mode === 'quick' && !S().features.quickMode) return err(res, 403, 'quick_disabled');
+      if (mode === 'kids' && !S().features.kids) return err(res, 403, 'kids_disabled');
+      if (mode === 'training' && !S().features.training) return err(res, 403, 'training_disabled');
+      if (mode === 'challenge' && !S().features.challenge) return err(res, 403, 'challenge_disabled');
+      if (body.password && !S().features.privateRooms) return err(res, 403, 'private_disabled');
+      let size = [2, 3, 4].includes(body.size) ? body.size : 4;
+      if (mode === 'teams') size = 4;
+      const immediate = ['bots', 'training', 'challenge'].includes(mode) ||
+        ((mode === 'kids' || mode === 'quick') && body.fillBots);
+      const room = createRoom({
+        mode, size,
+        fillBots: immediate ? true : !!body.fillBots,
+        password: body.password ? String(body.password).slice(0, 32) : null,
+        botDifficulty: ['easy', 'medium', 'normal', 'hard'].includes(body.botDifficulty)
+          ? (body.botDifficulty === 'normal' ? 'medium' : body.botDifficulty) : null,
+      });
+      room.seats.push(makeHumanSeat(player, true));
+      if (immediate) startGame(room);
+      return sendJson(res, 200, { room: roomState(room, player.token) });
+    }
+    if ((p === '/api/room/join' || p === '/api/room/spectate') && req.method === 'POST') {
+      const body = await readBody(req);
+      const player = getPlayer(body.token, body.profile);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      const room = rooms.get(String(body.code || '').toUpperCase().trim());
+      if (!room) return err(res, 404, 'room_not_found');
+      const existing = room.seats.find(s => s.token === player.token);
+      if (p === '/api/room/join' && existing) {
+        // reconnect: reclaim the seat from bot takeover
+        existing.isBot = false; existing.takenOver = false;
+        existing.consecutiveTimeouts = 0; existing.lastSeen = Date.now();
+        existing.name = player.name; existing.avatar = player.avatar;
+        existing.photo = player.adminPhoto || player.photo || null;
+        room.spectators.delete(player.token);
+        touch(room);
+        return sendJson(res, 200, { room: roomState(room, player.token) });
+      }
+      if (room.password && String(body.password || '') !== room.password) {
+        return err(res, 403, 'wrong_password');
+      }
+      if (p === '/api/room/spectate') {
+        if (!S().features.spectate) return err(res, 403, 'spectate_disabled');
+        if (!existing) {
+          room.spectators.set(player.token, {
+            token: player.token, name: player.name, avatar: player.avatar,
+            photo: player.adminPhoto || player.photo || null, lastSeen: Date.now(),
+          });
+        }
+        touch(room);
+        return sendJson(res, 200, { room: roomState(room, player.token) });
+      }
+      if (room.tournamentRef) return err(res, 409, 'tournament_room');
+      if (room.status !== 'lobby') return err(res, 409, 'already_started');
+      if (room.seats.length >= room.size) return err(res, 409, 'room_full');
+      room.seats.push(makeHumanSeat(player, false));
+      touch(room);
+      return sendJson(res, 200, { room: roomState(room, player.token) });
+    }
+    if (p === '/api/queue/join' && req.method === 'POST') {
+      if (!S().features.publicMatch) return err(res, 403, 'public_disabled');
+      const body = await readBody(req);
+      const player = getPlayer(body.token, body.profile);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      queueResults.delete(player.token);
+      if (!queue.find(q => q.token === player.token)) {
+        queue.push({ token: player.token, size: [2, 3, 4].includes(body.size) ? body.size : 4, since: Date.now() });
+      }
+      return sendJson(res, 200, { ok: true, waiting: queue.length });
+    }
+    if (p === '/api/queue/status' && req.method === 'GET') {
+      const token = url.searchParams.get('token') || '';
+      const r = queueResults.get(token);
+      if (r && rooms.has(r.code)) return sendJson(res, 200, { matched: true, room: roomState(rooms.get(r.code), token) });
+      return sendJson(res, 200, { matched: false, waiting: queue.length });
+    }
+    if (p === '/api/queue/leave' && req.method === 'POST') {
+      const body = await readBody(req);
+      const i = queue.findIndex(q => q.token === body.token);
+      if (i >= 0) queue.splice(i, 1);
+      return sendJson(res, 200, { ok: true });
+    }
+
+    /* ----- room actions ----- */
+    const roomMatch = p.match(/^\/api\/room\/([A-Z0-9]{5})\/([a-z]+)$/);
+    if (roomMatch) {
+      const room = rooms.get(roomMatch[1]);
+      if (!room) return err(res, 404, 'room_not_found');
+      const action = roomMatch[2];
+      if (action === 'state' && req.method === 'GET') {
+        const token = url.searchParams.get('token') || '';
+        const seat = room.seats.find(s => s.token === token);
+        if (seat && !seat.takenOver) seat.lastSeen = Date.now();
+        const spec = room.spectators.get(token);
+        if (spec) spec.lastSeen = Date.now();
+        const pl = db.players[token];
+        if (pl) pl.onlineAt = Date.now();
+        return sendJson(res, 200, { room: roomState(room, token) });
+      }
+      const body = await readBody(req);
+      const player = db.players[body.token] ? ensurePlayerFields(db.players[body.token]) : null;
+      if (player && isBanned(player)) return bannedReply(res, player);
+      const seatIdx = room.seats.findIndex(s => s.token === body.token);
+      const seat = seatIdx >= 0 ? room.seats[seatIdx] : null;
+      const spectator = room.spectators.get(body.token);
+      if (seat && !seat.takenOver) seat.lastSeen = Date.now();
+      if (spectator) spectator.lastSeen = Date.now();
+      const needSeat = () => {
+        if (!seat) { err(res, 403, 'not_in_room'); return false; }
+        if (seat.takenOver) { err(res, 409, 'bot_takeover', { reclaim: true }); return false; }
+        return true;
+      };
+      const reply = extra => sendJson(res, 200, { room: roomState(room, body.token), ...(extra || {}) });
+
+      if (action === 'cheer') {
+        if (!spectator && !seat) return err(res, 403, 'not_in_room');
+        if (!S().features.chat) return err(res, 403, 'chat_disabled');
+        const ph = phraseText(room, body.phraseId || body.emoteId);
+        if (!ph) return err(res, 400, 'bad_phrase');
+        const who = spectator || seat;
+        room.chat.push({ seat: seat ? seatIdx : null, token: body.token, name: who.name, text: ph.text, at: Date.now(), kind: 'cheer' });
+        if (room.chat.length > 80) room.chat.shift();
+        touch(room);
+        return reply();
+      }
+      if (action === 'leave') {
+        if (spectator && !seat) { room.spectators.delete(body.token); touch(room); return sendJson(res, 200, { ok: true }); }
+        if (!seat) return err(res, 403, 'not_in_room');
+        room.spectators.delete(body.token);
+        if (room.status === 'lobby') {
+          const wasHost = seat.host;
+          room.seats.splice(seatIdx, 1);
+          if (room.seats.length === 0) { rooms.delete(room.code); return sendJson(res, 200, { ok: true, closed: true }); }
+          if (wasHost) {
+            const nextHuman = room.seats.find(s => !s.isBot) || room.seats[0];
+            nextHuman.host = true;
+          }
+          touch(room);
+        } else if (room.status === 'playing') {
+          botTakeover(room, seatIdx); // bot plays the seat; returning human reclaims
+          if (room.game && room.game.turn === seatIdx) room.botActAt = Date.now() + 600;
+          touch(room);
+        }
+        return sendJson(res, 200, { ok: true });
+      }
+      if (!needSeat()) return;
+
+      if (action === 'start') {
+        if (!seat.host) return err(res, 403, 'host_only');
+        if (room.status !== 'lobby') return err(res, 409, 'already_started');
+        if (typeof body.fillBots === 'boolean') room.fillBots = body.fillBots;
+        if (room.seats.length < 2 && !room.fillBots) return err(res, 409, 'need_players');
+        startGame(room);
+      } else if (action === 'roll') {
+        if (room.status !== 'playing' || room.game.turn !== seatIdx || room.game.phase !== 'roll') {
+          return err(res, 409, 'not_your_roll');
+        }
+        seat.consecutiveTimeouts = 0;
+        doRoll(room);
+      } else if (action === 'move') {
+        if (room.status !== 'playing' || room.game.turn !== seatIdx || room.game.phase !== 'move') {
+          return err(res, 409, 'not_your_move');
+        }
+        const ev = doMove(room, body.tokenIdx);
+        if (ev.error) return err(res, 409, ev.error);
+        seat.consecutiveTimeouts = 0;
+      } else if (action === 'phrase' || action === 'emote') {
+        if (!S().features.chat) return err(res, 403, 'chat_disabled');
+        if (action === 'emote' && !S().features.emotes) return err(res, 403, 'emotes_disabled');
+        const ph = phraseText(room, action === 'emote' ? (body.emoteId || body.phraseId) : body.phraseId);
+        if (!ph) return err(res, 400, 'bad_phrase');
+        room.chat.push({ seat: seatIdx, token: seat.token, name: seat.name, text: ph.text, at: Date.now(), kind: ph.kind });
+        if (room.chat.length > 80) room.chat.shift();
+        touch(room);
+      } else if (action === 'boardgift') {
+        if (!S().features.boardGifts) return err(res, 403, 'board_gifts_disabled');
+        const kinds = ['rose', 'tomato', 'heart', 'star'];
+        if (!kinds.includes(body.gift)) return err(res, 400, 'bad_gift');
+        if (room.kids && body.gift === 'tomato') return err(res, 403, 'not_for_kids');
+        const to = parseInt(body.toSeat, 10);
+        if (!room.seats[to] || to === seatIdx) return err(res, 400, 'bad_target');
+        if (Date.now() - seat.boardGiftAt < 3000) return err(res, 429, 'rate_limited');
+        seat.boardGiftAt = Date.now();
+        room.boardGifts.push({
+          id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+          from: seatIdx, to, kind: body.gift, at: Date.now(),
+        });
+        touch(room);
+      } else if (action === 'gift') {
+        const gift = (S().gifts || []).find(g => g.id === body.giftId);
+        const to = parseInt(body.toSeat, 10);
+        const toSeat = room.seats[to];
+        if (!gift || !toSeat || to === seatIdx) return err(res, 400, 'bad_gift');
+        if (!player) return err(res, 403, 'no_profile');
+        if (gift.vipOnly && !isVip(player)) return err(res, 403, 'vip_only');
+        if (player.coins < gift.cost) return err(res, 403, 'not_enough_coins');
+        player.coins -= gift.cost;
+        player.giftsSent++;
+        const rp = db.players[toSeat.token];
+        if (rp && !String(toSeat.token).startsWith('bot-')) {
+          ensurePlayerFields(rp);
+          rp.giftsReceived[gift.id] = (rp.giftsReceived[gift.id] || 0) + 1;
+        }
+        room.gifts.push({
+          id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+          from: seatIdx, to, giftId: gift.id, name: gift.name, icon: gift.icon, at: Date.now(),
+        });
+        checkAchievements(player);
+        saveDb(); touch(room);
+        return reply({ coins: player.coins, player: publicPlayer(player, true) });
+      } else if (action === 'hide') {
+        if (!S().features.hide) return err(res, 403, 'hide_disabled');
+        if (room.status !== 'playing' || room.game.turn !== seatIdx || room.game.phase !== 'roll') {
+          return err(res, 409, 'hide_own_turn_before_roll');
+        }
+        if (seat.powersUsed.hide) return err(res, 409, 'already_used');
+        seat.powersUsed.hide = true;
+        seat.hidden = true;
+        seat.hiddenTurnEnded = false;
+        seat.hiddenSnapshot = room.game.seats[seatIdx].tokens.slice();
+        touch(room);
+      } else if (action === 'extend') {
+        if (!S().features.extend) return err(res, 403, 'extend_disabled');
+        if (room.status !== 'playing' || room.game.turn !== seatIdx || !room.turnDeadline) {
+          return err(res, 409, 'not_your_turn');
+        }
+        if (seat.powersUsed.extend) return err(res, 409, 'already_used');
+        seat.powersUsed.extend = true;
+        room.turnDeadline += (S().game.extendSeconds || 10) * 1000;
+        touch(room);
+      } else if (action === 'shield') {
+        if (!S().features.shield) return err(res, 403, 'shield_disabled');
+        if (room.status !== 'playing') return err(res, 409, 'not_playing');
+        if (seat.powersUsed.shield) return err(res, 409, 'already_used');
+        seat.powersUsed.shield = true;
+        room.game.seats[seatIdx].shield = true;
+        touch(room);
+      } else if (action === 'punch') {
+        if (!S().features.punch) return err(res, 403, 'punch_disabled');
+        const w = room.punchWindow;
+        if (!w || w.seat !== seatIdx || w.until <= Date.now()) return err(res, 409, 'no_punch_window');
+        room.punches.push({
+          id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+          from: seatIdx, to: w.to, at: Date.now(),
+        });
+        room.punchWindow = null;
+        touch(room);
+      } else if (action === 'mute') {
+        if (!player) return err(res, 403, 'no_profile');
+        const other = findByCode(body.code);
+        if (!other) return err(res, 404, 'not_found');
+        if (player.muted.includes(other.token)) player.muted = player.muted.filter(t => t !== other.token);
+        else player.muted.push(other.token);
+        saveDb();
+        return reply({ muted: player.muted.map(t => (db.players[t] ? db.players[t].code : t)) });
+      } else if (action === 'report') {
+        const to = parseInt(body.seatIdx, 10);
+        const target = room.seats[to];
+        if (!target || to === seatIdx) return err(res, 400, 'bad_target');
+        const reasons = ['annoying', 'phrases', 'cheating', 'other'];
+        const reason = reasons.includes(body.reason) ? body.reason : 'other';
+        db.reports.unshift({
+          id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          reporter: seat.name, reporterCode: seat.code, reporterToken: seat.token,
+          reported: target.name, reportedCode: target.code, reportedToken: target.token,
+          roomCode: room.code, reason, at: Date.now(), status: 'open',
+        });
+        db.reports = db.reports.slice(0, 500);
+        saveDb();
+        return reply({ reported: true });
+      } else if (action === 'kick') {
+        if (!seat.host) return err(res, 403, 'host_only');
+        if (room.status !== 'lobby' && !room.private) return err(res, 403, 'host_only_lobby_or_private');
+        const to = parseInt(body.seatIdx, 10);
+        const target = room.seats[to];
+        if (!target || to === seatIdx) return err(res, 400, 'bad_target');
+        if (room.status === 'lobby') room.seats.splice(to, 1);
+        else { target.isBot = true; target.takenOver = false; target.token = 'bot-kicked-' + crypto.randomBytes(3).toString('hex'); target.code = null; }
+        touch(room);
+      } else if (action === 'rematch') {
+        if (room.status !== 'done') return err(res, 409, 'not_done');
+        room.rematchVotes.add(seat.token);
+        touch(room);
+        const humans = room.seats.filter(s => !s.isBot);
+        if (humans.length && humans.every(s => room.rematchVotes.has(s.token))) {
+          startGame(room);
+        }
+      } else {
+        return err(res, 404, 'unknown_action');
+      }
+      return reply();
+    }
+
+    /* ----- tournament ----- */
+    if (p.startsWith('/api/tournament/')) {
+      if (!S().features.tournament) return err(res, 403, 'tournament_disabled');
+      if (p === '/api/tournament/state' && req.method === 'GET') {
+        const t = tournaments.get(String(url.searchParams.get('code') || '').toUpperCase());
+        if (!t) return err(res, 404, 'tournament_not_found');
+        return sendJson(res, 200, { tournament: tournamentState(t, url.searchParams.get('token') || '') });
+      }
+      const body = await readBody(req);
+      const player = getPlayer(body.token, body.profile);
+      if (!player) return err(res, 400, 'bad_token');
+      if (isBanned(player)) return bannedReply(res, player);
+      if (p === '/api/tournament/create') {
+        const size = [4, 8, 16].includes(body.size) ? body.size : 4;
+        let code;
+        do { code = randCode(5); } while (tournaments.has(code) || rooms.has(code));
+        const t = {
+          code, size, status: 'lobby', hostToken: player.token, createdAt: Date.now(),
+          players: [{
+            token: player.token, code: player.code, name: player.name, avatar: player.avatar,
+            photo: player.adminPhoto || player.photo || null, isBot: false, withdrawn: false,
+          }],
+          rounds: [], champion: null,
+        };
+        tournaments.set(code, t);
+        return sendJson(res, 200, { tournament: tournamentState(t, player.token) });
+      }
+      const t = tournaments.get(String(body.code || '').toUpperCase().trim());
+      if (!t) return err(res, 404, 'tournament_not_found');
+      if (p === '/api/tournament/join') {
+        if (t.status !== 'lobby') return err(res, 409, 'already_started');
+        if (t.players.some(x => x.token === player.token)) {
+          return sendJson(res, 200, { tournament: tournamentState(t, player.token) });
+        }
+        if (t.players.length >= t.size) return err(res, 409, 'tournament_full');
+        t.players.push({
+          token: player.token, code: player.code, name: player.name, avatar: player.avatar,
+          photo: player.adminPhoto || player.photo || null, isBot: false, withdrawn: false,
+        });
+        return sendJson(res, 200, { tournament: tournamentState(t, player.token) });
+      }
+      if (p === '/api/tournament/start') {
+        if (t.hostToken !== player.token) return err(res, 403, 'host_only');
+        if (t.status !== 'lobby') return err(res, 409, 'already_started');
+        while (t.players.length < t.size) {
+          botCounter++;
+          t.players.push({
+            token: 'bot-t-' + botCounter + '-' + crypto.randomBytes(3).toString('hex'),
+            code: null, name: BOT_NAMES[botCounter % BOT_NAMES.length] + ' 🤖',
+            avatar: AVATARS[botCounter % AVATARS.length], photo: null, isBot: true, withdrawn: false,
+          });
+        }
+        t.status = 'playing';
+        createTournamentRound(t, t.players.map((x, i) => i));
+        advanceTournament(t);
+        return sendJson(res, 200, { tournament: tournamentState(t, player.token) });
+      }
+      if (p === '/api/tournament/withdraw') {
+        const idx = t.players.findIndex(x => x.token === player.token);
+        if (idx < 0) return err(res, 403, 'not_in_tournament');
+        if (t.status === 'lobby') {
+          t.players.splice(idx, 1);
+          if (!t.players.some(x => !x.isBot)) tournaments.delete(t.code);
+          else if (t.hostToken === player.token) t.hostToken = t.players.find(x => !x.isBot).token;
+          return sendJson(res, 200, { ok: true });
+        }
+        if (t.status === 'playing') {
+          t.players[idx].withdrawn = true;
+          const round = t.rounds[t.rounds.length - 1] || [];
+          const m = round.find(x => x.winner === null && (x.a === idx || x.b === idx));
+          if (m) {
+            // in a match: forfeit it, opponent advances
+            m.winner = m.a === idx ? m.b : m.a;
+            if (m.roomCode && rooms.has(m.roomCode)) rooms.delete(m.roomCode);
+            advanceTournament(t);
+          } else {
+            // waiting between rounds: a bot replaces the player
+            botCounter++;
+            t.players[idx] = {
+              token: 'bot-t-' + botCounter + '-' + crypto.randomBytes(3).toString('hex'),
+              code: null, name: BOT_NAMES[botCounter % BOT_NAMES.length] + ' 🤖',
+              avatar: AVATARS[botCounter % AVATARS.length], photo: null, isBot: true, withdrawn: false,
+            };
+          }
+        }
+        return sendJson(res, 200, { ok: true, tournament: tournamentState(t, player.token) });
+      }
+      return err(res, 404, 'not_found');
+    }
+
+    /* ----- admin ----- */
+    if (p === '/api/admin/login' && req.method === 'POST') {
+      const body = await readBody(req);
+      if (!ADMIN_PASSWORD) return err(res, 503, 'admin_not_configured');
+      if (body.password !== ADMIN_PASSWORD) return err(res, 401, 'wrong_password');
+      const token = crypto.randomBytes(24).toString('hex');
+      adminSessions.add(token);
+      return sendJson(res, 200, { token });
+    }
+    if (p.startsWith('/api/admin/')) {
+      if (!isAdmin(req)) return err(res, 401, 'unauthorized');
+      const adminPlayers = () => Object.values(db.players).map(pl => {
+        ensurePlayerFields(pl);
+        return {
+          token: pl.token, code: pl.code, username: pl.username || null, name: pl.name,
+          avatar: pl.avatar, avatarUrl: avatarUrl(pl.avatar),
+          hasPhoto: !!pl.photo, hasAdminPhoto: !!pl.adminPhoto, canUploadPhoto: !!pl.canUploadPhoto,
+          photo: pl.adminPhoto || pl.photo || null,
+          coins: pl.coins, wins: pl.wins, games: pl.games, level: levelOf(pl), xp: pl.xp || 0,
+          owned: pl.owned || [], equipped: pl.equipped, vip: isVip(pl), vipUntil: pl.vipUntil || 0,
+          moderator: !!pl.moderator, ban: isBanned(pl) ? pl.ban : null,
+          giftsReceived: pl.giftsReceived || {}, giftsSent: pl.giftsSent || 0,
+          lastSeen: pl.lastSeen, online: Date.now() - (pl.onlineAt || 0) < 45000,
+        };
+      }).sort((a, b) => b.lastSeen - a.lastSeen);
+      const adminRooms = () => [...rooms.values()].map(r => ({
+        code: r.code, mode: r.mode, status: r.status, size: r.size,
+        players: r.seats.map(s => s.name), private: r.private, createdAt: r.createdAt,
+        spectators: r.spectators.size,
+      }));
+      if (p === '/api/admin/state' && req.method === 'GET') {
+        return sendJson(res, 200, {
+          settings: S(), catalog: catalog(),
+          stats: {
+            ...db.stats, visitorCount: visitorCount(), onlineCount: onlineCount(),
+            players: Object.keys(db.players).length, rooms: rooms.size,
+          },
+          players: adminPlayers(), rooms: adminRooms(),
+          reports: db.reports.slice(0, 200),
+          tournaments: [...tournaments.values()].map(t => tournamentState(t, '')),
+          winners: db.winners,
+        });
+      }
+      if (p === '/api/admin/backup' && req.method === 'GET') {
+        return sendJson(res, 200, {
+          backup: {
+            settings: db.settings, players: db.players, stats: db.stats,
+            reports: db.reports, winners: db.winners, visitorTokens: db.visitorTokens,
+            exportedAt: Date.now(),
+          },
+        });
+      }
+      const body = await readBody(req, 20 * 1024 * 1024); // announcement video up to ~12MB
+      if (p === '/api/admin/settings') {
+        if (!isPlain(body.settings)) return err(res, 400, 'bad_settings');
+        if (isPlain(body.settings.announcement)) {
+          body.settings.announcement = sanitizeAnnouncement(body.settings.announcement);
+          body.settings.announcement.updatedAt = Date.now();
+        }
+        db.settings = deepMerge(db.settings, body.settings);
+        saveDb();
+        return sendJson(res, 200, { settings: S() });
+      }
+      if (p === '/api/admin/player') {
+        const pl = db.players[body.token];
+        if (!pl) return err(res, 404, 'player_not_found');
+        ensurePlayerFields(pl);
+        const amt = parseInt(body.amount, 10) || 0;
+        switch (body.action) {
+          case 'coins': pl.coins = Math.max(0, pl.coins + amt); break;
+          case 'setCoins': pl.coins = Math.max(0, amt); break;
+          case 'grantXp': pl.xp = Math.max(0, (pl.xp || 0) + amt); break;
+          case 'setLevel': { const lv = Math.max(1, amt || 1); pl.xp = 100 * (lv - 1) * (lv - 1); break; }
+          case 'reset':
+            pl.coins = S().game.startingCoins; pl.wins = 0; pl.games = 0; pl.xp = 0;
+            pl.stats = { captures: 0, homes: 0, tournamentWins: 0, challengeWins: 0 };
+            pl.weeklyPoints = 0; pl.seasonPoints = 0;
+            break;
+          case 'clearPhoto': pl.photo = null; refreshSeats(pl); break;
+          case 'setPhoto':
+            if (!validPhoto(body.photo)) return err(res, 400, 'bad_photo');
+            pl.adminPhoto = body.photo; refreshSeats(pl); break;
+          case 'deleteAdminPhoto': pl.adminPhoto = null; refreshSeats(pl); break;
+          case 'grantUpload': pl.canUploadPhoto = true; break;
+          case 'revokeUpload':
+            pl.canUploadPhoto = false;
+            if (body.deletePhoto) { pl.photo = null; refreshSeats(pl); }
+            break;
+          case 'grantItem':
+            if (catalog().some(i => i.id === body.itemId) && !pl.owned.includes(body.itemId)) pl.owned.push(body.itemId);
+            break;
+          case 'grantVip': {
+            const days = parseInt(body.days, 10);
+            pl.vipUntil = Math.max(Date.now(), pl.vipUntil || 0) + (days > 0 ? days : 3650) * 86400000;
+            refreshSeats(pl); break;
+          }
+          case 'revokeVip': pl.vipUntil = 0; refreshSeats(pl); break;
+          case 'ban':
+            pl.ban = {
+              until: body.permanent ? null : Date.now() + Math.max(1, parseInt(body.hours, 10) || 24) * 3600000,
+              reason: String(body.reason || '').slice(0, 200),
+            };
+            break;
+          case 'unban': pl.ban = null; break;
+          case 'delete': delete db.players[body.token]; break;
+          case 'resetPassword':
+            if (!pl.username) return err(res, 400, 'not_registered');
+            if (!validPassword(body.password)) return err(res, 400, 'bad_password');
+            pl.passSalt = crypto.randomBytes(16).toString('hex');
+            pl.passHash = hashPassword(body.password, pl.passSalt);
+            break;
+          case 'makeModerator': pl.moderator = true; break;
+          case 'revokeModerator': pl.moderator = false; break;
+          default: return err(res, 400, 'bad_action');
+        }
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/admin/gift') {
+        let targets;
+        if (body.target === 'all') targets = Object.values(db.players);
+        else if (body.target === 'allVip') targets = Object.values(db.players).filter(pl => isVip(pl));
+        else targets = db.players[body.target] ? [db.players[body.target]] : [];
+        if (!targets.length) return err(res, 404, 'no_targets');
+        const gift = (S().gifts || []).find(g => g.id === body.giftId);
+        targets.forEach(pl => {
+          ensurePlayerFields(pl);
+          if (body.coins) pl.coins = Math.max(0, pl.coins + (parseInt(body.coins, 10) || 0));
+          if (body.xp) xpGain(pl, Math.max(0, parseInt(body.xp, 10) || 0));
+          if (gift) pl.giftsReceived[gift.id] = (pl.giftsReceived[gift.id] || 0) + 1;
+          if (body.itemId && catalog().some(i => i.id === body.itemId) && !pl.owned.includes(body.itemId)) {
+            pl.owned.push(body.itemId);
+          }
+        });
+        saveDb();
+        return sendJson(res, 200, { ok: true, count: targets.length });
+      }
+      if (p === '/api/admin/room/close') {
+        rooms.delete(String(body.code || '').toUpperCase());
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/admin/room/kick') {
+        const room = rooms.get(String(body.code || '').toUpperCase());
+        if (!room) return err(res, 404, 'room_not_found');
+        const to = parseInt(body.seatIdx, 10);
+        if (!room.seats[to]) return err(res, 400, 'bad_target');
+        if (room.status === 'lobby') room.seats.splice(to, 1);
+        else {
+          const target = room.seats[to];
+          target.isBot = true; target.takenOver = false;
+          target.token = 'bot-kicked-' + crypto.randomBytes(3).toString('hex'); target.code = null;
+        }
+        touch(room);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/admin/report') {
+        const report = db.reports.find(r => r.id === body.id);
+        if (!report) return err(res, 404, 'report_not_found');
+        if (body.action === 'warn') {
+          const pl = db.players[report.reportedToken];
+          if (pl) { ensurePlayerFields(pl); pl.warnings = (pl.warnings || 0) + 1; }
+          report.status = 'warned';
+        } else if (body.action === 'ban') {
+          const pl = db.players[report.reportedToken];
+          if (pl) {
+            ensurePlayerFields(pl);
+            pl.ban = { until: Date.now() + Math.max(1, parseInt(body.hours, 10) || 24) * 3600000, reason: 'بلاغ: ' + report.reason };
+          }
+          report.status = 'banned';
+        } else report.status = 'ignored';
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/admin/customItem') {
+        const item = body.item;
+        if (!isPlain(item) || !item.id || !['dice', 'board', 'frame', 'piece'].includes(item.type)) {
+          return err(res, 400, 'bad_item');
+        }
+        const clean = {
+          id: String(item.id).slice(0, 60), type: item.type,
+          name: String(item.name || item.id).slice(0, 60), icon: String(item.icon || '⭐').slice(0, 8),
+          image: typeof item.image === 'string' && item.image.length <= 190000 ? item.image : null,
+          colors: Array.isArray(item.colors) ? item.colors.slice(0, 6) : null,
+          level: Math.max(1, parseInt(item.level, 10) || 1),
+          coins: Math.max(0, parseInt(item.coins, 10) || 0),
+          vipOnly: !!item.vipOnly,
+        };
+        const list = S().customItems || (S().customItems = []);
+        const i = list.findIndex(x => x.id === clean.id);
+        if (i >= 0) list[i] = clean; else list.push(clean);
+        saveDb();
+        return sendJson(res, 200, { ok: true, catalog: catalog() });
+      }
+      if (p === '/api/admin/customItem/delete') {
+        S().customItems = (S().customItems || []).filter(x => x.id !== body.id);
+        saveDb();
+        return sendJson(res, 200, { ok: true, catalog: catalog() });
+      }
+      if (p === '/api/admin/restore') {
+        const b = body.backup;
+        if (!isPlain(b)) return err(res, 400, 'bad_backup');
+        db.settings = deepMerge(DEFAULT_SETTINGS, b.settings || {});
+        db.players = isPlain(b.players) ? b.players : {};
+        db.stats = { gamesPlayed: 0, roomsCreated: 0, ...(b.stats || {}) };
+        db.reports = Array.isArray(b.reports) ? b.reports : [];
+        db.winners = Array.isArray(b.winners) ? b.winners : [];
+        db.visitorTokens = isPlain(b.visitorTokens) ? b.visitorTokens : {};
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/admin/reset') {
+        db = freshDb();
+        rooms.clear(); queue.length = 0; queueResults.clear(); tournaments.clear();
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/admin/weekly/reset') {
+        const rp = riyadhParts();
+        Object.values(db.players).forEach(pl => { ensurePlayerFields(pl); pl.weeklyPoints = 0; pl.weeklyWeek = rp.week; });
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/admin/season/reset') {
+        const rp = riyadhParts();
+        Object.values(db.players).forEach(pl => {
+          ensurePlayerFields(pl); pl.seasonPoints = 0; pl.seasonClaimed = []; pl.seasonMonth = rp.month;
+        });
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+      return err(res, 404, 'not_found');
+    }
+
+    /* ----- moderator (مشرف) ----- */
+    if (p.startsWith('/api/mod/')) {
+      const body = await readBody(req);
+      const mod = db.players[body.token] ? ensurePlayerFields(db.players[body.token]) : null;
+      if (!mod || !mod.moderator) return err(res, 403, 'moderator_only');
+      if (isBanned(mod)) return bannedReply(res, mod);
+      if (p === '/api/mod/state') {
+        return sendJson(res, 200, {
+          players: Object.values(db.players).map(pl => {
+            ensurePlayerFields(pl);
+            return {
+              token: pl.token, code: pl.code, username: pl.username || null, name: pl.name,
+              avatar: pl.avatar, avatarUrl: avatarUrl(pl.avatar), hasPhoto: !!(pl.adminPhoto || pl.photo),
+              coins: pl.coins, wins: pl.wins, games: pl.games, level: levelOf(pl),
+              vip: isVip(pl), moderator: !!pl.moderator, ban: isBanned(pl) ? pl.ban : null,
+              lastSeen: pl.lastSeen, online: Date.now() - (pl.onlineAt || 0) < 45000,
+            };
+          }).sort((a, b) => b.lastSeen - a.lastSeen),
+          rooms: [...rooms.values()].map(r => ({
+            code: r.code, mode: r.mode, status: r.status, size: r.size,
+            players: r.seats.map(s => s.name), private: r.private,
+          })),
+          reports: db.reports.slice(0, 200),
+        });
+      }
+      if (p === '/api/mod/ban') {
+        const pl = db.players[body.targetToken] || findByCode(body.targetToken);
+        if (!pl) return err(res, 404, 'player_not_found');
+        ensurePlayerFields(pl);
+        if (pl.moderator) return err(res, 403, 'cannot_ban_moderator');
+        const hours = Math.min(168, Math.max(1, parseInt(body.hours, 10) || 24));
+        pl.ban = { until: Date.now() + hours * 3600000, reason: String(body.reason || '').slice(0, 200) };
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/mod/unban') {
+        const pl = db.players[body.targetToken] || findByCode(body.targetToken);
+        if (!pl) return err(res, 404, 'player_not_found');
+        ensurePlayerFields(pl);
+        pl.ban = null;
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/mod/room/close') {
+        rooms.delete(String(body.code || '').toUpperCase());
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/mod/room/kick') {
+        const room = rooms.get(String(body.code || '').toUpperCase());
+        if (!room) return err(res, 404, 'room_not_found');
+        const to = parseInt(body.seatIdx, 10);
+        if (!room.seats[to]) return err(res, 400, 'bad_target');
+        if (room.status === 'lobby') room.seats.splice(to, 1);
+        else {
+          const target = room.seats[to];
+          target.isBot = true; target.takenOver = false;
+          target.token = 'bot-kicked-' + crypto.randomBytes(3).toString('hex'); target.code = null;
+        }
+        touch(room);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/mod/report') {
+        const report = db.reports.find(r => r.id === body.id);
+        if (!report) return err(res, 404, 'report_not_found');
+        if (body.action === 'warn') {
+          const pl = db.players[report.reportedToken];
+          if (pl) { ensurePlayerFields(pl); pl.warnings = (pl.warnings || 0) + 1; }
+          report.status = 'warned';
+        } else if (body.action === 'ban') {
+          const pl = db.players[report.reportedToken];
+          if (pl && !ensurePlayerFields(pl).moderator) {
+            const hours = Math.min(168, Math.max(1, parseInt(body.hours, 10) || 24));
+            pl.ban = { until: Date.now() + hours * 3600000, reason: 'بلاغ: ' + report.reason };
+          }
+          report.status = 'banned';
+        } else report.status = 'ignored';
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+      return err(res, 404, 'not_found');
+    }
+
+    return err(res, 404, 'not_found');
+  } catch (e) {
+    if (e && e.status === 413) return err(res, 413, 'too_large');
+    console.error(e);
+    return err(res, 500, 'server_error');
+  }
+});
+server.listen(PORT, () => console.log('Ludo ZE يعمل على المنفذ ' + PORT));
