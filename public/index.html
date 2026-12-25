@@ -490,6 +490,7 @@ var S={
   modeSel:{mode:'bots',size:4,fillBots:true,password:'',botDifficulty:'normal',code:''},
   sound:localStorage.getItem('ludoze_sound')!=='0',
   commentator:localStorage.getItem('ludoze_commentator')!=='0',
+  turnVoice:localStorage.getItem('ludoze_turnvoice')!=='0',
   vibrateOn:localStorage.getItem('ludoze_vibrate')!=='0',
   notifyOn:localStorage.getItem('ludoze_notify')!=='0',
   board3d:localStorage.getItem('ludoze_3d')==='1',
@@ -818,7 +819,7 @@ function unlockAudio(){
   }catch(e){}
 }
 ['pointerdown','touchend','click','keydown'].forEach(function(ev){
-  document.addEventListener(ev,function(){unlockAudio()},{capture:true,passive:true});
+  document.addEventListener(ev,function(){unlockAudio();unlockSpeech()},{capture:true,passive:true});
 });
 document.addEventListener('visibilitychange',function(){
   if(!document.hidden&&AC&&(AC.state==='suspended'||AC.state==='interrupted')){
@@ -926,13 +927,44 @@ function sfx(name){
     tone(1500+Math.random()*900,0.05,'sawtooth',0.07,zi*0.09,700);}}
 }
 function commentate(line){
-  if(!S.commentator||!feat('commentator'))return;
+  if(!S.sound||!S.commentator||!feat('commentator'))return;
   try{
     if(!('speechSynthesis' in window))return;
     var u=new SpeechSynthesisUtterance(line);
     u.lang=S.lang==='en'?'en-US':'ar-SA';u.rate=1.05;u.pitch=1.1;u.volume=0.9;
+    try{
+      var vs=speechSynthesis.getVoices()||[];
+      for(var i=0;i<vs.length;i++){
+        if(vs[i].lang&&vs[i].lang.toLowerCase().indexOf(S.lang==='en'?'en':'ar')===0){u.voice=vs[i];break}
+      }
+    }catch(e2){}
     speechSynthesis.cancel();speechSynthesis.speak(u);
   }catch(e){}
+}
+/* iOS: speechSynthesis needs a user gesture first; prime it silently once */
+var speechPrimed=false;
+function unlockSpeech(){
+  if(speechPrimed)return;speechPrimed=true;
+  try{
+    if(!('speechSynthesis' in window))return;
+    speechSynthesis.getVoices();
+    var u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='ar-SA';
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+/* 🔊 نطق الدور: announce human turns by name + color (no «يا بطل») */
+function announceTurn(seatIdx,room){
+  if(!S.turnVoice||!S.sound||!S.commentator||!feat('commentator'))return;
+  var seat=(room.seats||[])[seatIdx];
+  if(!seat||seat.isBot)return;
+  var name=(seat.hidden&&!seat.isMe)
+    ?(S.lang==='en'?'hidden player':'لاعب مخفي'):(seat.name||'');
+  var color=seatColor(seat,seatIdx);
+  var colorName=S.lang==='en'?color:(COLOR_AR[color]||color);
+  var mine=seatIdx===S.mySeatIdx;
+  commentate(S.lang==='en'
+    ?((mine?'Your turn ':'Turn of ')+name+', color '+colorName)
+    :((mine?'دورك ':'دور ')+name+'، اللون '+colorName));
 }
 function buzz(pattern){
   if(!S.vibrateOn||!feat('vibration'))return;
@@ -1861,6 +1893,7 @@ function toggleIconsHTML(){
   if(feat('notifications'))h+='<button class="icon-btn sm '+(S.notifyOn?'on':'off')+'" data-act="toggle-notify" title="🔔">🔔</button>';
   h+='<button class="icon-btn sm '+(S.sound?'on':'off')+'" data-act="toggle-sound" title="🔊">'+(S.sound?'🔊':'🔇')+'</button>';
   if(feat('commentator'))h+='<button class="icon-btn sm '+(S.commentator?'on':'off')+'" data-act="toggle-commentator" title="🎙️">🎙️</button>';
+  if(feat('commentator'))h+='<button class="icon-btn sm '+(S.turnVoice?'on':'off')+'" data-act="toggle-turnvoice" title="'+(S.lang==='en'?'🔊 Turn voice':'🔊 نطق الدور')+'">🗣️</button>';
   h+='<button class="icon-btn sm '+(S.board3d?'on':'off')+'" data-act="toggle-3d" title="3D" style="font-weight:800;font-size:12px">3D</button>';
   return h;
 }
@@ -2656,7 +2689,12 @@ function tokenCenter(color,progress,tokenIdx){
     var b=BASE_POS[color],c=BASE_SLOT_C[tokenIdx%4];
     return[b[0]+c[0],b[1]+c[1]];
   }
-  if(progress<=51){var cell=LOOP[(START_OFFSET[color]+progress)%52];return[cell[0]+0.5,cell[1]+0.5]}
+  /* ZE: token must turn into its home column at the entry-arrow cell
+     (progress 50, directly in line with the home column) and never step
+     past it to progress 51 then come back. Progress 51 therefore DISPLAYS
+     on the arrow cell; the next step (52) is the first home cell, adjacent
+     to the arrow for every colour. Server logic/capture are unchanged. */
+  if(progress<=51){var cell=LOOP[(START_OFFSET[color]+Math.min(progress,50))%52];return[cell[0]+0.5,cell[1]+0.5]}
   if(progress<=56){var hc=HOME_COL[color][progress-52];return[hc[0]+0.5,hc[1]+0.5]}
   var center={green:[7.5,6.55],yellow:[6.55,7.5],blue:[7.5,8.45],red:[8.45,7.5]}[color];
   var off=[[-0.22,-0.22],[-0.22,0.22],[0.22,-0.22],[0.22,0.22]][tokenIdx%4];
@@ -2945,7 +2983,15 @@ function matchHTML(){
   var canRoll=myTurn&&game.phase==='roll';
   var mustMove=myTurn&&game.phase==='move';
   var diceVal=S.diceShown!=null?S.diceShown:(game.dice||1);
-  var diceSkinId=(turnSeat&&turnSeat.diceSkin)||'dice-sadu';
+  /* ZE: the dice belongs to the player who ROLLED it and stays beside
+     that player's card — it must not jump to the next player when the
+     turn passes (no-move / after moving). lastEvent.seat is the roller;
+     before any roll it sits with the current turn player. */
+  var diceSeatIdx=game.turn;
+  if(S._diceSeatIdx!=null&&S._diceSeatIdx>=0&&(room.seats||[])[S._diceSeatIdx])diceSeatIdx=S._diceSeatIdx;
+  else if(game.lastEvent&&typeof game.lastEvent.seat==='number'&&(room.seats||[])[game.lastEvent.seat])diceSeatIdx=game.lastEvent.seat;
+  var diceSeat=(room.seats||[])[diceSeatIdx];
+  var diceSkinId=(diceSeat&&diceSeat.diceSkin)||'dice-sadu';
   var turnLabel;
   if(game.done)turnLabel='🏁 '+t('gameOver');
   else if(S.spectating)turnLabel='👀 '+t('turnOf')+' '+esc(turnSeat?turnSeat.name:'');
@@ -2953,20 +2999,26 @@ function matchHTML(){
   else if(myTurn)turnLabel=t('yourTurn');
   else turnLabel=t('turnOf')+' '+esc(turnSeat?turnSeat.name:'');
   var diceCluster='<div class="dice-cluster">'
-    +diceHTML(diceVal,diceSkinId,false,turnSeat&&(turnSeat.diceImage||turnSeat.diceCustomImage),myTurn&&!S.spectating?'roll':null);
+    +diceHTML(diceVal,diceSkinId,false,diceSeat&&(diceSeat.diceImage||diceSeat.diceCustomImage),myTurn&&!S.spectating?'roll':null)
+    +'</div>';
+  /* roll button always at MY own corner (bottom-left) on my turn,
+     even while the previous roller's dice is still beside their card */
+  var rollCluster='';
   if(myTurn&&!S.spectating){
-    /* roll button only on my own turn, at my own corner */
-    diceCluster+='<button class="btn roll-btn'+(canRoll?' ready':' is-disabled')+'" data-act="roll">'+t('roll')+'</button>';
+    rollCluster='<div class="dice-cluster"><button class="btn roll-btn'+(canRoll?' ready':' is-disabled')+'" data-act="roll">'+t('roll')+'</button></div>';
   }else if(S.spectating&&feat('phrases')){
-    diceCluster+='<button class="btn roll-btn" data-act="open-cheers">'+t('cheer')+'</button>';
+    rollCluster='<div class="dice-cluster"><button class="btn roll-btn" data-act="open-cheers">'+t('cheer')+'</button></div>';
   }
-  diceCluster+='</div>';
   var turnBox='<div class="turn-box"><div class="turn-text">'+turnLabel
     +(room.turnDeadline&&!game.done?' <span class="turn-secs" data-timer-num>30</span><span class="turn-secs">'+t('seconds')+'</span>':'')
     +'</div><div class="timer-bar"><div data-timer-bar style="width:100%"></div></div></div>';
-  var turnCorner=turnSeat?displayCorner(seatColor(turnSeat,game.turn),boardRotation()):'BL';
-  var extras={};extras[turnCorner]=diceCluster;
-  var turnBoxCorner=turnCorner==='BL'?'BR':'BL';
+  var diceCorner=diceSeat?displayCorner(seatColor(diceSeat,diceSeatIdx),boardRotation()):'BL';
+  var extras={};extras[diceCorner]=diceCluster;
+  if(rollCluster){
+    /* own corner is always BL for the player; spectators use BL too */
+    extras['BL']=(extras['BL']||'')+rollCluster;
+  }
+  var turnBoxCorner=diceCorner==='BL'?'BR':'BL';
   extras[turnBoxCorner]=(extras[turnBoxCorner]||'')+turnBox;
   /* keep invite/join panel visible until friend actually joins */
   var humanSeats=arr(room.seats).filter(function(x){return !x.isBot}).length;
@@ -3172,7 +3224,12 @@ function queueTokenWalks(oldRoom,newRoom){
 function walkSteps(job){
   if(job.to>job.from){
     if(job.to-job.from>20)return [job.to];
-    var steps=[];for(var p=job.from+1;p<=job.to;p++)steps.push(p);
+    var steps=[];for(var p=job.from+1;p<=job.to;p++){
+      /* crossing into the home column: go entry-arrow (50) -> first home
+         cell (52) directly; never walk past the entry to 51 and back */
+      if(p===51&&job.to>51)continue;
+      steps.push(p);
+    }
     return steps;
   }
   return [job.to]; /* captured -> base, or reset: single hop */
@@ -3217,6 +3274,50 @@ function runAnimQueue(){
   }
   step();
 }
+/* ZE rule: exactly one legal token after the roll -> it moves by itself
+   (after the dice animation); several legal tokens -> player chooses.
+   ZE: no token on the board and a six comes -> a token enters directly:
+   when every legal token is still in base they are identical choices,
+   so the first one exits automatically. */
+function autoMoveToken(room){
+  var g=room&&room.game;if(!g)return -1;
+  var legal=arr(g.legal);
+  if(legal.length===1)return legal[0];
+  if(legal.length>1&&g.dice===6){
+    var gs=(g.seats||[])[S.mySeatIdx];
+    var toks=gs?arr(gs.tokens):[];
+    var allBase=legal.every(function(ti){return toks[ti]==null||toks[ti]<0});
+    if(allBase)return legal[0];
+  }
+  return -1;
+}
+function autoMoveKey(room){
+  var g=room&&room.game;if(!g)return '';
+  return [room.code,g.moveCount||0,g.turn,g.dice,(g.legal||[]).join(',')].join('|');
+}
+function maybeAutoMove(room){
+  var g=room&&room.game;
+  if(!g||room.status!=='playing'||g.done||S.spectating)return;
+  if(g.phase!=='move'||g.turn!==S.mySeatIdx||!mySeat())return;
+  var autoTok=autoMoveToken(room);
+  if(autoTok<0)return;
+  var key=autoMoveKey(room);
+  if(S._autoMoveKey===key)return;
+  S._autoMoveKey=key;
+  if(S._autoMoveTimer)clearTimeout(S._autoMoveTimer);
+  S._autoMoveTimer=setTimeout(function(){
+    S._autoMoveTimer=null;
+    var r=S.room,gg=r&&r.game;
+    if(!gg||r.status!=='playing'||gg.done||S.spectating)return;
+    if(gg.phase!=='move'||gg.turn!==S.mySeatIdx)return;
+    var tok=autoMoveToken(r);
+    if(tok<0||autoMoveKey(r)!==key)return;
+    roomAction('move',{tokenIdx:tok}).catch(function(e){
+      if(S._autoMoveKey===key)S._autoMoveKey='';
+      errToast(e);
+    });
+  },700);
+}
 function setRoom(room,spectating){
   var first=!S.room||S.room.code!==room.code;
   var oldRoom=S.room;
@@ -3237,12 +3338,15 @@ function setRoom(room,spectating){
     arr(room.boardGifts).forEach(function(g){S.seenBoardGifts[g.id]=1});
     arr(room.punches).forEach(function(pn){S.seenPunches[pn.id]=1});
     if(room.game&&room.game.dice)S.diceShown=room.game.dice;
+    S._diceSeatIdx=(room.game&&room.game.lastEvent&&typeof room.game.lastEvent.seat==='number')
+      ?room.game.lastEvent.seat:-1;
     S.lastTurnSeat=room.game?room.game.turn:-1;
   }
   if(!first)queueTokenWalks(oldRoom,room);
   processRoomEvents(room);
   render();
   runAnimQueue();
+  maybeAutoMove(room);
 }
 function seatName(idx){
   var s=S.room&&(S.room.seats||[])[idx];
@@ -3379,20 +3483,24 @@ function processRoomEvents(room){
       if(pn.to===S.mySeatIdx)buzz([90,50,90]);
     },60);
   });
-  /* dice change -> rolling animation */
+  /* dice change -> rolling animation; pin dice to the roller */
   if(game.dice&&game.dice!==S.diceShown){
     S.diceShown=game.dice;S.diceRolling=true;
+    if(game.lastEvent&&typeof game.lastEvent.seat==='number')S._diceSeatIdx=game.lastEvent.seat;
+    else S._diceSeatIdx=game.turn;
     if(Date.now()-(S._rollSfxAt||0)>900)sfx('roll');
     setTimeout(function(){S.diceRolling=false;
       var d=document.querySelector('[data-dice]');if(d)d.classList.remove('rolling')},580);
   }
-  /* my turn alert */
-  if(game.turn!==S.lastTurnSeat){
-    var wasMine=S.lastTurnSeat===S.mySeatIdx;
+  /* turn alert + 🔊 نطق الدور (only on an actual turn change;
+     first sight of a room after refresh/rejoin stays silent) */
+  if(S._turnRoomCode!==room.code){
+    S._turnRoomCode=room.code;S.lastTurnSeat=game.turn;
+  }else if(game.turn!==S.lastTurnSeat){
     S.lastTurnSeat=game.turn;
-    if(game.turn===S.mySeatIdx&&!game.done&&room.status==='playing'){
-      sfx('turn');buzz(160);notifyTurn();
-      if(feat('commentator'))commentate(S.lang==='en'?'Your turn, champion!':'دورك يا بطل، العب!');
+    if(!game.done&&room.status==='playing'){
+      if(game.turn===S.mySeatIdx){sfx('turn');buzz(160);notifyTurn()}
+      announceTurn(game.turn,room);
     }
   }
   /* last event FX */
@@ -3536,7 +3644,7 @@ function handleRoomGone(code){
   roomGoneHandledFor=code||'';
   if(typeof stopVoice==='function')stopVoice(false);
   stopRoomPolling();clearSavedRoom();clearTokenAnim();
-  S.room=null;S.spectating=false;S.mySeatIdx=-1;S.resultsShownFor='';
+  S.room=null;S.spectating=false;S.mySeatIdx=-1;S.resultsShownFor='';S._turnRoomCode='';S.lastTurnSeat=-1;
   S.view='home';
   var ov=$('#overlay');if(ov)ov.innerHTML='';
   closeSheet();
@@ -3590,7 +3698,7 @@ function leaveRoomUI(){
   if(typeof stopVoice==='function')stopVoice(true);
   clearSavedRoom();
   stopRoomPolling();clearTokenAnim();
-  S.room=null;S.spectating=false;S.mySeatIdx=-1;S.resultsShownFor='';
+  S.room=null;S.spectating=false;S.mySeatIdx=-1;S.resultsShownFor='';S._turnRoomCode='';S.lastTurnSeat=-1;
   $('#overlay').innerHTML='';
   loadHome().then(render).catch(function(){render()});
 }
@@ -4044,10 +4152,17 @@ document.addEventListener('click',function(e){
       S.lang=S.lang==='en'?'ar':'en';localStorage.setItem('ludoze_lang',S.lang);render();break;
     case 'toggle-sound':
       S.sound=!S.sound;localStorage.setItem('ludoze_sound',S.sound?'1':'0');
-      unlockAudio();if(S.sound)sfx('click');render();break;
+      unlockAudio();if(S.sound)sfx('click');
+      if(!S.sound&&window.speechSynthesis)speechSynthesis.cancel();
+      render();break;
     case 'toggle-commentator':
       S.commentator=!S.commentator;localStorage.setItem('ludoze_commentator',S.commentator?'1':'0');
       if(!S.commentator&&window.speechSynthesis)speechSynthesis.cancel();
+      render();break;
+    case 'toggle-turnvoice':
+      S.turnVoice=!S.turnVoice;localStorage.setItem('ludoze_turnvoice',S.turnVoice?'1':'0');
+      if(!S.turnVoice&&window.speechSynthesis)speechSynthesis.cancel();
+      if(S.turnVoice)unlockSpeech();
       render();break;
     case 'toggle-vibrate':
       S.vibrateOn=!S.vibrateOn;localStorage.setItem('ludoze_vibrate',S.vibrateOn?'1':'0');
@@ -4403,8 +4518,12 @@ document.addEventListener('click',function(e){
       if(!rg||S.spectating||rg.turn!==S.mySeatIdx){toast('⏳ '+t('turnOf')+' '+esc(seatName(rg?rg.turn:-1)));break}
       if(rg.phase!=='roll'){toast('🎲 '+t('tapToken'));break}
       unlockAudio();S._rollSfxAt=Date.now();sfx('roll');buzz(60);
+      /* dice appears at MY corner the moment I press it */
+      S._diceSeatIdx=S.mySeatIdx;S.diceRolling=true;render();
       roomAction('roll').catch(errToast);break}
     case 'move-token':
+      S._autoMoveKey=autoMoveKey(S.room);
+      if(S._autoMoveTimer){clearTimeout(S._autoMoveTimer);S._autoMoveTimer=null}
       roomAction('move',{tokenIdx:parseInt(el.getAttribute('data-idx'),10)}).catch(errToast);break;
     case 'leave-room':{
       var roomNow=S.room;
