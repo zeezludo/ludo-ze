@@ -52,7 +52,7 @@ const DEFAULT_SETTINGS = {
     season: true, achievements: true, friends: true, spectate: true,
     commentator: true, training: true, kids: true, english: true, boardGifts: true,
     emotes: true, playerCard: true, friendAlerts: true, visitorCounter: true,
-    showOnlineOnHome: false, support: true, shine: true, goldenSquares: true,
+    showOnlineOnHome: false, leaderboard: true, winners: true, support: true, shine: true, goldenSquares: true,
     quickMode: true, challenge: true, privateRooms: true, winSnapshot: true, voiceChat: true,
   },
   game: {
@@ -137,7 +137,7 @@ function freshDb() {
   return {
     settings: structuredClone(DEFAULT_SETTINGS), players: {},
     stats: { gamesPlayed: 0, roomsCreated: 0 },
-    reports: [], winners: [], visitorTokens: {},
+    reports: [], winners: [], visitorTokens: {}, nextPlayerNo: 1,
   };
 }
 function applyDb(parsed) {
@@ -149,6 +149,8 @@ function applyDb(parsed) {
   db.reports = Array.isArray(parsed.reports) ? parsed.reports : [];
   db.winners = Array.isArray(parsed.winners) ? parsed.winners : [];
   db.visitorTokens = isPlain(parsed.visitorTokens) ? parsed.visitorTokens : {};
+  db.nextPlayerNo = Number.isInteger(parsed.nextPlayerNo) && parsed.nextPlayerNo > 0 ? parsed.nextPlayerNo : 1;
+  migratePlayerNos();
   return true;
 }
 function loadDbFile() {
@@ -435,6 +437,39 @@ function sanitizeCardShow(v, base) {
   for (const k of CARD_SHOW_KEYS) out[k] = isPlain(v) && typeof v[k] === 'boolean' ? v[k] : (base ? base[k] !== false : true);
   return out;
 }
+/* Permanent guest number (#123): only unregistered players get/show one.
+   Registered players are identified by username; a guest who later registers
+   keeps the number internally but it is hidden everywhere. Numbers are
+   sequential, persisted, and never reused (counter only moves forward). */
+function assignPlayerNo(p) {
+  if (!p || p.username) return p;
+  if (Number.isInteger(p.playerNo) && p.playerNo > 0) {
+    if (db.nextPlayerNo <= p.playerNo) db.nextPlayerNo = p.playerNo + 1;
+    return p;
+  }
+  if (!Number.isInteger(db.nextPlayerNo) || db.nextPlayerNo < 1) db.nextPlayerNo = 1;
+  p.playerNo = db.nextPlayerNo++;
+  return p;
+}
+function shownPlayerNo(p) {
+  return p && !p.username && Number.isInteger(p.playerNo) && p.playerNo > 0 ? p.playerNo : null;
+}
+function migratePlayerNos() {
+  if (!Number.isInteger(db.nextPlayerNo) || db.nextPlayerNo < 1) db.nextPlayerNo = 1;
+  const seen = new Set();
+  const players = Object.values(db.players || {});
+  // keep valid unique numbers first so the counter ends above all of them
+  for (const p of players) {
+    if (Number.isInteger(p.playerNo) && p.playerNo > 0 && !seen.has(p.playerNo)) {
+      seen.add(p.playerNo);
+      if (db.nextPlayerNo <= p.playerNo) db.nextPlayerNo = p.playerNo + 1;
+    } else if (p.playerNo !== undefined && !p.username) p.playerNo = null;
+  }
+  // existing guests get numbers in account-age order
+  players.filter(p => !p.username && !shownPlayerNo(p))
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+    .forEach(p => assignPlayerNo(p));
+}
 function ensurePlayerFields(p) {
   const now = Date.now();
   if (!p.code) {
@@ -442,6 +477,7 @@ function ensurePlayerFields(p) {
     p.code = randCode(6, taken);
   }
   if (p.username === undefined) p.username = null;
+  assignPlayerNo(p);
   if (!p.name) p.name = 'لاعب';
   if (!AVATARS.includes(p.avatar)) p.avatar = AVATARS[0];
   if (p.photo === undefined) p.photo = null;
@@ -561,7 +597,7 @@ function missionView(p) {
 function friendView(p) {
   const now = Date.now();
   return {
-    code: p.code, username: p.username || null, name: p.name, avatar: p.avatar,
+    code: p.code, username: p.username || null, playerNo: shownPlayerNo(p), name: p.name, avatar: p.avatar,
     avatarUrl: avatarUrl(p.avatar), photo: p.adminPhoto || p.photo || null,
     frame: (p.equipped || {}).frame || 'frame-none', vip: isVip(p),
     vipColor: p.vipColor || '#ffd700', level: levelOf(p),
@@ -575,7 +611,7 @@ function publicPlayer(p, self) {
   const wheelNext = p.wheelLast ? p.wheelLast + waitMs : 0;
   return {
     token: self ? p.token : undefined,
-    code: p.code, username: p.username || null, name: p.name,
+    code: p.code, username: p.username || null, playerNo: shownPlayerNo(p), name: p.name,
     avatar: p.avatar, avatarUrl: avatarUrl(p.avatar),
     photo: p.adminPhoto || p.photo || null,
     ownPhoto: p.photo || null, hasAdminPhoto: !!p.adminPhoto,
@@ -592,7 +628,7 @@ function publicPlayer(p, self) {
     friends: p.friends.map(t => db.players[t]).filter(Boolean).map(q => friendView(ensurePlayerFields(q))),
     friendRequests: p.friendRequests.map(r => {
       const q = db.players[r.from];
-      return q ? { code: q.code, username: q.username || null, name: q.name, avatar: q.avatar, avatarUrl: avatarUrl(q.avatar), photo: q.adminPhoto || q.photo || null, at: r.at } : null;
+      return q ? { code: q.code, username: q.username || null, playerNo: shownPlayerNo(ensurePlayerFields(q)), name: q.name, avatar: q.avatar, avatarUrl: avatarUrl(q.avatar), photo: q.adminPhoto || q.photo || null, at: r.at } : null;
     }).filter(Boolean),
     invites: p.invites,
     muted: p.muted.map(t => (db.players[t] ? db.players[t].code : t)),
@@ -633,7 +669,7 @@ function refreshSeats(player) {
     if (seat) {
       seat.name = player.name; seat.avatar = player.avatar;
       seat.photo = player.adminPhoto || player.photo || null;
-      seat.color = player.color; seat.code = player.code;
+      seat.color = player.color; seat.code = player.code; seat.playerNo = shownPlayerNo(player); seat.username = player.username || null;
       seat.diceSkin = player.equipped.dice; seat.frame = player.equipped.frame;
       seat.piece = player.equipped.piece; seat.board = player.equipped.board;
       seat.vip = isVip(player); seat.vipColor = player.vipColor;
@@ -661,7 +697,7 @@ function makeBotSeat() {
   const name = BOT_NAMES[(botCounter * 7 + Math.floor(Math.random() * 5)) % BOT_NAMES.length];
   return {
     token: 'bot-' + botCounter + '-' + crypto.randomBytes(3).toString('hex'),
-    code: null, name: name + ' 🤖', avatar: AVATARS[botCounter % AVATARS.length],
+    code: null, playerNo: null, username: null, name: name + ' 🤖', avatar: AVATARS[botCounter % AVATARS.length],
     photo: null, color: '#90a4ae', isBot: true, takenOver: false, host: false,
     lastSeen: Date.now(),
     diceSkin: BOT_DICE[botCounter % BOT_DICE.length],
@@ -677,6 +713,7 @@ function makeHumanSeat(player, host) {
   ensurePlayerFields(player);
   return {
     token: player.token, code: player.code, name: player.name, avatar: player.avatar,
+    playerNo: shownPlayerNo(player), username: player.username || null,
     photo: player.adminPhoto || player.photo || null, color: player.color,
     isBot: false, takenOver: false, host: !!host, lastSeen: Date.now(),
     diceSkin: player.equipped.dice || 'dice-sadu', frame: player.equipped.frame || 'frame-none',
@@ -697,7 +734,7 @@ function createRoom(opts) {
     rematchVotes: new Set(), rewards: null, rewardsGiven: false,
     createdAt: Date.now(), lastActivity: Date.now(), version: 1,
     turnDeadline: null, botActAt: 0,
-    password: opts.password || null, private: !!opts.password || !!opts.private,
+    password: opts.password || null, private: !!opts.password || !!opts.private, locked: false,
     botDifficulty: opts.botDifficulty || S().game.botDifficulty || 'medium',
     kids: opts.mode === 'kids', training: opts.mode === 'training',
     teams: opts.mode === 'teams', quick: opts.mode === 'quick',
@@ -811,14 +848,14 @@ function roomState(room, forToken) {
     code: room.code, mode: room.mode, size: room.size, fillBots: room.fillBots,
     status: room.status, version: room.version, turnDeadline: room.turnDeadline,
     serverNow: now, kids: room.kids, training: room.training, teams: room.teams,
-    quick: room.quick, private: room.private, botDifficulty: room.botDifficulty,
+    quick: room.quick, private: room.private, locked: !!room.locked, hasPassword: !!room.password, botDifficulty: room.botDifficulty,
     spectators: room.spectators.size,
     isSpectator: room.spectators.has(forToken),
     seats: room.seats.map((s, i) => {
       const pubTokens = game ? game.seats[i].tokens : null;
       return {
         idx: i, name: s.name, avatar: s.avatar, avatarUrl: avatarUrl(s.avatar),
-        photo: s.photo || null, color: s.color, code: s.code || null,
+        photo: s.photo || null, color: s.color, code: s.code || null, playerNo: s.isBot ? null : (s.playerNo || null), username: s.username || null,
         isBot: s.isBot, takenOver: !!s.takenOver, host: s.host,
         vip: !!s.vip, vipColor: s.vipColor || '#ffd700',
         diceSkin: s.diceSkin || 'dice-sadu', frame: s.frame || 'frame-none',
@@ -862,11 +899,11 @@ function finishGame(room) {
   room.rewards = {};
   const rewards = S().game.coinRewards || [200, 100, 50, 25];
   const weeklyPts = [10, 6, 3, 1], seasonPts = [30, 20, 10, 5];
-  let winnerName = null;
+  let winnerName = null, winnerPlayerNo = null;
   room.game.seats.forEach((gs, i) => {
     const seat = room.seats[i];
     const rank = gs.rank || room.size;
-    if (rank === 1) winnerName = seat.name;
+    if (rank === 1) { winnerName = seat.name; winnerPlayerNo = seat.isBot ? null : (seat.playerNo || null); }
     let coins = S().features.coins ? (rewards[rank - 1] || 10) : 0;
     const p = seat.code || !String(seat.token).startsWith('bot-') ? db.players[seat.token] : null;
     if (p && isVip(p)) coins = Math.round(coins * (1 + (S().vip.coinBonusPct || 0) / 100));
@@ -887,7 +924,7 @@ function finishGame(room) {
     }
   });
   if (winnerName) {
-    db.winners.unshift({ name: winnerName, at: Date.now(), mode: room.mode });
+    db.winners.unshift({ name: winnerName, playerNo: winnerPlayerNo, at: Date.now(), mode: room.mode });
     db.winners = db.winners.slice(0, 20);
   }
   saveDb();
@@ -951,7 +988,9 @@ function tournamentState(t, forToken) {
     code: t.code, size: t.size, status: t.status,
     host: t.hostToken === forToken,
     players: t.players.map(p => ({
-      name: p.name, code: p.code || null, avatar: p.avatar, avatarUrl: avatarUrl(p.avatar),
+      name: p.name, playerNo: p.isBot ? null : shownPlayerNo(db.players[p.token] ? ensurePlayerFields(db.players[p.token]) : null),
+      username: !p.isBot && db.players[p.token] ? (db.players[p.token].username || null) : null,
+      code: p.code || null, avatar: p.avatar, avatarUrl: avatarUrl(p.avatar),
       photo: p.photo || null, isBot: p.isBot, isMe: p.token === forToken, withdrawn: !!p.withdrawn,
     })),
     rounds: t.rounds.map(round => round.map(m => ({
@@ -962,7 +1001,8 @@ function tournamentState(t, forToken) {
         rooms.get(m.roomCode).seats.some(s => s.token === forToken)),
     }))),
     champion: t.champion !== null && t.players[t.champion]
-      ? { idx: t.champion, name: t.players[t.champion].name } : null,
+      ? { idx: t.champion, name: t.players[t.champion].name,
+        playerNo: t.players[t.champion].isBot ? null : shownPlayerNo(db.players[t.players[t.champion].token] || null) } : null,
   };
 }
 function tournamentSeatFor(t, playerIdx) {
@@ -1278,7 +1318,7 @@ const server = http.createServer(async (req, res) => {
       } else {
         const token = crypto.randomBytes(24).toString('hex');
         player = ensurePlayerFields({
-          token, name: 'لاعب', avatar: AVATARS[0], coins: S().game.startingCoins,
+          token, username, name: username, avatar: AVATARS[0], coins: S().game.startingCoins,
           owned: START_ITEMS.slice(), equipped: { ...START_EQUIPPED }, createdAt: Date.now(),
         });
         db.players[token] = player;
@@ -1384,7 +1424,7 @@ const server = http.createServer(async (req, res) => {
         .sort((a, b) => (b.weeklyPoints - a.weeklyPoints) || (b.wins - a.wins))
         .slice(0, 10)
         .map(q => ({
-          name: q.name, code: q.code, avatar: q.avatar, avatarUrl: avatarUrl(q.avatar),
+          name: q.name, username: q.username || null, playerNo: shownPlayerNo(q), code: q.code, avatar: q.avatar, avatarUrl: avatarUrl(q.avatar),
           photo: q.adminPhoto || q.photo || null, frame: q.equipped.frame,
           vip: isVip(q), vipColor: q.vipColor, level: levelOf(q),
           weeklyPoints: q.weeklyPoints, wins: q.wins,
@@ -1570,7 +1610,10 @@ const server = http.createServer(async (req, res) => {
         touch(room);
         return sendJson(res, 200, { room: roomState(room, player.token) });
       }
-      if (room.password && String(body.password || '') !== room.password) {
+      if (p === '/api/room/join' && room.locked) return err(res, 403, 'room_locked');
+      const spectatePrivileged = p === '/api/room/spectate' &&
+        ((body.adminToken && adminSessions.has(body.adminToken)) || player.moderator);
+      if (!spectatePrivileged && room.password && String(body.password || '') !== room.password) {
         return err(res, 403, 'wrong_password');
       }
       if (p === '/api/room/spectate') {
@@ -1835,8 +1878,8 @@ const server = http.createServer(async (req, res) => {
         const reason = reasons.includes(body.reason) ? body.reason : 'other';
         db.reports.unshift({
           id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-          reporter: seat.name, reporterCode: seat.code, reporterToken: seat.token,
-          reported: target.name, reportedCode: target.code, reportedToken: target.token,
+          reporter: seat.name, reporterPlayerNo: seat.isBot ? null : (seat.playerNo || null), reporterCode: seat.code, reporterToken: seat.token,
+          reported: target.name, reportedPlayerNo: target.isBot ? null : (target.playerNo || null), reportedCode: target.code, reportedToken: target.token,
           roomCode: room.code, reason, at: Date.now(), status: 'open',
         });
         db.reports = db.reports.slice(0, 500);
@@ -1850,6 +1893,33 @@ const server = http.createServer(async (req, res) => {
         if (!target || to === seatIdx) return err(res, 400, 'bad_target');
         if (room.status === 'lobby') room.seats.splice(to, 1);
         else { target.isBot = true; target.takenOver = false; target.token = 'bot-kicked-' + crypto.randomBytes(3).toString('hex'); target.code = null; }
+        touch(room);
+      } else if (action === 'manage') {
+        // ⚙️ host room management (lobby only): kick handled above; here
+        // password set/remove, lock/unlock joining, size, transfer host, close
+        if (!seat.host) return err(res, 403, 'host_only');
+        if (room.status !== 'lobby') return err(res, 409, 'already_started');
+        const sub = String(body.sub || '');
+        if (sub === 'password') {
+          const pw = String(body.password || '').slice(0, 32);
+          room.password = pw || null;
+          room.private = !!pw;
+        } else if (sub === 'lock') {
+          room.locked = !!body.locked;
+        } else if (sub === 'size') {
+          const size = parseInt(body.size, 10);
+          if (![2, 3, 4].includes(size) || room.teams) return err(res, 400, 'invalid_size');
+          if (size < room.seats.length) return err(res, 409, 'room_full');
+          room.size = size;
+        } else if (sub === 'transfer') {
+          const to = parseInt(body.seatIdx, 10);
+          const target = room.seats[to];
+          if (!target || target.isBot || to === seatIdx) return err(res, 400, 'bad_target');
+          seat.host = false; target.host = true; room.hostToken = target.token;
+        } else if (sub === 'close') {
+          rooms.delete(room.code);
+          return sendJson(res, 200, { ok: true, closed: true });
+        } else return err(res, 400, 'bad_action');
         touch(room);
       } else if (action === 'rematch') {
         if (room.status !== 'done') return err(res, 409, 'not_done');
@@ -1955,6 +2025,24 @@ const server = http.createServer(async (req, res) => {
       return err(res, 404, 'not_found');
     }
 
+    const roomAdminView = r => ({
+      code: r.code, mode: r.mode, status: r.status, size: r.size,
+      players: r.seats.map(x => x.name), private: r.private, createdAt: r.createdAt,
+      spectators: r.spectators.size, tournamentRef: r.tournamentRef || null,
+      locked: !!r.locked, hasPassword: !!r.password, lastActivity: r.lastActivity,
+      seats: r.seats.map(x => ({
+        name: x.name, isBot: !!x.isBot, host: !!x.host,
+        playerNo: x.isBot ? null : (x.playerNo || null),
+        username: x.isBot ? null : (x.username || null),
+      })),
+    });
+    const cancelTournament = code => {
+      const t = tournaments.get(String(code || '').toUpperCase().trim());
+      if (!t) return false;
+      tournaments.delete(t.code);
+      for (const [rc, r] of [...rooms.entries()]) if (r.tournamentRef === t.code) rooms.delete(rc);
+      return true;
+    };
     /* ----- admin ----- */
     if (p === '/api/admin/login' && req.method === 'POST') {
       const body = await readBody(req);
@@ -1970,7 +2058,7 @@ const server = http.createServer(async (req, res) => {
         ensurePlayerFields(pl);
         return {
           token: pl.token, code: pl.code, username: pl.username || null, name: pl.name,
-          avatar: pl.avatar, avatarUrl: avatarUrl(pl.avatar),
+          playerNo: shownPlayerNo(pl), avatar: pl.avatar, avatarUrl: avatarUrl(pl.avatar),
           hasPhoto: !!pl.photo, hasAdminPhoto: !!pl.adminPhoto, canUploadPhoto: !!pl.canUploadPhoto,
           photo: pl.adminPhoto || pl.photo || null,
           coins: pl.coins, wins: pl.wins, games: pl.games, level: levelOf(pl), xp: pl.xp || 0,
@@ -1980,11 +2068,7 @@ const server = http.createServer(async (req, res) => {
           lastSeen: pl.lastSeen, online: Date.now() - (pl.onlineAt || 0) < 45000,
         };
       }).sort((a, b) => b.lastSeen - a.lastSeen);
-      const adminRooms = () => [...rooms.values()].map(r => ({
-        code: r.code, mode: r.mode, status: r.status, size: r.size,
-        players: r.seats.map(s => s.name), private: r.private, createdAt: r.createdAt,
-        spectators: r.spectators.size,
-      }));
+      const adminRooms = () => [...rooms.values()].map(roomAdminView);
       if (p === '/api/admin/state' && req.method === 'GET') {
         return sendJson(res, 200, {
           settings: S(), catalog: catalog(),
@@ -2002,7 +2086,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, {
           backup: {
             settings: db.settings, players: db.players, stats: db.stats,
-            reports: db.reports, winners: db.winners, visitorTokens: db.visitorTokens,
+            reports: db.reports, winners: db.winners, visitorTokens: db.visitorTokens, nextPlayerNo: db.nextPlayerNo,
             exportedAt: Date.now(),
           },
         });
@@ -2110,6 +2194,10 @@ const server = http.createServer(async (req, res) => {
         touch(room);
         return sendJson(res, 200, { ok: true });
       }
+      if (p === '/api/admin/tournament/cancel') {
+        if (!cancelTournament(body.code)) return err(res, 404, 'tournament_not_found');
+        return sendJson(res, 200, { ok: true });
+      }
       if (p === '/api/admin/report') {
         const report = db.reports.find(r => r.id === body.id);
         if (!report) return err(res, 404, 'report_not_found');
@@ -2162,6 +2250,8 @@ const server = http.createServer(async (req, res) => {
         db.reports = Array.isArray(b.reports) ? b.reports : [];
         db.winners = Array.isArray(b.winners) ? b.winners : [];
         db.visitorTokens = isPlain(b.visitorTokens) ? b.visitorTokens : {};
+        db.nextPlayerNo = Number.isInteger(b.nextPlayerNo) && b.nextPlayerNo > 0 ? b.nextPlayerNo : 1;
+        migratePlayerNos();
         saveDb();
         return sendJson(res, 200, { ok: true });
       }
@@ -2200,16 +2290,14 @@ const server = http.createServer(async (req, res) => {
             ensurePlayerFields(pl);
             return {
               token: pl.token, code: pl.code, username: pl.username || null, name: pl.name,
-              avatar: pl.avatar, avatarUrl: avatarUrl(pl.avatar), hasPhoto: !!(pl.adminPhoto || pl.photo),
+              playerNo: shownPlayerNo(pl), avatar: pl.avatar, avatarUrl: avatarUrl(pl.avatar), hasPhoto: !!(pl.adminPhoto || pl.photo),
               coins: pl.coins, wins: pl.wins, games: pl.games, level: levelOf(pl),
               vip: isVip(pl), moderator: !!pl.moderator, ban: isBanned(pl) ? pl.ban : null,
               lastSeen: pl.lastSeen, online: Date.now() - (pl.onlineAt || 0) < 45000,
             };
           }).sort((a, b) => b.lastSeen - a.lastSeen),
-          rooms: [...rooms.values()].map(r => ({
-            code: r.code, mode: r.mode, status: r.status, size: r.size,
-            players: r.seats.map(s => s.name), private: r.private,
-          })),
+          rooms: [...rooms.values()].map(roomAdminView),
+          tournaments: [...tournaments.values()].map(t => tournamentState(t, '')),
           reports: db.reports.slice(0, 200),
         });
       }
@@ -2247,6 +2335,10 @@ const server = http.createServer(async (req, res) => {
           target.token = 'bot-kicked-' + crypto.randomBytes(3).toString('hex'); target.code = null;
         }
         touch(room);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/mod/tournament/cancel') {
+        if (!cancelTournament(body.code)) return err(res, 404, 'tournament_not_found');
         return sendJson(res, 200, { ok: true });
       }
       if (p === '/api/mod/report') {
