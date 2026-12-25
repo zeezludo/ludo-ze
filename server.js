@@ -879,6 +879,7 @@ function ensurePlayerFields(p) {
   if (!Array.isArray(p.muted)) p.muted = [];
   p.cardShow = sanitizeCardShow(p.cardShow);
   if (p.moderator === undefined) p.moderator = false;
+  if (p.nameChanged === undefined) p.nameChanged = false; // one self rename for registered users
   if (p.ban === undefined) p.ban = null;
   if (!isPlain(p.stats)) p.stats = { captures: 0, homes: 0, tournamentWins: 0, challengeWins: 0 };
   for (const k of ['captures', 'homes', 'tournamentWins', 'challengeWins']) if (typeof p.stats[k] !== 'number') p.stats[k] = 0;
@@ -918,7 +919,9 @@ function getPlayer(token, profile) {
         // unified name/username: rename both when valid and free
         const clash = Object.values(db.players).some(x => x !== p && x.username &&
           x.username.toLowerCase() === nm.toLowerCase());
-        if (validUsername(nm) && !clash) { p.username = nm; p.name = nm; }
+        if (nm === p.username) { p.name = nm; }
+        else if (!p.nameChanged && validUsername(nm) && !clash) { p.username = nm; p.name = nm; p.nameChanged = true; }
+        else p.name = p.username; // already used the one change: admin only
       } else if (!p.username) p.name = nm;
       else p.name = p.username; // keep display name = username
     }
@@ -999,7 +1002,7 @@ function publicPlayer(p, self) {
     owned: p.owned || [], equipped: p.equipped || { ...START_EQUIPPED },
     vip: isVip(p), vipUntil: p.vipUntil || 0, vipColor: p.vipColor || '#ffd700',
     giftsReceived: p.giftsReceived || {}, giftsSent: p.giftsSent || 0,
-    moderator: !!p.moderator, ban: isBanned(p) ? p.ban : null,
+    moderator: !!p.moderator, nameChanged: !!p.nameChanged, ban: isBanned(p) ? p.ban : null,
     cardShow: p.cardShow,
     stats: p.stats,
     friends: p.friends.map(t => db.players[t]).filter(Boolean).map(q => friendView(ensurePlayerFields(q))),
@@ -2457,7 +2460,7 @@ const server = http.createServer(async (req, res) => {
           photo: pl.adminPhoto || pl.photo || null,
           coins: pl.coins, wins: pl.wins, games: pl.games, level: levelOf(pl), xp: pl.xp || 0,
           owned: pl.owned || [], equipped: pl.equipped, vip: isVip(pl), vipUntil: pl.vipUntil || 0,
-          moderator: !!pl.moderator, ban: isBanned(pl) ? pl.ban : null,
+          moderator: !!pl.moderator, nameChanged: !!pl.nameChanged, ban: isBanned(pl) ? pl.ban : null,
           giftsReceived: pl.giftsReceived || {}, giftsSent: pl.giftsSent || 0,
           lastSeen: pl.lastSeen, online: Date.now() - (pl.onlineAt || 0) < 45000,
         };
@@ -2544,6 +2547,20 @@ const server = http.createServer(async (req, res) => {
             pl.passSalt = crypto.randomBytes(16).toString('hex');
             pl.passHash = hashPassword(body.password, pl.passSalt);
             break;
+          case 'rename': {
+            const nm = String(body.name || '').trim().slice(0, 24);
+            if (pl.username) {
+              if (!validUsername(nm)) return err(res, 400, 'bad_username');
+              const clash = Object.values(db.players).some(x => x !== pl && x.username &&
+                x.username.toLowerCase() === nm.toLowerCase());
+              if (clash) return err(res, 409, 'username_taken');
+              pl.username = nm; pl.name = nm; // admin change: nameChanged stays as-is (locked if used)
+            } else {
+              if (nm.length < 2) return err(res, 400, 'bad_username');
+              pl.name = nm;
+            }
+            refreshSeats(pl); break;
+          }
           case 'makeModerator': pl.moderator = true; break;
           case 'revokeModerator': pl.moderator = false; break;
           default: return err(res, 400, 'bad_action');
