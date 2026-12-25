@@ -332,7 +332,13 @@ body.pulse-now .board-rot{animation:boardShake .5s ease}
 body.pulse-now::after{content:'';position:fixed;inset:0;background:rgba(255,214,10,.22);z-index:80;pointer-events:none}
 @keyframes boardShake{0%,100%{transform:rotate(var(--rot,0deg)) translateX(0)}20%{transform:rotate(var(--rot,0deg)) translateX(-7px)}
   40%{transform:rotate(var(--rot,0deg)) translateX(7px)}60%{transform:rotate(var(--rot,0deg)) translateX(-5px)}80%{transform:rotate(var(--rot,0deg)) translateX(5px)}}
-/* dice + roll at player's own bottom-left corner, beside own card */
+/* ZE: dice INSIDE current player's name card, above the data,
+   only during their turn; disappears when turn ends */
+.pcard-dice{display:flex;justify-content:center;align-items:center;gap:6px;margin:2px 0 8px;position:relative}
+.pcard-dice .dice{--dice-size:52px;width:52px;height:52px;aspect-ratio:1/1;flex:none}
+.pcard-dice.ready .dice{cursor:pointer;animation:rollPulse .8s ease-in-out infinite;outline:3px solid #ffd60a;outline-offset:2px}
+.pcard-dice .extra-badge{background:#ffd60a;color:#3a2a00;font-size:12px;font-weight:900;border-radius:99px;padding:1px 7px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+@media (max-width:380px){.pcard-dice .dice{--dice-size:46px;width:46px;height:46px}}
 .bottom-corners{display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:ltr;align-items:start}
 .col-stack{display:flex;flex-direction:column;gap:8px;min-width:0}
 .dice-cluster{display:flex;align-items:center;gap:8px;direction:ltr;justify-content:flex-start;
@@ -2865,6 +2871,18 @@ function playerCardHTML(seat,idx){
       h+='<div class="pcard-timer idle"><div style="width:0%"></div></div>';
     }
   }
+  /* ZE: dice inside the name card above the data, current turn only */
+  if(isTurn){
+    var dVal=S.diceShown!=null?S.diceShown:(game.dice||6);
+    var dCanRoll=seat.isMe&&!S.spectating&&game.phase==='roll';
+    var dExtra=dCanRoll&&game.lastEvent&&game.lastEvent.type==='moved'&&
+      game.lastEvent.seat===idx&&game.lastEvent.extraRoll;
+    h+='<div class="pcard-dice'+(dCanRoll?' ready':'')+'">'
+      +diceHTML(game.phase==='roll'&&!S.diceRolling?6:dVal,seat.diceSkin||'dice-sadu',false,
+        seat.diceImage||seat.diceCustomImage,dCanRoll?'roll':null)
+      +(dExtra?'<span class="extra-badge">↻ '+(S.lang==='en'?'again':'مرة أخرى')+'</span>':'')
+      +'</div>';
+  }
   h+='<div class="row" style="gap:8px">';
   if(seat.hidden&&!seat.isMe){
     h+='<span style="font-size:40px;line-height:1">🫥</span>';
@@ -2995,49 +3013,11 @@ function matchHTML(){
     h+='<button class="btn ghost block" data-act="leave-room" style="margin-top:10px">🚪 '+t('leave')+'</button></div>';
     return h;
   }
-  /* dice + roll at own bottom-left corner; turn info bottom-right */
-  var turnSeat=(room.seats||[])[game.turn];
-  var myTurn=me&&game.turn===S.mySeatIdx&&!game.done;
-  var canRoll=myTurn&&game.phase==='roll';
-  var mustMove=myTurn&&game.phase==='move';
-  var diceVal=S.diceShown!=null?S.diceShown:(game.dice||1);
-  /* ZE: the dice belongs to the player who ROLLED it and stays beside
-     that player's card — it must not jump to the next player when the
-     turn passes (no-move / after moving). lastEvent.seat is the roller;
-     before any roll it sits with the current turn player. */
-  var diceSeatIdx=game.turn;
-  if(S._diceSeatIdx!=null&&S._diceSeatIdx>=0&&(room.seats||[])[S._diceSeatIdx])diceSeatIdx=S._diceSeatIdx;
-  else if(game.lastEvent&&typeof game.lastEvent.seat==='number'&&(room.seats||[])[game.lastEvent.seat])diceSeatIdx=game.lastEvent.seat;
-  var diceSeat=(room.seats||[])[diceSeatIdx];
-  var diceSkinId=(diceSeat&&diceSeat.diceSkin)||'dice-sadu';
-  var diceCluster='<div class="dice-cluster'+(canRoll&&diceSeatIdx===S.mySeatIdx?' ready':'')+'">'
-    +diceHTML(diceVal,diceSkinId,false,diceSeat&&(diceSeat.diceImage||diceSeat.diceCustomImage),myTurn&&!S.spectating?'roll':null)
-    +'</div>';
-  /* roll button always at MY own corner (bottom-left) on my turn,
-     even while the previous roller's dice is still beside their card */
-  var rollCluster='';
-  if(myTurn&&!S.spectating){
-    var extraAgain=canRoll&&game.lastEvent&&game.lastEvent.type==='moved'&&
-      game.lastEvent.seat===S.mySeatIdx&&game.lastEvent.extraRoll;
-    var rollLabel=extraAgain?(S.lang==='en'?'Roll again':'ارمِ مرة أخرى'):t('roll');
-    /* ZE: small dice-only roll button beside own card, no big bar.
-       When my result dice is already at my corner it IS the button. */
-    if(diceSeatIdx!==S.mySeatIdx){
-      var mySkin=(me&&me.diceSkin)||'dice-sadu';
-      rollCluster='<div class="dice-cluster compact"><button class="dice-roll-btn'+(canRoll?' ready':'')+'" data-act="roll" aria-label="'+esc(rollLabel)+'" title="'+esc(rollLabel)+'">'
-        +diceHTML(6,mySkin,false,me&&(me.diceImage||me.diceCustomImage),null)
-        +(extraAgain?'<span class="extra-badge">↻</span>':'')+'</button></div>';
-    }else if(extraAgain){
-      rollCluster='<div class="dice-cluster compact"><span class="extra-badge" style="position:static;background:#ffd60a;color:#3a2a00;font-size:12px;font-weight:900;border-radius:99px;padding:1px 7px">↻ '+(S.lang==='en'?'again':'مرة أخرى')+'</span></div>';
-    }
-  }else if(S.spectating&&feat('phrases')){
-    rollCluster='<div class="dice-cluster compact"><button class="btn ghost sm" data-act="open-cheers">'+t('cheer')+'</button></div>';
-  }
-  var diceCorner=diceSeat?displayCorner(seatColor(diceSeat,diceSeatIdx),boardRotation()):'BL';
-  var extras={};extras[diceCorner]=diceCluster;
-  if(rollCluster){
-    /* own corner is always BL for the player; spectators use BL too */
-    extras['BL']=(extras['BL']||'')+rollCluster;
+  /* ZE: dice lives inside current player's card (playerCardHTML);
+     no dice bar outside cards. Spectator cheers stay small at BL. */
+  var extras={};
+  if(S.spectating&&feat('phrases')){
+    extras['BL']='<div class="dice-cluster compact"><button class="btn ghost sm" data-act="open-cheers">'+t('cheer')+'</button></div>';
   }
   /* keep invite/join panel visible until friend actually joins */
   var humanSeats=arr(room.seats).filter(function(x){return !x.isBot}).length;
