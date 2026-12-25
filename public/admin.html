@@ -45,9 +45,10 @@ textarea{min-height:90px}input[type=color]{height:42px;padding:3px}input[type=ch
 <input id="pw" type="password" placeholder="كلمة مرور الإدارة" autocomplete="current-password">
 <p id="loginErr" style="color:#ff7b7b"></p>
 <button class="gold" style="width:100%" onclick="doLogin()">دخول</button>
+<p style="margin-top:14px"><a href="/" style="color:#ffd94d;font-weight:800;text-decoration:none">🏠 العودة للصفحة الرئيسية</a></p>
 </div></div>
 
-<header><h1>🎲 إدارة Ludo ZE</h1><button class="ghost small" onclick="loadAll(true)">🔄 تحديث</button><button class="ghost small" onclick="logout()">خروج</button></header>
+<header><h1>🎲 إدارة Ludo ZE</h1><a href="/" style="text-decoration:none"><button class="gold small">🏠 الرئيسية</button></a><button class="ghost small" onclick="loadAll(true)">🔄 تحديث</button><button class="ghost small" onclick="logout()">خروج</button></header>
 <main id="app" style="display:none">
 <div class="stats" id="stats"></div>
 <div class="grid" style="margin-bottom:12px" id="topToggles"></div>
@@ -92,13 +93,13 @@ async function loadAll(full){
 }
 setInterval(()=>{if(adminToken&&S)loadAll(false);},10000); // poll stats/lists only — never clobber unsaved form edits
 
-const FEATURES={chat:'💬 العبارات الجاهزة',sounds:'🔊 الأصوات',publicMatch:'🌍 اللعب العام (مطابقة)',coins:'🪙 الكوينز',photoUpload:'📷 رفع الصور للاعبين',captureFx:'💥 مؤثرات الأسر',hide:'🙈 الاختباء',extend:'⏰ تمديد الوقت',shield:'🛡️ الدرع',punch:'🥊 اللكمة',nearFinish:'🏁 قرب النهاية',teams:'👥 وضع الفرق',tournament:'🏆 البطولات',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',friends:'🤝 الأصدقاء',spectate:'👀 المشاهدة',commentator:'🎙️ المعلّق',training:'🏋️ التدريب ضد البوت',kids:'🧒 وضع الأطفال',english:'🇬🇧 الإنجليزية',boardGifts:'🎁 هدايا على اللوحة',emotes:'😀 الإيموجي',playerCard:'🪪 بطاقة اللاعب',friendAlerts:'🔔 تنبيهات الأصدقاء',visitorCounter:'👥 عدّاد الزوار',showOnlineOnHome:'🟢 المتصلون الآن',support:'❤️ الدعم',shine:'✨ اللمعة',goldenSquares:'🟨 المربعات الذهبية',quickMode:'⚡ الوضع السريع',challenge:'⚔️ التحدي',privateRooms:'🔒 الغرف الخاصة',winSnapshot:'📸 لقطة الفوز',voiceChat:'🎤 الدردشة الصوتية بالقيم'};
+const FEATURES={chat:'💬 العبارات الجاهزة',sounds:'🔊 الأصوات',publicMatch:'🌍 اللعب العام (مطابقة)',coins:'🪙 الكوينز',photoUpload:'📷 رفع الصور للاعبين',captureFx:'💥 مؤثرات الأسر',hide:'🙈 الاختباء',extend:'⏰ تمديد الوقت',shield:'🛡️ الدرع',punch:'🥊 اللكمة',nearFinish:'🏁 قرب النهاية',teams:'👥 وضع الفرق',tournament:'🏆 البطولات',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',friends:'🤝 الأصدقاء',spectate:'👀 المشاهدة',commentator:'🎙️ المعلّق',training:'🏋️ التدريب ضد البوت',kids:'🧒 وضع الأطفال',english:'🇬🇧 الإنجليزية',boardGifts:'🎁 هدايا على اللوحة',emotes:'😀 الإيموجي',playerCard:'🪪 بطاقة اللاعب',friendAlerts:'🔔 تنبيهات الأصدقاء',visitorCounter:'👥 عدّاد الزوار',showOnlineOnHome:'🟢 المتصلون الآن',support:'❤️ الدعم',shine:'✨ اللمعة',goldenSquares:'🟨 المربعات الذهبية',quickMode:'⚡ الوضع السريع',challenge:'⚔️ التحدي',privateRooms:'🔒 الغرف الخاصة',winSnapshot:'📸 لقطة الفوز',voiceChat:'🎤 الدردشة الصوتية بالقيم',leaderboard:'🏆 صدارة الأسبوع',winners:'👑 لوحة الفائزين'};
 const HOME_LABELS={friends:'🤝 الأصدقاء',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',leaderboard:'📅 صدارة الأسبوع',winners:'🏆 آخر الفائزين'};
 
 function normalize(s){
   s.texts=Object.assign({title:'Ludo ZE',subtitle1:'',subtitle2:'',welcome:'',supportText:'',supportUrl:'',phrases:[],kidsPhrases:[],emotes:[],announcement:'',maintenance:false,maintenanceText:''},s.texts);
   s.theme=Object.assign({bg:'#1a1446',bg2:'#0d0a2a',accent:'#ffd94d',card:'#241c55',red:'#e63946',green:'#2a9d4a',yellow:'#f4b400',blue:'#2470c9',font:'Almarai',logoFont:'Titan One',boardSize:100,tokenSize:100,diceSize:100,logoImage:''},s.theme);
-  s.features=Object.assign({voiceChat:true},s.features);
+  s.features=Object.assign({voiceChat:true,leaderboard:true,winners:true},s.features);
   s.game=Object.assign({turnSeconds:20,extendSeconds:10,startingCoins:500,coinRewards:[200,100,50,20],botDifficulty:'normal',publicWaitSeconds:15},s.game);
   s.vip=Object.assign({coinBonusPct:50,xpBonusPct:50},s.vip);
   s.gifts=s.gifts||[];s.wheel=Object.assign({waitHours:24,enabled:true,prizes:[]},s.wheel);
@@ -242,7 +243,7 @@ function renderSections(keepOpen){
 
   sec('custom','🛠️ عناصر مخصصة في خزانتي',customHtml()),
 
-  sec('players','👥 اللاعبون',`<input id="playerSearch" placeholder="🔍 ابحث بالاسم أو اسم المستخدم أو الكود…" value="${esc(playerQuery)}" oninput="playerQuery=this.value;renderPlayers()">
+  sec('players','👥 اللاعبون',`<input id="playerSearch" placeholder="🔍 ابحث بالاسم أو اسم المستخدم أو الرقم # أو الكود…" value="${esc(playerQuery)}" oninput="playerQuery=this.value;renderPlayers()">
     <div class="item" style="margin-top:10px"><b>🎁 إرسال حزمة هدية</b><div class="grid" style="margin-top:8px">
       <div><label>إلى</label><select id="giftTarget"><option value="all">كل اللاعبين</option><option value="allVip">👑 كل VIP</option></select></div>
       <div><label>هدية</label><select id="giftId"><option value="">— بدون —</option>${S.gifts.map(g=>`<option value="${esc(g.id)}">${esc(g.icon)} ${esc(g.name)}</option>`).join('')}</select></div>
@@ -261,9 +262,15 @@ function renderSections(keepOpen){
       <p class="muted">«حذف الضيوف/الاختبار» يحذف فقط من ليس له حساب مسجل (بدون اسم مستخدم) ولعب 0 مباراة أو اسمه يبدو اسم اختبار، ولا يمس VIP أو المشرفين أو الحسابات المسجلة. الحذف نهائي ولا يمكن التراجع عنه.</p></div>
     <div id="playersList" style="margin-top:10px"></div>`),
 
-  sec('rooms','🚪 الغرف النشطة','<div id="roomsList"></div>'),
+  sec('rooms','🚪 جميع الغرف',`<div class="row"><button class="small ghost" onclick="loadAll(false)">🔄 تحديث</button><span class="muted">كل الغرف: انتظار/جارية/منتهية حديثاً/خاصة/بطولة · تتحدث كل 10 ثوانٍ</span></div>
+    <div class="row" style="margin-top:8px"><input id="roomSearch" placeholder="🔍 ابحث بالكود أو اسم لاعب أو #رقم أو @يوزر…" style="flex:1" oninput="roomQuery=this.value;renderRooms()">
+    <select id="roomStatus" onchange="roomStatusFilter=this.value;renderRooms()">
+      <option value="">كل الحالات</option><option value="lobby">⏳ انتظار</option>
+      <option value="playing">🎮 جارية</option><option value="done">🏁 منتهية</option>
+      <option value="private">🔒 خاصة</option><option value="tournament">🏆 بطولة</option></select></div>
+    <div id="roomsList" style="margin-top:8px"></div>`),
   sec('reports','🚩 البلاغات','<div id="reportsList"></div>'),
-  sec('tournaments','🏆 البطولات','<div id="tournamentsList"></div>'),
+  sec('tournaments','🏆 البطولات',`<div class="row"><button class="small ghost" onclick="loadAll(false)">🔄 تحديث</button></div><div id="tournamentsList" style="margin-top:8px"></div>`),
 
   sec('data','💾 البيانات',`<div class="row">
     <button class="green" onclick="backup()">⬇️ تنزيل نسخة احتياطية</button>
@@ -349,9 +356,11 @@ const banLabel=b=>{
   return b.reason?'⛔ محظور':'';
 };
 const selectedPlayers=new Set();
+let roomQuery='',roomStatusFilter='';
 function shownPlayers(){
   const q=playerQuery.trim().toLowerCase();
-  return PLAYERS.filter(p=>!q||[p.name,p.username,p.code].some(v=>String(v||'').toLowerCase().includes(q)));
+  const qq=q.replace(/^#/,'');
+  return PLAYERS.filter(p=>!q||[p.name,p.username,p.code].some(v=>String(v||'').toLowerCase().includes(q))||(!p.username&&p.playerNo!=null&&String(p.playerNo)===qq));
 }
 function updateBulkBtn(){const b=$('#bulkDeleteBtn');if(b)b.textContent=`🗑️ حذف المحددين (${selectedPlayers.size})`;}
 function togglePlayerSelect(token,on){on?selectedPlayers.add(token):selectedPlayers.delete(token);updateBulkBtn();}
@@ -385,7 +394,7 @@ function renderPlayers(){
   el.innerHTML=list.length?list.map(p=>`<div class="card">
     <label class="tgl" title="تحديد للحذف الجماعي"><input type="checkbox" ${selectedPlayers.has(p.token)?'checked':''} onchange="togglePlayerSelect('${p.token}',this.checked)"></label>
     ${(p.photo||p.avatarUrl||(p.avatar&&String(p.avatar).startsWith('data:')?p.avatar:''))?`<img src="${p.photo||p.avatarUrl||p.avatar}">`:`<div class="avatar">${esc(p.avatar&&p.avatar.length<=4?p.avatar:'🎲')}</div>`}
-    <div style="flex:1;min-width:190px"><b>${esc(p.name||'لاعب')}</b>
+    <div style="flex:1;min-width:190px"><b>${esc(p.name||'لاعب')}</b>${!p.username&&p.playerNo!=null?` <span class="muted" dir="ltr">#${p.playerNo}</span>`:''}
       ${p.online?'<span class="badge green">🟢 متصل</span>':''}
       ${p.vip?'<span class="badge gold">👑 VIP</span>':''}
       ${p.moderator?'<span class="badge">🛡️ مشرف</span>':''}
@@ -465,14 +474,34 @@ async function sendGiftPack(target){
 }
 
 /* ---------- rooms / reports / tournaments ---------- */
+const seatLabel=x=>esc(x.name||'لاعب')+(x.isBot?' 🤖':(x.username?` <span class="muted" dir="ltr">@${esc(x.username)}</span>`:(x.playerNo!=null?` <span class="muted" dir="ltr">#${x.playerNo}</span>`:'')))+(x.host?' 👑':'');
+const statusAr=v=>({lobby:'⏳ بالانتظار',playing:'🎮 جارية',done:'🏁 انتهت',waiting:'⏳ بالانتظار'}[v]||esc(v||''));
 function renderRooms(){
   const el=$('#roomsList');if(!el)return;
-  el.innerHTML=ROOMS.length?ROOMS.map(r=>`<div class="card">
-    <b style="flex:1">🚪 ${esc(r.code)} <span class="muted">${esc(r.mode||'')} · ${esc(r.status||'')} · ${r.size||''} لاعبين${r.private?' · 🔒 خاصة':''}</span>
-    <div class="muted">${(r.players||[]).map(esc).join('، ')}</div></b>
-    ${(r.players||[]).map((n,i)=>`<button class="small ghost" onclick="kickSeat('${esc(r.code)}',${i})">طرد ${esc(n)}</button>`).join('')}
-    <button class="red small" onclick="closeRoom('${esc(r.code)}')">إغلاق الغرفة</button></div>`).join('')
-    :'<p class="muted">لا غرف نشطة الآن</p>';
+  const q=roomQuery.trim().toLowerCase();
+  const list=ROOMS.filter(r=>{
+    if(roomStatusFilter==='private'&&!(r.hasPassword||r.private))return false;
+    if(roomStatusFilter==='tournament'&&!r.tournamentRef)return false;
+    if(roomStatusFilter&&!['private','tournament'].includes(roomStatusFilter)&&r.status!==roomStatusFilter)return false;
+    if(!q)return true;
+    const seats=r.seats||[];
+    return r.code.toLowerCase().includes(q)||seats.some(x=>(x.name||'').toLowerCase().includes(q)
+      ||(x.username&&('@'+x.username).toLowerCase().includes(q))
+      ||(x.playerNo!=null&&('#'+x.playerNo)===q));
+  });
+  el.innerHTML=(list.length?`<p class="muted">${list.length} من ${ROOMS.length} غرفة</p>`:'')
+    +(list.length?list.map(r=>{const seats=r.seats||(r.players||[]).map(n=>({name:n}));
+    return `<div class="card">
+    <b style="flex:1">🚪 <span dir="ltr">${esc(r.code)}</span> <span class="muted">${esc(r.mode||'')} · ${statusAr(r.status)} · ${seats.length}/${r.size||''} لاعبين${r.hasPassword||r.private?' · 🔒 بكلمة مرور':''}${r.locked?' · 🚫 الانضمام مقفل':''}${r.tournamentRef?' · 🏆 غرفة بطولة':''}${r.spectators?' · 👀 '+r.spectators:''}${r.createdAt?' · أُنشئت '+new Date(r.createdAt).toLocaleTimeString('ar'):''}</span>
+    <div class="muted">${seats.map(seatLabel).join('، ')}</div></b>
+    <button class="small ghost" onclick="spectateRoom('${esc(r.code)}')">👀 مشاهدة</button>
+    ${r.status!=='done'?seats.map((x,i)=>x.isBot?'':`<button class="small ghost" onclick="kickSeat('${esc(r.code)}',${i})">طرد ${esc(x.name)}</button>`).join(''):''}
+    <button class="red small" onclick="closeRoom('${esc(r.code)}')">إغلاق الغرفة</button></div>`;}).join('')
+    :'<p class="muted">لا غرف مطابقة</p>');
+}
+function spectateRoom(code){
+  try{sessionStorage.setItem('ludoze_admin_spectate',adminToken||'');}catch(e){}
+  window.open('/?spectate='+encodeURIComponent(code),'_blank');
 }
 async function closeRoom(code){if(!confirm('إغلاق الغرفة '+code+'؟'))return;
   try{await api('/api/admin/room/close',{method:'POST',body:{code}});toast('أُغلقت ✅');loadAll(false);}catch(e){toast('خطأ: '+e.message);}}
@@ -482,7 +511,7 @@ async function kickSeat(code,seatIdx){if(!confirm('طرد هذا اللاعب م
 function renderReports(){
   const el=$('#reportsList');if(!el)return;
   el.innerHTML=REPORTS.length?REPORTS.slice().reverse().map(r=>`<div class="card">
-    <div style="flex:1;min-width:200px"><b>🚩 ${esc(r.reported||'')}</b> <span class="muted">بلّغ عنه ${esc(r.reporter||'')} · غرفة ${esc(r.roomCode||'—')} · ${r.at?new Date(r.at).toLocaleString('ar'):''}</span>
+    <div style="flex:1;min-width:200px"><b>🚩 ${esc(r.reported||'')}${r.reportedPlayerNo!=null?` <span dir="ltr">#${r.reportedPlayerNo}</span>`:''}</b> <span class="muted">بلّغ عنه ${esc(r.reporter||'')}${r.reporterPlayerNo!=null?` <span dir="ltr">#${r.reporterPlayerNo}</span>`:''} · غرفة ${esc(r.roomCode||'—')} · ${r.at?new Date(r.at).toLocaleString('ar'):''}</span>
     <div>${esc(r.reason||'')}</div><span class="badge">${esc(r.status||'جديد')}</span></div>
     <button class="small ghost" onclick="reportAct('${esc(r.id)}','ignore')">تجاهل</button>
     <button class="small" onclick="reportAct('${esc(r.id)}','warn')">⚠️ تحذير</button>
@@ -499,10 +528,14 @@ function reportBan(id){
 }
 function renderTournaments(){
   const el=$('#tournamentsList');if(!el)return;
-  el.innerHTML=TOURNAMENTS.length?TOURNAMENTS.map(t=>`<div class="card"><b style="flex:1">🏆 ${esc(t.name||t.code||t.id||'بطولة')}</b>
-    <span class="muted">${esc(t.status||'')} · ${(t.players||t.participants||[]).length||t.size||''} لاعب${t.winner?' · الفائز: '+esc(t.winner):''}</span></div>`).join('')
+  el.innerHTML=TOURNAMENTS.length?TOURNAMENTS.map(t=>`<div class="card"><b style="flex:1">🏆 <span dir="ltr">${esc(t.code||'')}</span>
+    <span class="muted">${statusAr(t.status)} · ${(t.players||[]).length}/${t.size||''} لاعب${t.champion?' · البطل: '+esc(t.champion.name||'')+(t.champion.playerNo!=null?' #'+t.champion.playerNo:''):''}</span>
+    <div class="muted">${(t.players||[]).map(seatLabel).join('، ')}</div></b>
+    <button class="red small" onclick="cancelTournament('${esc(t.code||'')}')">إلغاء البطولة</button></div>`).join('')
     :'<p class="muted">لا بطولات حالياً</p>';
 }
+async function cancelTournament(code){if(!confirm('إلغاء البطولة '+code+' وإغلاق غرفها؟'))return;
+  try{await api('/api/admin/tournament/cancel',{method:'POST',body:{code}});toast('أُلغيت ✅');loadAll(false);}catch(e){toast('خطأ: '+e.message);}}
 
 /* ---------- collect + save ---------- */
 function collect(){
