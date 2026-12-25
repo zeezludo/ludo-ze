@@ -164,6 +164,7 @@ function applyRoll(state, dice) {
 
 /* Move token tokenIdx for current player using state.dice. */
 function applyMove(state, tokenIdx) {
+  tokenIdx = Number(tokenIdx);
   if (state.done || state.phase !== 'move') return { error: 'not_move_phase' };
   if (!state.legal.includes(tokenIdx)) return { error: 'illegal_move' };
   const seatIdx = state.turn, seat = state.seats[seatIdx], dice = state.dice;

@@ -2172,7 +2172,7 @@ const server = http.createServer(async (req, res) => {
         if (room.status !== 'playing' || room.game.turn !== seatIdx || room.game.phase !== 'move') {
           return err(res, 409, 'not_your_move');
         }
-        const ev = doMove(room, body.tokenIdx);
+        const ev = doMove(room, Number(body.tokenIdx));
         if (ev.error) return err(res, 409, ev.error);
         seat.consecutiveTimeouts = 0;
       } else if (action === 'phrase' || action === 'emote') {
