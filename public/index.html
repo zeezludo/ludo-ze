@@ -345,10 +345,11 @@ body.pulse-now::after{content:'';position:fixed;inset:0;background:rgba(255,214,
 .pcard-dice.ready .dice{cursor:pointer;pointer-events:auto;animation:rollPulse .8s ease-in-out infinite;outline:3px solid #ffd60a;outline-offset:2px}
 .gem-btn{pointer-events:auto;cursor:pointer;border:2px solid rgba(125,211,252,.85);background:rgba(8,47,73,.88);color:#e0f2fe;
   border-radius:99px;padding:5px 9px;font:inherit;font-weight:900;font-size:14px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.gem-btn.armed{background:linear-gradient(90deg,#0ea5e9,#22d3ee);color:#082f49;outline:3px solid #bae6fd;animation:rollPulse .8s ease-in-out infinite}
+.gem-btn.armed,.gem-btn.ready{background:linear-gradient(90deg,#0ea5e9,#22d3ee);color:#082f49;outline:3px solid #bae6fd;animation:rollPulse .8s ease-in-out infinite}
+.gem-pass{pointer-events:auto;cursor:pointer;border:2px solid rgba(255,255,255,.5);background:rgba(30,20,60,.9);color:#fff;border-radius:99px;padding:5px 9px;font:inherit;font-weight:900;font-size:13px;line-height:1}
 .gem-btn.dim{opacity:.45}
 .gem-used{font-size:11px;font-weight:800;opacity:.85}
-@media (prefers-reduced-motion:reduce){.gem-btn.armed{animation:none}}
+@media (prefers-reduced-motion:reduce){.gem-btn.armed,.gem-btn.ready{animation:none}}
 .pcard-dice .extra-badge{background:#ffd60a;color:#3a2a00;font-size:12px;font-weight:900;border-radius:99px;padding:1px 7px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 @media (max-width:380px){.pcard-dice .dice{--dice-size:48px;width:48px;height:48px}}
 @media (prefers-reduced-motion:reduce){.pcard-body{transition:none}.pcard-dice.ready .dice{animation:none}}
@@ -776,7 +777,7 @@ var ERR_AR={
   illegal_move:'هذه الحركة غير مسموحة، اضغط القطعة المضيئة',
   gems_disabled:'الجواهر موقوفة من الإدارة',no_gems:'ما عندك جواهر 💎 افوز بقيم وتجيك جوهرتان هدية',
   gem_turn_limit:'جوهرة واحدة بس في كل دور',gem_match_limit:'وصلت حد الجواهر في هذا القيم',
-  gem_already_armed:'الجوهرة مفعّلة، نردك الإضافي جاي بعد حركتك 💎',not_move_phase:'مو وقت التحرك الآن',not_roll_phase:'مو وقت الرمي الآن',game_done:'انتهت المباراة',server_error:'صار خطأ بالسيرفر، حدّث الصفحة وحاول مرة أخرى'
+  gem_after_roll_only:'الجوهرة بعد رمي النرد وقبل الحركة بس 💎',gems_registered_only:'الجواهر للمسجلين بس 💎',not_move_phase:'مو وقت التحرك الآن',not_roll_phase:'مو وقت الرمي الآن',game_done:'انتهت المباراة',server_error:'صار خطأ بالسيرفر، حدّث الصفحة وحاول مرة أخرى'
 };
 function errToast(e){
   if(!e||e.silent||e.message==='banned')return;
@@ -2277,7 +2278,7 @@ function constitutionHTML(){
     '🏠 Exact roll needed to enter home; overshooting is not allowed.',
     '🎲 Priority six: if all your tokens stay in base for more than two of your turns, your chance of rolling a 6 grows each turn until you leave.',
     '♟️ Move one token the full dice number — no splitting between tokens. If a legal move exists you must move; if none, your turn passes.',
-    '💎 Gems: winning a match gifts you '+winGems+' gems. Tap the gem beside your dice on your turn to spend 1 gem for an extra dice roll after your move — max '+gemTurn+' per turn and '+gemMatch+' per match.'
+    '💎 Gems: winning a match gifts you '+winGems+' gems (registered only). After rolling and seeing a number you do not like, tap the gem beside your dice BEFORE moving to spend 1 gem and reroll for a better number — max '+gemTurn+' per turn and '+gemMatch+' per match. A rerolled 6 counts as a normal six; rerolling into a third consecutive six still cancels the turn.'
   ]:[
     '🎯 الهدف: إدخال كل أحجارك إلى المنزل، وأول من يكملها يفوز.',
     '🎲 الحجر يخرج من القاعدة بالستة فقط إلى خانة الانطلاق، ولا يجوز الخروج فوق حجرك الموجود عليها.',
@@ -2288,7 +2289,7 @@ function constitutionHTML(){
     '🏠 دخول المنزل بالرقم المطابق تماماً، والرقم الزائد لا يُدخل الحجر.',
     '🎲 أولوية الستة: إذا بقيت كل أحجارك في البيت أكثر من جولتين من أدوارك، تزيد فرصة خروج الستة لك كل دور حتى تخرج.',
     '♟️ حرّك حجراً واحداً بكامل رقم النرد دون تقسيمه، والحركة إلزامية إن وُجدت؛ وإن لم توجد حركة قانونية انتقل الدور.',
-    '💎 الجواهر: الفوز بالقيم يهديك '+winGems+' جوهرة. اضغط الجوهرة بجانب نردك في دورك لتصرف جوهرة واحدة مقابل نرد إضافي بعد حركتك — بحد أقصى '+gemTurn+' في الدور و'+gemMatch+' في القيم.'
+    '💎 الجواهر: الفوز بالقيم يهديك '+winGems+' جوهرة (للمسجلين بس). بعد ما ترمي النرد ويطلع لك رقم ما تبغاه، اضغط الجوهرة بجانب نردك قبل ما تتحرك لتصرف جوهرة واحدة وتعيد الرمي أملاً برقم أفضل — بحد أقصى '+gemTurn+' في الدور و'+gemMatch+' في القيم. الستة بعد إعادة الرمي ستة عادية، وإعادة الرمي إلى ستة ثالثة متتالية تكنسل الدور.'
   ];
   var h='<div class="card section'+(open?' open':'')+'" id="section-constitution">'
     +'<button class="section-head" data-act="toggle-section" data-key="constitution"><span>📜 '
@@ -2454,8 +2455,8 @@ function inventoryHTML(){
     h+='<div class="card" style="border:1px solid #38bdf8;background:linear-gradient(140deg,rgba(56,189,248,.22),rgba(14,116,144,.35))">'
       +'<b style="font-size:18px">💎 '+(S.lang==='en'?'Gems':'الجواهر')+': '+fmtNum(p.gems||0)+'</b>'
       +'<div class="muted" style="margin-top:6px">'+(S.lang==='en'
-        ?'Win a match to get '+(gg2.winGems!=null?gg2.winGems:2)+' gems. Tap the gem beside your dice on your turn: 1 gem = one extra dice roll (max '+(gg2.gemPerTurn!=null?gg2.gemPerTurn:1)+' per turn, '+(gg2.gemPerMatch!=null?gg2.gemPerMatch:5)+' per match).'
-        :'الفوز بالقيم يهديك '+(gg2.winGems!=null?gg2.winGems:2)+' جوهرة. اضغط الجوهرة بجانب نردك في دورك: جوهرة واحدة = نرد إضافي (بحد أقصى '+(gg2.gemPerTurn!=null?gg2.gemPerTurn:1)+' في الدور و'+(gg2.gemPerMatch!=null?gg2.gemPerMatch:5)+' في القيم).')
+        ?'Win a match to get '+(gg2.winGems!=null?gg2.winGems:2)+' gems. After rolling a number you do not like, tap the gem beside your dice before moving: 1 gem = reroll for a better number (max '+(gg2.gemPerTurn!=null?gg2.gemPerTurn:1)+' per turn, '+(gg2.gemPerMatch!=null?gg2.gemPerMatch:5)+' per match).'
+        :'الفوز بالقيم يهديك '+(gg2.winGems!=null?gg2.winGems:2)+' جوهرة. بعد ما ترمي ويطلع رقم ما تبغاه اضغط الجوهرة بجانب نردك قبل الحركة: جوهرة واحدة = إعادة رمي لرقم أفضل (بحد أقصى '+(gg2.gemPerTurn!=null?gg2.gemPerTurn:1)+' في الدور و'+(gg2.gemPerMatch!=null?gg2.gemPerMatch:5)+' في القيم).')
       +'</div></div>';}
   h+='<div class="tabs">'+tabs.map(function(tb){
     var n=allItems.filter(function(it){return it.type===tb[0]}).length;
@@ -2870,6 +2871,16 @@ function homeCountOf(seat,idx){
   if(!gs)return 0;
   return arr(gs.tokens).filter(function(p){return p>=56}).length;
 }
+/* 💎 gem reroll is available only after the roll, before moving */
+function gemAvailable(seat,game){
+  if(!feat('gems')||!seat||!seat.isMe||S.spectating||!game)return false;
+  if(game.phase!=='move'||game.done)return false;
+  if(!(seat.username||(S.player||{}).username))return false;
+  var gg=(S.settings&&S.settings.game)||{};
+  var myGems=seat.gems!=null?seat.gems:((S.player||{}).gems||0);
+  return myGems>=1&&(seat.gemUsedThisTurn||0)<(gg.gemPerTurn!=null?gg.gemPerTurn:1)
+    &&(seat.gemsUsedMatch||0)<(gg.gemPerMatch!=null?gg.gemPerMatch:5);
+}
 function playerCardHTML(seat,idx){
   var room=S.room,game=room.game||{};
   if(!seat)return '<div class="pcard empty">—</div>';
@@ -2947,22 +2958,22 @@ function playerCardHTML(seat,idx){
     var dCanRoll=seat.isMe&&!S.spectating&&game.phase==='roll';
     var dExtra=dCanRoll&&game.lastEvent&&game.lastEvent.seat===idx&&game.lastEvent.extraRoll&&
       (game.lastEvent.type==='moved'||game.lastEvent.type==='no_move');
-    var gemBadge=(dExtra&&game.lastEvent.gemExtra)?'💎 ↻ ':'↻ ';
     h+='<div class="pcard-dice'+(dCanRoll?' ready':'')+'">'
       +diceHTML(game.phase==='roll'&&!S.diceRolling?6:dVal,seat.diceSkin||'dice-sadu',false,
         seat.diceImage||seat.diceCustomImage,dCanRoll?'roll':null)
-      +(dExtra?'<span class="extra-badge">'+gemBadge+(S.lang==='en'?'again':'مرة أخرى')+'</span>':'');
-    /* 💎 gem beside the dice: tap on your turn to arm an extra roll */
+      +(dExtra?'<span class="extra-badge">↻ '+(S.lang==='en'?'again':'مرة أخرى')+'</span>':'');
+    /* 💎 gem beside the dice: AFTER rolling, BEFORE moving, tap to reroll
+       the number hoping for a better one (dim before the roll) */
     if(feat('gems')&&seat.isMe&&!S.spectating){
       var gg3=(S.settings&&S.settings.game)||{};
       var perMatch=gg3.gemPerMatch!=null?gg3.gemPerMatch:5;
       var myGems=seat.gems!=null?seat.gems:((S.player||{}).gems||0);
-      var gemDim=!seat.gemArmed&&(myGems<1||(seat.gemsUsedMatch||0)>=perMatch||(seat.gemUsedThisTurn||0)>=(gg3.gemPerTurn!=null?gg3.gemPerTurn:1));
-      h+='<button class="gem-btn'+(seat.gemArmed?' armed':(gemDim?' dim':''))+'" data-act="use-gem" '
-        +'title="'+(S.lang==='en'?'💎 Extra dice roll (1 gem)':'💎 نرد إضافي بجوهرة واحدة')+'">💎 '+fmtNum(myGems)
-        +(seat.gemArmed?' ✓':'')+' <span class="gem-used">'+fmtNum(seat.gemsUsedMatch||0)+'/'+fmtNum(perMatch)+'</span></button>';
-    }else if(feat('gems')&&seat.gemArmed){
-      h+='<span class="gem-btn armed" title="💎">💎 ✓</span>';
+      var gemReady=gemAvailable(seat,game);
+      h+='<button class="gem-btn'+(gemReady?' ready':' dim')+'" data-act="use-gem" '
+        +'title="'+(S.lang==='en'?'💎 Reroll this dice (1 gem) — after rolling, before moving':'💎 إعادة رمي هذا النرد بجوهرة واحدة — بعد الرمي وقبل الحركة')+'">💎↻ '+fmtNum(myGems)
+        +' <span class="gem-used">'+fmtNum(seat.gemsUsedMatch||0)+'/'+fmtNum(perMatch)+'</span></button>';
+      if(game.gemWindow&&!(game.legal||[]).length)
+        h+='<button class="gem-pass" data-act="pass-turn" title="'+(S.lang==='en'?'Pass without a gem':'تمرير بدون جوهرة')+'">⏭️ '+(S.lang==='en'?'Pass':'مرّر')+'</button>';
     }
     h+='</div>';
   }
@@ -3344,7 +3355,7 @@ function autoMoveToken(room){
 }
 function autoMoveKey(room){
   var g=room&&room.game;if(!g)return '';
-  return [room.code,g.moveCount||0,g.turn,g.dice,(g.legal||[]).join(',')].join('|');
+  return [room.code,g.moveCount||0,g.turn,g.dice,g.rollSeq||(g.lastEvent||{}).rollSeq||0,(g.legal||[]).join(',')].join('|');
 }
 /* One move request at a time (auto + manual tap share the guard).
    On failure: resync from server; if it is still our move phase and the
@@ -3373,6 +3384,8 @@ function maybeAutoMove(room){
   var g=room&&room.game;
   if(!g||room.status!=='playing'||g.done||S.spectating)return;
   if(g.phase!=='move'||g.turn!==S.mySeatIdx||!mySeat())return;
+  /* 💎 hold the auto-move so the player can choose the gem reroll first */
+  if(gemAvailable(mySeat(),g))return;
   var autoTok=autoMoveToken(room);
   if(autoTok<0)return;
   var key=autoMoveKey(room);
@@ -3700,11 +3713,17 @@ function handleEvent(ev,game){
   }else if(ev.type==='rolled'){
     if(ev.dice===6)sfx('six');
   }else if(ev.type==='three_sixes'){
-    toast('🎲🎲🎲 '+(S.lang==='en'
+    if(mine&&game.gemWindow)toast('🎲🎲🎲 '+(S.lang==='en'
+      ?'Three sixes! 💎 Tap the gem to reroll, or pass'
+      :'ثلاث ستات! 💎 اضغط الجوهرة لإعادة الرمي أو مرّر'));
+    else toast('🎲🎲🎲 '+(S.lang==='en'
       ?('Three sixes! Turn cancelled — '+seatName(ev.seat))
       :('ثلاث ستات! تكنسل الدور — '+seatName(ev.seat))));sfx('six');
   }else if(ev.type==='no_move'){
-    if(mine)toast('😅 '+(S.lang==='en'?'No possible move':'لا توجد حركة ممكنة'));
+    if(mine&&game.gemWindow)toast('😅 '+(S.lang==='en'
+      ?'No move with this number — 💎 tap the gem to reroll, or pass'
+      :'لا حركة بهذا الرقم — 💎 اضغط الجوهرة لإعادة الرمي أو مرّر'));
+    else if(mine)toast('😅 '+(S.lang==='en'?'No possible move':'لا توجد حركة ممكنة'));
   }else if(ev.type==='hidden'){
     toast('🫥 '+seatName(ev.seat));
   }else if(ev.type==='forfeit'){
@@ -4658,14 +4677,19 @@ document.addEventListener('click',function(e){
     case 'use-gem':{
       var gr=S.room&&S.room.game;
       if(!gr||S.spectating||gr.turn!==S.mySeatIdx){toast('💎 '+(S.lang==='en'?'On your turn only':'في دورك بس'));break}
+      if(gr.phase!=='move'){toast('💎 '+(S.lang==='en'?'Roll first — the gem rerolls the number before you move':'ارمِ النرد أولاً — الجوهرة تعيد رمي الرقم قبل الحركة'));break}
       if(S._gemBusy)break;S._gemBusy=true;unlockAudio();
+      if(S._autoMoveTimer){clearTimeout(S._autoMoveTimer);S._autoMoveTimer=null}
+      S._diceSeatIdx=S.mySeatIdx;S.diceRolling=true;sfx('roll');buzz(60);render();
       roomAction('gem').then(function(data){
         S._gemBusy=false;
         if(data&&data.player)S.player=data.player;
-        sfx('shield');buzz(60);
-        toast('💎 '+(S.lang==='en'?'Extra dice roll armed — after your move':'نرد إضافي مفعّل — بعد حركتك ترمي مرة ثانية'));
+        var nd=data&&data.room&&data.room.game?data.room.game.dice:null;
+        toast('💎 '+(S.lang==='en'?('Rerolled: '+(nd!=null?nd:'')):('أعدت الرمي: '+(nd!=null?fmtNum(nd):''))));
         render();
-      },function(e){S._gemBusy=false;pollRoom(true);errToast(e)});break}
+      },function(e){S._gemBusy=false;S.diceRolling=false;pollRoom(true);errToast(e)});break}
+    case 'pass-turn':
+      roomAction('pass').catch(errToast);break;
     case 'power-hide':roomAction('hide').then(function(){toast('🫥')}).catch(errToast);break;
     case 'power-extend':roomAction('extend').then(function(){toast('⏱️ +'+((S.settings.game||{}).extendSeconds||15))}).catch(errToast);break;
     case 'power-shield':roomAction('shield').then(function(){sfx('shield');toast('🛡️')}).catch(errToast);break;
