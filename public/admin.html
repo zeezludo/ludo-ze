@@ -93,14 +93,14 @@ async function loadAll(full){
 }
 setInterval(()=>{if(adminToken&&S)loadAll(false);},10000); // poll stats/lists only — never clobber unsaved form edits
 
-const FEATURES={chat:'💬 العبارات الجاهزة',sounds:'🔊 الأصوات',publicMatch:'🌍 اللعب العام (مطابقة)',coins:'🪙 الكوينز',photoUpload:'📷 رفع الصور للاعبين',captureFx:'💥 مؤثرات الأسر',hide:'🙈 الاختباء',extend:'⏰ تمديد الوقت',shield:'🛡️ الدرع',punch:'🥊 اللكمة',nearFinish:'🏁 قرب النهاية',teams:'👥 وضع الفرق',tournament:'🏆 البطولات',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',friends:'🤝 الأصدقاء',spectate:'👀 المشاهدة',commentator:'🎙️ المعلّق',training:'🏋️ التدريب ضد البوت',kids:'🧒 وضع الأطفال',english:'🇬🇧 الإنجليزية',boardGifts:'🎁 هدايا على اللوحة',emotes:'😀 الإيموجي',playerCard:'🪪 بطاقة اللاعب',friendAlerts:'🔔 تنبيهات الأصدقاء',visitorCounter:'👥 عدّاد الزوار',showOnlineOnHome:'🟢 المتصلون الآن',support:'❤️ الدعم',shine:'✨ اللمعة',goldenSquares:'🟨 المربعات الذهبية',quickMode:'⚡ الوضع السريع',challenge:'⚔️ التحدي',privateRooms:'🔒 الغرف الخاصة',winSnapshot:'📸 لقطة الفوز',voiceChat:'🎤 الدردشة الصوتية بالقيم',barriers:'🧱 الحواجز (حجران بنفس الخانة)',leaderboard:'🏆 صدارة الأسبوع',winners:'👑 لوحة الفائزين'};
+const FEATURES={chat:'💬 العبارات الجاهزة',sounds:'🔊 الأصوات',publicMatch:'🌍 اللعب العام (مطابقة)',coins:'🪙 الكوينز',photoUpload:'📷 رفع الصور للاعبين',captureFx:'💥 مؤثرات الأسر',hide:'🙈 الاختباء',extend:'⏰ تمديد الوقت',shield:'🛡️ الدرع',punch:'🥊 اللكمة',nearFinish:'🏁 قرب النهاية',teams:'👥 وضع الفرق',tournament:'🏆 البطولات',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',friends:'🤝 الأصدقاء',spectate:'👀 المشاهدة',commentator:'🎙️ المعلّق',training:'🏋️ التدريب ضد البوت',kids:'🧒 وضع الأطفال',english:'🇬🇧 الإنجليزية',boardGifts:'🎁 هدايا على اللوحة',emotes:'😀 الإيموجي',playerCard:'🪪 بطاقة اللاعب',friendAlerts:'🔔 تنبيهات الأصدقاء',visitorCounter:'👥 عدّاد الزوار',showOnlineOnHome:'🟢 المتصلون الآن',support:'❤️ الدعم',shine:'✨ اللمعة',goldenSquares:'🟨 المربعات الذهبية',quickMode:'⚡ الوضع السريع',challenge:'⚔️ التحدي',privateRooms:'🔒 الغرف الخاصة',winSnapshot:'📸 لقطة الفوز',voiceChat:'🎤 الدردشة الصوتية بالقيم',barriers:'🧱 الحواجز (حجران بنفس الخانة)',pitySix:'🎲 أولوية الستة بعد جولتين بالبيت',leaderboard:'🏆 صدارة الأسبوع',winners:'👑 لوحة الفائزين'};
 const HOME_LABELS={friends:'🤝 الأصدقاء',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',leaderboard:'📅 صدارة الأسبوع',winners:'🏆 آخر الفائزين'};
 
 function normalize(s){
   s.texts=Object.assign({title:'Ludo ZE',subtitle1:'',subtitle2:'',welcome:'',supportText:'',supportUrl:'',phrases:[],kidsPhrases:[],emotes:[],announcement:'',maintenance:false,maintenanceText:''},s.texts);
   s.theme=Object.assign({bg:'#1a1446',bg2:'#0d0a2a',accent:'#ffd94d',card:'#241c55',red:'#e63946',green:'#2a9d4a',yellow:'#f4b400',blue:'#2470c9',font:'Almarai',logoFont:'Titan One',boardSize:100,tokenSize:100,diceSize:100,logoImage:''},s.theme);
-  s.features=Object.assign({voiceChat:true,leaderboard:true,winners:true,barriers:true},s.features);
-  s.game=Object.assign({turnSeconds:20,extendSeconds:10,startingCoins:500,coinRewards:[200,100,50,20],botDifficulty:'normal',publicWaitSeconds:15},s.game);
+  s.features=Object.assign({voiceChat:true,leaderboard:true,winners:true,barriers:true,pitySix:true},s.features);
+  s.game=Object.assign({turnSeconds:20,extendSeconds:10,startingCoins:500,pitySixRounds:2,coinRewards:[200,100,50,20],botDifficulty:'normal',publicWaitSeconds:15},s.game);
   s.vip=Object.assign({coinBonusPct:50,xpBonusPct:50},s.vip);
   s.gifts=s.gifts||[];s.wheel=Object.assign({waitHours:24,enabled:true,prizes:[]},s.wheel);
   s.missions=s.missions||[];s.season=Object.assign({tiers:[]},s.season);s.achievements=s.achievements||[];
@@ -217,7 +217,7 @@ function renderSections(keepOpen){
 
   sec('rules','🎲 قواعد اللعب',`<div class="grid">
     ${F('⏱️ ثواني الدور','game.turnSeconds','number')}${F('⏰ ثواني التمديد','game.extendSeconds','number')}
-    ${F('🪙 كوينز البداية للاعب الجديد','game.startingCoins','number')}${F('🌍 ثواني انتظار اللعب العام','game.publicWaitSeconds','number')}
+    ${F('🪙 كوينز البداية للاعب الجديد','game.startingCoins','number')}${F('🎲 جولات أولوية الستة بالبيت','game.pitySixRounds','number')}${F('🌍 ثواني انتظار اللعب العام','game.publicWaitSeconds','number')}
     ${SEL('🤖 صعوبة البوت','game.botDifficulty',['easy','medium','normal','hard'])}
     ${F('👑 مكافأة كوينز VIP %','vip.coinBonusPct','number')}${F('👑 مكافأة XP للـVIP %','vip.xpBonusPct','number')}
     </div><label style="margin-top:10px">🪙 مكافآت المراكز (الأول ← الرابع)</label><div class="row">
@@ -387,13 +387,24 @@ function bulkDeleteSelected(){
 function bulkDeleteGuests(){
   bulkDeletePlayers(PLAYERS.filter(isGuestOrTest),'حذف الضيوف/لاعبين الاختبار');
 }
+function playerAvatarHTML(p){
+  const src=p.photo||p.avatarUrl||(p.avatar&&/^(data:|https?:|\/)/.test(p.avatar)?p.avatar:(p.avatar?'/assets/'+p.avatar+'.png':'/assets/boy-blue.png'));
+  const fid=String(p.frame||(p.equipped&&p.equipped.frame)||'');
+  const hasFrame=fid&&fid!=='frame-none'&&fid.indexOf('none')<0;
+  let frameImg='';
+  if(hasFrame&&/^ze-[a-z]+$/.test(fid))frameImg=`<img src="/assets/${fid}.webp" style="position:absolute;width:79px;height:79px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none" onerror="this.remove()">`;
+  else if(hasFrame&&/^frame-zx\d\d$/.test(fid))frameImg=`<img src="/assets/${fid}.svg" style="position:absolute;width:89px;height:89px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none" onerror="this.remove()">`;
+  else if(hasFrame&&/^frame-ze\d\d$/.test(fid))frameImg=`<img src="/assets/${fid}.webp" style="position:absolute;width:72px;height:72px;left:50%;top:50%;transform:translate(-50%,-50%);object-fit:cover;border-radius:22%;pointer-events:none" onerror="this.remove()">`;
+  const ring=!hasFrame&&p.vip?'box-shadow:0 0 0 3px #ffd700,0 0 12px #ffd700;':'';
+  return `<span style="position:relative;display:inline-block;width:52px;height:52px;margin:10px;flex:0"><img src="${src}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;${ring}" onerror="this.onerror=null;this.src='/assets/boy-blue.png'">${frameImg}${p.vip?'<span style="position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);background:#ffd700;color:#000;font-size:9px;font-weight:800;border-radius:8px;padding:1px 6px">VIP</span>':''}</span>`;
+}
 function renderPlayers(){
   const el=$('#playersList');if(!el)return;
   const list=shownPlayers();
   updateBulkBtn();
   el.innerHTML=list.length?list.map(p=>`<div class="card">
     <label class="tgl" title="تحديد للحذف الجماعي"><input type="checkbox" ${selectedPlayers.has(p.token)?'checked':''} onchange="togglePlayerSelect('${p.token}',this.checked)"></label>
-    ${(p.photo||p.avatarUrl||(p.avatar&&String(p.avatar).startsWith('data:')?p.avatar:''))?`<img src="${p.photo||p.avatarUrl||p.avatar}">`:`<div class="avatar">${esc(p.avatar&&p.avatar.length<=4?p.avatar:'🎲')}</div>`}
+    ${playerAvatarHTML(p)}
     <div style="flex:1;min-width:190px"><b>${esc(p.name||'لاعب')}</b>${!p.username&&p.playerNo!=null?` <span class="muted" dir="ltr">#${p.playerNo}</span>`:''}
       ${p.online?'<span class="badge green">🟢 متصل</span>':''}
       ${p.vip?'<span class="badge gold">👑 VIP</span>':''}
@@ -417,6 +428,7 @@ function renderPlayers(){
       ${p.canUploadPhoto?`<button class="small ghost" onclick="revokeUpload('${p.token}')">منع الرفع</button>`:`<button class="small" onclick="pAct('${p.token}','grantUpload')">السماح بالرفع 📷</button>`}
       <button class="small" onclick="sendGiftPack('${p.token}')">🎁 حزمة</button>
       ${p.moderator?`<button class="small ghost" onclick="pAct('${p.token}','revokeModerator')">إلغاء الإشراف</button>`:`<button class="small" onclick="pAct('${p.token}','makeModerator')">🛡️ جعله مشرفاً</button>`}
+      <button class="small" onclick="pAct('${p.token}','rename')">✏️ تغيير الاسم${p.username&&p.nameChanged?' (استخدم تغييره)':''}</button>
       ${p.username?`<button class="small ghost" onclick="pAct('${p.token}','resetPassword')">🔑 تغيير كلمة المرور</button>`:''}
       ${banLabel(p.ban)?`<button class="small green" onclick="pAct('${p.token}','unban')">رفع الحظر</button>`:`<button class="small red" onclick="banPlayer('${p.token}')">⛔ حظر</button>`}
       <button class="small ghost" onclick="pAct('${p.token}','reset')">تصفير التقدم</button>
@@ -434,6 +446,11 @@ function pAct(token,action){
   else if(action==='grantXp'){const a=num('كم XP تمنح؟','100');if(a!=null&&!isNaN(a))playerPost({token,action,amount:a});}
   else if(action==='setLevel'){const a=num('المستوى الجديد:','5');if(a!=null&&!isNaN(a))playerPost({token,action,amount:a});}
   else if(action==='grantVip'){const d=num('كم يوم VIP؟ (0 = دائم)','30');if(d!=null&&!isNaN(d))playerPost({token,action,days:d});}
+  else if(action==='rename'){
+    const nm=prompt('الاسم / اسم المستخدم الجديد:');if(nm===null)return;
+    if(nm.trim().length<2){toast('الاسم قصير ⚠️');return;}
+    playerPost({token,action,name:nm.trim()});
+  }
   else if(action==='resetPassword'){
     const pw=prompt('كلمة المرور الجديدة للاعب:');if(pw===null)return;
     if(!(pw.length>=4&&pw.length<=64&&(/^\d+$/.test(pw)||(/^[A-Za-z0-9]+$/.test(pw)&&/[A-Za-z]/.test(pw)&&/\d/.test(pw))))){toast('كلمة المرور غير صالحة ⚠️');return;}
