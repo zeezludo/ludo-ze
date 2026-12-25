@@ -53,10 +53,10 @@ const DEFAULT_SETTINGS = {
     commentator: true, training: true, kids: true, english: true, boardGifts: true,
     emotes: true, playerCard: true, friendAlerts: true, visitorCounter: true,
     showOnlineOnHome: false, leaderboard: true, winners: true, support: true, shine: true, goldenSquares: true,
-    quickMode: true, challenge: true, privateRooms: true, winSnapshot: true, voiceChat: true, barriers: true,
+    quickMode: true, challenge: true, privateRooms: true, winSnapshot: true, voiceChat: true, barriers: true, pitySix: true,
   },
   game: {
-    turnSeconds: 30, extendSeconds: 10, startingCoins: 500,
+    turnSeconds: 30, extendSeconds: 10, startingCoins: 500, pitySixRounds: 2,
     coinRewards: [200, 100, 50, 25], botDifficulty: 'medium', publicWaitSeconds: 8,
   },
   vip: { coinBonusPct: 50, xpBonusPct: 50 },
@@ -1138,7 +1138,7 @@ function startGame(room) {
   room.seats.forEach(s => {
     s.powersUsed = { hide: false, extend: false, shield: false };
     s.hidden = false; s.hiddenSnapshot = null; s.hiddenTurnEnded = false;
-    s.timeouts = 0; s.consecutiveTimeouts = 0;
+    s.timeouts = 0; s.consecutiveTimeouts = 0; s.baseStuckTurns = 0;
   });
   room.game = Ludo.createGame(room.size, {
     tokensPerPlayer: room.quick ? 2 : 4,
@@ -1325,15 +1325,37 @@ function afterAction(room) {
   else if (room.status === 'playing') setTurnDeadline(room);
   touch(room);
 }
+function allInBase(gs) {
+  return gs && gs.tokens.some(p => p === -1) && gs.tokens.every(p => p === -1 || p >= 56);
+}
 function doRoll(room) {
-  const dice = 1 + Math.floor(Math.random() * 6);
+  const seatIdx = room.game ? room.game.turn : -1;
+  const gs = room.game && room.game.seats[seatIdx];
+  const seat = room.seats[seatIdx];
+  if (seat && seat.baseStuckTurns == null) seat.baseStuckTurns = 0;
+  const pityOn = S().features.pitySix !== false;
+  const pityRounds = Math.max(1, Math.min(10, Number(S().game.pitySixRounds) || 2));
+  // ZE: priority 6, but RANDOM — after >2 own turns all in base, chance of 6
+  // grows each stuck turn: 50%, 65%, 80%, then 90% cap. Never guaranteed.
+  const stuck = seat ? (seat.baseStuckTurns || 0) : 0;
+  const pityChance = pityOn && allInBase(gs) && stuck >= pityRounds
+    ? Math.min(0.9, 0.5 + (stuck - pityRounds) * 0.15) : 0;
+  const guaranteed = pityChance > 0 && Math.random() < pityChance;
+  const dice = guaranteed ? 6 : 1 + Math.floor(Math.random() * 6);
   const ev = Ludo.applyRoll(room.game, dice);
+  if (seat && !ev.error) {
+    if (allInBase(gs) && dice !== 6) seat.baseStuckTurns = (seat.baseStuckTurns || 0) + 1;
+    else if (!allInBase(gs)) seat.baseStuckTurns = 0;
+    // dice 6 but still all in base (exit blocked): keep counter so priority repeats
+    if (guaranteed) ev.pitySix = true;
+  }
   afterAction(room);
   return ev;
 }
 function doMove(room, tokenIdx) {
   const ev = Ludo.applyMove(room.game, tokenIdx);
   if (ev.error) return ev;
+  if (room.seats[ev.seat] && !allInBase(room.game.seats[ev.seat])) room.seats[ev.seat].baseStuckTurns = 0;
   const seat = room.seats[ev.seat];
   const p = db.players[seat.token];
   if (p && !String(seat.token).startsWith('bot-')) {
@@ -2459,7 +2481,7 @@ const server = http.createServer(async (req, res) => {
           hasPhoto: !!pl.photo, hasAdminPhoto: !!pl.adminPhoto, canUploadPhoto: !!pl.canUploadPhoto,
           photo: pl.adminPhoto || pl.photo || null,
           coins: pl.coins, wins: pl.wins, games: pl.games, level: levelOf(pl), xp: pl.xp || 0,
-          owned: pl.owned || [], equipped: pl.equipped, vip: isVip(pl), vipUntil: pl.vipUntil || 0,
+          owned: pl.owned || [], equipped: pl.equipped, frame: (pl.equipped && pl.equipped.frame) || null, vip: isVip(pl), vipUntil: pl.vipUntil || 0, vipColor: pl.vipColor || '#ffd700',
           moderator: !!pl.moderator, nameChanged: !!pl.nameChanged, ban: isBanned(pl) ? pl.ban : null,
           giftsReceived: pl.giftsReceived || {}, giftsSent: pl.giftsSent || 0,
           lastSeen: pl.lastSeen, online: Date.now() - (pl.onlineAt || 0) < 45000,
@@ -2701,7 +2723,7 @@ const server = http.createServer(async (req, res) => {
             ensurePlayerFields(pl);
             return {
               token: pl.token, code: pl.code, username: pl.username || null, name: pl.name,
-              playerNo: shownPlayerNo(pl), avatar: pl.avatar, avatarUrl: avatarUrl(pl.avatar), hasPhoto: !!(pl.adminPhoto || pl.photo),
+              playerNo: shownPlayerNo(pl), avatar: pl.avatar, avatarUrl: avatarUrl(pl.avatar), photo: pl.adminPhoto || pl.photo || null, hasPhoto: !!(pl.adminPhoto || pl.photo), frame: (pl.equipped && pl.equipped.frame) || null, equipped: pl.equipped, vipColor: pl.vipColor || '#ffd700',
               coins: pl.coins, wins: pl.wins, games: pl.games, level: levelOf(pl),
               vip: isVip(pl), moderator: !!pl.moderator, ban: isBanned(pl) ? pl.ban : null,
               lastSeen: pl.lastSeen, online: Date.now() - (pl.onlineAt || 0) < 45000,
