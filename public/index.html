@@ -1180,7 +1180,7 @@ var FRAME_STYLES=[
 function frameStyle(id){
   var s=String(id||'').toLowerCase();
   if(!s||s.indexOf('none')>-1)return null;
-  for(var i=0;i<FRAME_STYLES.length;i++)if(s.indexOf(FRAME_STYLES[i][0])>-1)
+  for(var i=0;i<FRAME_STYLES.length;i++)if(s.indexOf(FRAME_STYLES[i][0])>-1){
     var k=FRAME_STYLES[i][0];
     var decor=/falcon|phoenix|angel|wing|aurora/.test(k)?['🪽','💎']
       :/dragon|devil|dark|onyx|beast|wolf|tiger|lion|shark|snake/.test(k)?['🔱','💎']
@@ -1190,6 +1190,7 @@ function frameStyle(id){
       :/moon|star|galaxy|rainbow|neon|rocket/.test(k)?['✨','⭐']
       :['✨','💎'];
     return{crest:FRAME_STYLES[i][1],bg:FRAME_STYLES[i][2],decor:decor};
+  }
   return{crest:'👑',bg:'conic-gradient(from 0deg,#ffd60a,#ffb703,#b97e00,#ffd60a)',decor:['⚜️','💎']};
 }
 var PIECE_IMAGE_SETS=['glossy','monster','animal','ball3d','nightmare','skull','demon','princess'];
@@ -2452,7 +2453,8 @@ function drawPlayerCard(canvas,winInfo){
   if(!canvas)return;
   var p=S.player||{},cs=cardShowOf(p),en=S.lang==='en';
   var showVip=!!p.vip&&cs.vip;
-  var ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+  var ctx=canvas.getContext&&canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+  if(!ctx)return;
   var g=ctx.createLinearGradient(0,0,W,H);
   g.addColorStop(0,'#2a1763');g.addColorStop(.6,'#141033');g.addColorStop(1,'#0d3b2e');
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -4626,14 +4628,17 @@ function init(){
     pct=Math.min(92,pct+Math.random()*16+6);
     fill.style.width=pct+'%';pctEl.textContent=Math.floor(pct)+'%';
   },160);
+  var loaderDone=false;
   function finishLoader(){
+    if(loaderDone)return;loaderDone=true;
     clearInterval(loadTimer);
     fill.style.width='100%';pctEl.textContent='100%';
     var wait=Math.max(0,900-(Date.now()-started));
     setTimeout(function(){
       var loader=$('#loader');
+      if(!loader)return;
       loader.classList.add('gone');
-      setTimeout(function(){loader.remove()},520);
+      setTimeout(function(){if(loader.parentNode)loader.remove()},520);
     },wait);
   }
   setTimeout(finishLoader,2400); /* never hangs */
