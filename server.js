@@ -1224,6 +1224,8 @@ function roomState(room, forToken) {
       turn: g.turn, phase: g.phase,
       dice: turnHidden ? null : g.dice,
       legal: turnHidden ? [] : g.legal.slice(),
+      sixCount: g.sixCount || 0, rollSeq: g.rollSeq || 0,
+      gemWindow: turnHidden ? null : (g.gemWindow || null),
       rankings: g.rankings.slice(), done: g.done,
       lastEvent, moveCount: g.moveCount,
       tokensPerPlayer: g.tokensPerPlayer, teams: g.teams,
@@ -1276,14 +1278,17 @@ function bumpMission(p, id, by) {
   ensurePlayerFields(p);
   p.missionProgress[id] = (p.missionProgress[id] || 0) + (by || 1);
 }
-/* 💎 gems: win gift + extra dice roll. Server-authoritative balance and
-   limits (default: +2 on win, max 1 per own turn, max 5 per match).
-   Tapping the gem beside the dice ARMS one extra roll for this turn: it is
-   spent at tap time and grants another roll after the move (or after a
-   no-move roll); a natural extra roll (6/capture/home/golden) is taken
-   first and the gem stays armed behind it. Refunded if the turn ends
-   without the extra roll (timeout/leave/three sixes/finish). Bots never
-   use gems. The gem roll itself follows normal rules (a 6 still chains). */
+/* 💎 gems: win gift + REROLL after seeing the dice (ZE 2026-12-26).
+   Server-authoritative balance and limits (default: +2 on win, max 1 per
+   own turn, max 5 per match, registered players only). The gem is chosen
+   AFTER rolling and BEFORE moving: tapping it beside the dice spends 1 gem
+   and replaces the rolled number with a fresh roll hoping for a better one.
+   Once a token has moved the gem is unavailable for that turn. If the roll
+   has no legal move (or is a third six) the turn is HELD in a gem window
+   (phase 'move', no legal tokens) so the player can reroll or pass.
+   The replaced roll does not count in the six-chain: a rerolled 6 is a
+   normal six (extra roll after moving); rerolling into a third consecutive
+   six still cancels the turn. Bots never use gems. */
 function gemCfg() {
   const g = S().game || {};
   const clampInt = (v, d, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? Math.floor(+v) : d));
@@ -1303,6 +1308,28 @@ function refundGem(room, seatIdx) {
   const p = db.players[seat.token];
   if (p && !String(seat.token).startsWith('bot-')) { ensurePlayerFields(p); p.gems = (p.gems || 0) + 1; saveDb(); }
   return true;
+}
+function gemEligible(room, seatIdx) {
+  const cfg = gemCfg();
+  const seat = room && room.seats[seatIdx];
+  if (!cfg.enabled || !seat || seat.isBot || seat.takenOver) return false;
+  const p = db.players[seat.token];
+  if (!p || !p.username) return false; // 💎 registered only
+  ensurePlayerFields(p);
+  return (p.gems || 0) >= 1 &&
+    (seat.gemUsedThisTurn || 0) < cfg.perTurn &&
+    (seat.gemsUsedMatch || 0) < cfg.perMatch;
+}
+/* dice value with pity-six priority (random, growing chance when stuck) */
+function rollDiceValue(room, seat, gs) {
+  if (seat && seat.baseStuckTurns == null) seat.baseStuckTurns = 0;
+  const pityOn = S().features.pitySix !== false;
+  const pityRounds = Math.max(1, Math.min(10, Number(S().game.pitySixRounds) || 2));
+  const stuck = seat ? (seat.baseStuckTurns || 0) : 0;
+  const pityChance = pityOn && allInBase(gs) && stuck >= pityRounds
+    ? Math.min(0.9, 0.5 + (stuck - pityRounds) * 0.15) : 0;
+  const guaranteed = pityChance > 0 && Math.random() < pityChance;
+  return { dice: guaranteed ? 6 : 1 + Math.floor(Math.random() * 6), guaranteed };
 }
 function finishGame(room) {
   room.status = 'done';
@@ -1370,24 +1397,16 @@ function doRoll(room) {
   const seatIdx = room.game ? room.game.turn : -1;
   const gs = room.game && room.game.seats[seatIdx];
   const seat = room.seats[seatIdx];
-  if (seat && seat.baseStuckTurns == null) seat.baseStuckTurns = 0;
-  const pityOn = S().features.pitySix !== false;
-  const pityRounds = Math.max(1, Math.min(10, Number(S().game.pitySixRounds) || 2));
-  // ZE: priority 6, but RANDOM — after >2 own turns all in base, chance of 6
-  // grows each stuck turn: 50%, 65%, 80%, then 90% cap. Never guaranteed.
-  const stuck = seat ? (seat.baseStuckTurns || 0) : 0;
-  const pityChance = pityOn && allInBase(gs) && stuck >= pityRounds
-    ? Math.min(0.9, 0.5 + (stuck - pityRounds) * 0.15) : 0;
-  const guaranteed = pityChance > 0 && Math.random() < pityChance;
-  const dice = guaranteed ? 6 : 1 + Math.floor(Math.random() * 6);
+  const canGem = gemEligible(room, seatIdx);
+  const { dice, guaranteed } = rollDiceValue(room, seat, gs);
   const ev = Ludo.applyRoll(room.game, dice);
-  if (seat && !ev.error && seat.gemArmed && ev.type === 'no_move' && !room.game.done) {
-    // 💎 armed gem: no legal move, so the extra roll happens right away
-    seat.gemArmed = false;
-    room.game.turn = seatIdx; room.game.phase = 'roll'; room.game.sixCount = 0; room.game.legal = [];
-    ev.extraRoll = true; ev.gemExtra = true;
-  } else if (seat && !ev.error && seat.gemArmed && ev.type === 'three_sixes') {
-    refundGem(room, seatIdx); // three sixes still cancels; gem returned
+  if (seat && !ev.error && (ev.type === 'no_move' || ev.type === 'three_sixes') &&
+      canGem && !room.game.done) {
+    // 💎 hold the turn: player may spend a gem to reroll this number, or pass
+    room.game.turn = seatIdx; room.game.phase = 'move'; room.game.legal = [];
+    room.game.gemWindow = ev.type;
+    if (ev.type === 'three_sixes') room.game.sixCount = 3;
+    ev.gemWindow = true;
   }
   if (seat && !ev.error && room.game.turn !== seatIdx) seat.gemUsedThisTurn = 0;
   if (seat && !ev.error) {
@@ -1399,20 +1418,48 @@ function doRoll(room) {
   afterAction(room);
   return ev;
 }
+/* 💎 spend 1 gem AFTER the roll, BEFORE moving: reroll replacing the number */
+function doGemReroll(room, seatIdx, player) {
+  const seat = room.seats[seatIdx];
+  const gs = room.game.seats[seatIdx];
+  const prevDice = room.game.dice;
+  player.gems -= 1;
+  seat.gemArmed = false;
+  seat.gemUsedThisTurn = (seat.gemUsedThisTurn || 0) + 1;
+  seat.gemsUsedMatch = (seat.gemsUsedMatch || 0) + 1;
+  const { dice, guaranteed } = rollDiceValue(room, seat, gs);
+  const ev = Ludo.applyReroll(room.game, dice);
+  if (!ev.error) {
+    // stuck-in-base counter counts once per turn, not per reroll
+    if (allInBase(gs) && dice !== 6 && prevDice === 6)
+      seat.baseStuckTurns = (seat.baseStuckTurns || 0) + 1;
+    else if (!allInBase(gs)) seat.baseStuckTurns = 0;
+    if (guaranteed) ev.pitySix = true;
+    if (room.game.turn !== seatIdx) seat.gemUsedThisTurn = 0;
+  }
+  saveDb();
+  afterAction(room);
+  return ev;
+}
+/* decline the gem window (no legal move / third six): pass the turn */
+function doPassGemWindow(room, seatIdx) {
+  const kind = room.game.gemWindow;
+  const dice = room.game.dice, rollSeq = room.game.rollSeq || 0;
+  room.game.gemWindow = null;
+  const ev = Ludo.passTurn(room.game);
+  room.game.lastEvent = { type: kind || 'no_move', seat: seatIdx, dice, rollSeq,
+    captured: [], shieldBlocked: [], golden: false, punchEligible: false, nearFinish: null };
+  const seat = room.seats[seatIdx];
+  if (seat) seat.gemUsedThisTurn = 0;
+  afterAction(room);
+  return room.game.lastEvent;
+}
 function doMove(room, tokenIdx) {
   const ev = Ludo.applyMove(room.game, tokenIdx);
   if (ev.error) return ev;
+  // 💎 gem is a pre-move reroll only; once moved it is gone for this turn.
+  // gemUsedThisTurn survives extra rolls and resets when the turn passes.
   const gemSeat = room.seats[ev.seat];
-  if (gemSeat && gemSeat.gemArmed) {
-    if (ev.playerFinished || room.game.done) refundGem(room, ev.seat);
-    else if (room.game.turn !== ev.seat) {
-      // 💎 no natural extra roll: the gem grants the extra dice now
-      gemSeat.gemArmed = false;
-      room.game.turn = ev.seat; room.game.phase = 'roll'; room.game.sixCount = 0; room.game.legal = [];
-      ev.extraRoll = true; ev.gemExtra = true;
-    }
-    // natural extra roll: gem stays armed behind it for the same turn
-  }
   if (gemSeat && room.game.turn !== ev.seat) gemSeat.gemUsedThisTurn = 0;
   if (room.seats[ev.seat] && !allInBase(room.game.seats[ev.seat])) room.seats[ev.seat].baseStuckTurns = 0;
   const seat = room.seats[ev.seat];
@@ -1566,7 +1613,7 @@ setInterval(() => {
       else if (room.game.phase === 'move') {
         const ti = Ludo.chooseBotMove(room.game, room.game.turn, room.game.dice, room.botDifficulty);
         if (ti !== null) doMove(room, ti);
-        else afterAction(room);
+        else { Ludo.passTurn(room.game); afterAction(room); } // 💎 gem window taken over by bot
       }
     } else if (!turnSeat.isBot && room.turnDeadline && now > room.turnDeadline) {
       // silent timeout: pass the turn, never auto roll/move for a human
@@ -2274,25 +2321,30 @@ const server = http.createServer(async (req, res) => {
         if (ev.error) return err(res, 409, ev.error);
         seat.consecutiveTimeouts = 0;
       } else if (action === 'gem') {
-        // 💎 spend 1 gem to arm an extra dice roll this turn
+        // 💎 after rolling, before moving: spend 1 gem to reroll the number
         const cfg = gemCfg();
         if (!cfg.enabled) return err(res, 403, 'gems_disabled');
-        if (!player.username) return err(res, 403, 'gems_registered_only');
-        if (room.status !== 'playing' || !room.game || room.game.done || room.game.turn !== seatIdx ||
-            !['roll', 'move'].includes(room.game.phase)) return err(res, 409, 'not_your_turn');
-        if (seat.isBot || !player) return err(res, 403, 'no_profile');
-        if (seat.gemArmed) return err(res, 409, 'gem_already_armed');
+        if (!player || !player.username) return err(res, 403, 'gems_registered_only');
+        if (room.status !== 'playing' || !room.game || room.game.done || room.game.turn !== seatIdx)
+          return err(res, 409, 'not_your_turn');
+        if (room.game.phase !== 'move') return err(res, 409, 'gem_after_roll_only');
+        if (seat.isBot) return err(res, 403, 'no_profile');
         if ((seat.gemUsedThisTurn || 0) >= cfg.perTurn) return err(res, 409, 'gem_turn_limit');
         if ((seat.gemsUsedMatch || 0) >= cfg.perMatch) return err(res, 409, 'gem_match_limit');
         ensurePlayerFields(player);
         if ((player.gems || 0) < 1) return err(res, 403, 'no_gems');
-        player.gems -= 1;
-        seat.gemArmed = true;
-        seat.gemUsedThisTurn = (seat.gemUsedThisTurn || 0) + 1;
-        seat.gemsUsedMatch = (seat.gemsUsedMatch || 0) + 1;
         seat.consecutiveTimeouts = 0;
-        saveDb(); touch(room);
+        const gev = doGemReroll(room, seatIdx, player);
+        if (gev.error) return err(res, 409, gev.error);
         return reply({ gems: player.gems, player: publicPlayer(player, true) });
+      } else if (action === 'pass') {
+        // 💎 decline the gem window when the roll has no legal move
+        if (room.status !== 'playing' || !room.game || room.game.done ||
+            room.game.turn !== seatIdx || room.game.phase !== 'move' ||
+            !room.game.gemWindow || (room.game.legal || []).length)
+          return err(res, 409, 'not_your_turn');
+        seat.consecutiveTimeouts = 0;
+        doPassGemWindow(room, seatIdx);
       } else if (action === 'phrase' || action === 'emote') {
         if (!S().features.chat) return err(res, 403, 'chat_disabled');
         if (action === 'emote' && !S().features.emotes) return err(res, 403, 'emotes_disabled');

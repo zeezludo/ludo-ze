@@ -44,6 +44,7 @@ function createGame(seatCount, opts) {
       nearFinishAnnounced: false,
     })),
     turn: 0, phase: 'roll', dice: null, sixCount: 0, legal: [], rollSeq: 0,
+    sixBeforeRoll: 0, gemWindow: null, // 💎 gem reroll decision window (server-held)
     rankings: [], lastEvent: null, moveCount: 0, done: false,
     rankTop: 1, rankBottom: colors.length,
     tokensPerPlayer, teams, goldenCells, goldenCellList: GOLDEN_CELLS.slice(), barriers,
@@ -129,7 +130,7 @@ function sameTeam(state, a, b) {
 function passTurn(state) {
   if (state.done) return { error: 'game_done' };
   const seatIdx = state.turn;
-  state.sixCount = 0; state.legal = []; state.dice = null; state.phase = 'roll';
+  state.sixCount = 0; state.legal = []; state.dice = null; state.phase = 'roll'; state.gemWindow = null;
   state.turn = nextTurn(state, seatIdx);
   state.lastEvent = { type: 'timeout', seat: seatIdx, captured: [], shieldBlocked: [], golden: false, punchEligible: false, nearFinish: null };
   return state.lastEvent;
@@ -138,6 +139,8 @@ function passTurn(state) {
 /* Roll the dice for the current player. Returns event object. */
 function applyRoll(state, dice) {
   if (state.done || state.phase !== 'roll') return { error: 'not_roll_phase' };
+  state.sixBeforeRoll = state.sixCount || 0; // chain before this roll (💎 reroll replaces it)
+  state.gemWindow = null;
   state.dice = dice;
   state.rollSeq = (state.rollSeq || 0) + 1; // every roll is a new dice, even 6 after 6
   const seatIdx = state.turn;
@@ -162,12 +165,45 @@ function applyRoll(state, dice) {
   return state.lastEvent;
 }
 
+/* 💎 Gem reroll: AFTER seeing the roll and BEFORE moving, spend a gem to
+   replace the dice with a fresh roll. The replaced roll does not count:
+   the six-chain is recomputed from before the original roll, so a rerolled
+   6 is a normal six (extra roll after the move) and a reroll into a third
+   consecutive six still cancels the turn. Also valid from the held
+   no-move / three-sixes window (phase 'move' with no legal tokens). */
+function applyReroll(state, dice) {
+  if (state.done || state.phase !== 'move') return { error: 'not_move_phase' };
+  const seatIdx = state.turn;
+  const prevDice = state.dice;
+  state.dice = dice;
+  state.rollSeq = (state.rollSeq || 0) + 1;
+  state.gemWindow = null;
+  state.sixCount = dice === 6 ? (state.sixBeforeRoll || 0) + 1 : 0;
+  const base = { seat: seatIdx, dice, prevDice, gemReroll: true, rollSeq: state.rollSeq, sixCount: state.sixCount, captured: [], shieldBlocked: [], golden: false, punchEligible: false, nearFinish: null, tokenHome: false, playerFinished: false };
+  if (state.sixCount >= 3) {
+    state.sixCount = 0; state.legal = [];
+    state.lastEvent = { ...base, type: 'three_sixes' };
+    state.turn = nextTurn(state, seatIdx); state.phase = 'roll';
+    return state.lastEvent;
+  }
+  state.legal = legalMoves(state, seatIdx, dice);
+  if (state.legal.length === 0) {
+    state.lastEvent = { ...base, type: 'no_move' };
+    state.turn = nextTurn(state, seatIdx); state.phase = 'roll'; state.sixCount = 0;
+    return state.lastEvent;
+  }
+  state.phase = 'move';
+  state.lastEvent = { ...base, type: 'rolled' };
+  return state.lastEvent;
+}
+
 /* Move token tokenIdx for current player using state.dice. */
 function applyMove(state, tokenIdx) {
   tokenIdx = Number(tokenIdx);
   if (state.done || state.phase !== 'move') return { error: 'not_move_phase' };
   if (!state.legal.includes(tokenIdx)) return { error: 'illegal_move' };
   const seatIdx = state.turn, seat = state.seats[seatIdx], dice = state.dice;
+  state.gemWindow = null;
   const from = seat.tokens[tokenIdx];
   const to = from === -1 ? 0 : from + dice;
   seat.tokens[tokenIdx] = to;
@@ -320,5 +356,5 @@ function chooseBotMove(state, seatIdx, dice, difficulty, rng) {
 module.exports = {
   COLORS, START_OFFSET, SAFE_CELLS, GOLDEN_CELLS, FINISH,
   absCell, isSafeAbs, isGoldenAbs, createGame, legalMoves, barrierCells,
-  applyRoll, applyMove, passTurn, forfeit, chooseBotMove, activeSeats, homeCount,
+  applyRoll, applyReroll, applyMove, passTurn, forfeit, chooseBotMove, activeSeats, homeCount,
 };
