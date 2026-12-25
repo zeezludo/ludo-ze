@@ -83,9 +83,6 @@ body.in-match #app{padding-bottom:14px}
 .frame-ring.vip-frame{padding:5px;background:conic-gradient(from 0deg,#fff3c4,#ffd60a,#b97e00,#ffe27a,#8a5a00,#ffd60a,#fff3c4);
   box-shadow:0 0 0 2px rgba(255,214,10,.55),0 0 18px rgba(255,183,3,.75)}
 .frame-ring.vip-frame .crest{top:-16px;font-size:24px}
-.vip-laurel{position:absolute;bottom:-4px;font-size:17px;z-index:3;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));line-height:1}
-.vip-laurel.l{left:-9px;transform:rotate(-32deg)}
-.vip-laurel.r{right:-9px;transform:rotate(32deg) scaleX(-1)}
 .vip-badge{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);z-index:4;background:linear-gradient(180deg,#ffe27a,#ffb703);
   color:#4a2c00;font-weight:800;border-radius:99px;padding:1px 8px;letter-spacing:.5px;box-shadow:0 3px 8px rgba(0,0,0,.45);line-height:1.5}
 .card-toggles{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -136,6 +133,11 @@ label.flabel{font-size:13px;color:var(--muted);font-weight:700;display:block;mar
 .frame-ring .crest{position:absolute;top:-11px;inset-inline-start:50%;transform:translateX(50%);font-size:19px;z-index:3;
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));line-height:1}
 html[dir=ltr] .frame-ring .crest{transform:translateX(-50%)}
+.frame-decor{position:absolute;z-index:3;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));pointer-events:none}
+.frame-decor.l{left:-9px;top:52%;transform:translateY(-50%) scaleX(-1)}
+.frame-decor.r{right:-9px;top:52%;transform:translateY(-50%)}
+.frame-decor.b{bottom:-8px;left:50%;transform:translateX(-50%)}
+.frame-ring{margin:10px 8px 8px;box-shadow:0 0 0 2px rgba(255,214,10,.35),0 6px 16px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.35)}
 .avatar-img{border-radius:50%;object-fit:cover;display:block;background:#2b1a5e}
 .shine{position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2}
 .shine::after{content:'';position:absolute;top:-60%;bottom:-60%;width:38%;left:-70%;
@@ -207,6 +209,8 @@ table.rank td,table.rank th{padding:8px 6px;border-bottom:1px solid rgba(255,255
 .inv-item.locked{opacity:.78}
 .inv-prev{height:62px;display:flex;align-items:center;justify-content:center}
 .board-prev{width:62px;height:62px;border-radius:12px;border:2px solid rgba(255,255,255,.35);position:relative;overflow:hidden}
+.board-prev.ze-board-prev::after{display:none}
+.piece-disc svg,.token .tok-in svg{width:100%;height:100%;display:block;flex:none}
 .board-prev::after{content:'';position:absolute;inset:34%;background:rgba(255,255,255,.85);border-radius:4px;transform:rotate(45deg)}
 .dice{width:var(--dice-size);height:var(--dice-size);border-radius:16%;position:relative;flex:none;
   box-shadow:0 7px 16px rgba(0,0,0,.45),inset 0 -6px 12px rgba(0,0,0,.22),inset 0 4px 8px rgba(255,255,255,.35);
@@ -235,7 +239,8 @@ html[dir=ltr] .corners .pcard{direction:ltr}
 .pcard .psub{font-size:11.5px;color:var(--muted);font-weight:700;display:flex;gap:6px;align-items:center}
 .piece-disc{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
   font-size:14px;flex:none;border:2px solid rgba(255,255,255,.75);box-shadow:0 2px 6px rgba(0,0,0,.4);overflow:hidden;background:#fff}
-.piece-disc img{width:100%;height:100%;object-fit:contain}
+.piece-disc img{width:120%;height:120%;max-width:none;flex:none;object-fit:cover;object-position:center;border-radius:50%;display:block}
+.piece-disc>span{font-size:1.3em;line-height:1;display:block}
 .pcard .picons{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
 .mini-icon{color:#fff;-webkit-text-fill-color:#fff;background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:9px;width:29px;height:29px;
   display:inline-flex;align-items:center;justify-content:center;font-size:15px;position:relative}
@@ -278,7 +283,8 @@ body.board3d .board-tilt{transform:rotateX(24deg);filter:drop-shadow(0 26px 24px
 .token .tok-in{position:absolute;inset:0;transform-origin:50% 50%;border-radius:50%;display:flex;align-items:center;justify-content:center;
   border:2px solid rgba(255,255,255,.9);box-shadow:0 3px 7px rgba(0,0,0,.5),inset 0 -3px 6px rgba(0,0,0,.3);
   font-size:calc(var(--board-size)*.034);overflow:hidden;background:#fff;line-height:1}
-.token .tok-in img{width:100%;height:100%;object-fit:contain;pointer-events:none;display:block;margin:0}
+.token .tok-in img{width:120%;height:120%;max-width:none;flex:none;object-fit:cover;object-position:center;border-radius:50%;pointer-events:none;display:block;margin:0}
+.token .tok-in>span{font-size:1.35em;line-height:1;display:block}
 .token.walking{z-index:11}
 .token.walking .tok-in{animation:tokenHop .24s ease-in-out}
 @keyframes tokenHop{0%{transform:translateY(0) rotate(var(--cr,0deg)) scale(var(--tscale,1))}
@@ -949,6 +955,32 @@ function notifyTurn(){
 }
 /* ---------- skins: dice / boards / frames / pieces ---------- */
 var DICE_SKINS=[
+ ['strawberry','linear-gradient(150deg,#ff8fa3,#e5383b)','#fff','🍓'],
+ ['lemon','linear-gradient(150deg,#fff9a6,#f4d35e)','#7a5c00','🍋'],
+ ['orange','linear-gradient(150deg,#ffb25e,#f77f00)','#fff','🍊'],
+ ['watermelon','linear-gradient(160deg,#ff5d73 55%,#2a9d4a 56%)','#fff','🍉'],
+ ['grapes','radial-gradient(circle at 35% 35%,#b388ff,#6a1b9a 70%)','#fff','🍇'],
+ ['pineapple','repeating-linear-gradient(45deg,#f4d35e 0 10px,#e0a800 10px 13px,#2a9d4a 13px 16px)','#5c4300','🍍'],
+ ['donut','radial-gradient(circle at 50% 50%,#fff3e0 0 18%,#ff8fab 19% 55%,#b5651d 56%)','#fff','🍩'],
+ ['cupcake','linear-gradient(160deg,#ffd6e8 55%,#c98a4b 56%)','#8e2455','🧁'],
+ ['chocolate','repeating-linear-gradient(90deg,#5d3a1a 0 16px,#7b4b24 16px 32px)','#ffe9d6','🍫'],
+ ['coffee','linear-gradient(150deg,#a9744f,#4e2e1e)','#fff3e0','☕'],
+ ['cat','linear-gradient(150deg,#ffd6a5,#ff9e5e)','#5c2e00','🐱'],
+ ['panda','radial-gradient(circle at 28% 24%,#222 0 16%,transparent 17%),radial-gradient(circle at 72% 24%,#222 0 16%,transparent 17%),linear-gradient(150deg,#ffffff,#e8eaf2)','#222','🐼'],
+ ['owl','linear-gradient(150deg,#b08968,#6f4e37)','#fff3e0','🦉'],
+ ['butterfly','linear-gradient(135deg,#7bdff2,#b388ff 55%,#ff8fab)','#2b1055','🦋'],
+ ['bee','repeating-linear-gradient(90deg,#ffd60a 0 14px,#222 14px 24px)','#fff','🐝'],
+ ['turtle','radial-gradient(circle at 50% 50%,#7bc96f 0 40%,#1e6b3a 70%)','#fff','🐢'],
+ ['basketball','linear-gradient(150deg,#f4842c,#d95d00)','#fff','🏀'],
+ ['tennis','linear-gradient(150deg,#d8f26e,#8fbf2f)','#335c00','🎾'],
+ ['rocket','linear-gradient(160deg,#1d3557,#0b1d33)','#ffd60a','🚀'],
+ ['planet','radial-gradient(circle at 50% 46%,#cdb4db 0 34%,#5e548e 60%,#1b1035)','#fff','🪐'],
+ ['moon','linear-gradient(150deg,#232946,#121629)','#ffe9a8','🌙'],
+ ['emerald','linear-gradient(140deg,#7bf1a8,#0e7c61 60%,#064e3b)','#fff','💚'],
+ ['ruby','linear-gradient(140deg,#ff8fa3,#c9184a 60%,#590d22)','#fff','♦️'],
+ ['sapphire','linear-gradient(140deg,#8ecae6,#1d6fe0 60%,#0b2a5b)','#fff','🔷'],
+ ['vip-onyx','linear-gradient(145deg,#3a3a3a,#0a0a0a 60%,#2b2100)','#ffd60a','🖤'],
+ ['vip-aurora','linear-gradient(135deg,#00f5d4,#4361ee 45%,#b5179e 80%)','#fff','🌌'],
  ['sadu-royal','repeating-linear-gradient(45deg,#7a0c1d 0 8px,#c99700 8px 11px,#1a1a2e 11px 19px,#f5e6c8 19px 22px)','#fff','👑'],
  ['sadu','repeating-linear-gradient(45deg,#8b1e3f 0 9px,#e8b04b 9px 12px,#20213a 12px 21px,#f7ead1 21px 24px)','#fff','🧶'],
  ['indian','radial-gradient(circle at 50% 50%,#ffcf56 0 18%,#e4572e 19% 38%,#7b1e5a 39% 62%,#2a1a5e 63%)','#fff','🪷'],
@@ -1003,17 +1035,39 @@ var PIP_POS={1:[[50,50]],2:[[28,28],[72,72]],3:[[26,26],[50,50],[74,74]],
 function diceHTML(value,skinId,mini,customImage,act){
   var v=clamp(parseInt(value,10)||1,1,6);
   var sk=diceSkin(skinId);
+  if(ZE_DICE[skinId])return '<div class="dice'+(mini?' mini':'')+(S.diceRolling&&!mini?' rolling':'')+'" data-dice'+(act?' data-act="'+act+'" title="🎲"':'')+'><img class="dice-img" src="/assets/'+skinId+'-'+v+'.webp" alt=""></div>';
+  var zdM=String(skinId||'').match(/dice-zd(\d\d)/);
+  if(zdM)return '<div class="dice'+(mini?' mini':'')+(S.diceRolling&&!mini?' rolling':'')+'" data-dice'+(act?' data-act="'+act+'" title="🎲"':'')+'><img class="dice-img" src="/assets/dice-zd'+zdM[1]+'-'+v+'.webp" alt=""></div>';
+  var sheetM=String(skinId||'').match(/dice-sheet(\d\d)/);
+  if(sheetM&&!customImage)customImage='/assets/dice-sheet'+sheetM[1]+'.webp';
   var inner='';
   if(customImage)inner+='<img class="dice-img" src="'+esc(customImage)+'" alt="">';
   if(v===1&&!customImage)inner+='<div class="emblem">'+sk.emblem+'</div>';
   PIP_POS[v].forEach(function(p){
     if(v===1)return;
-    inner+='<span class="pip" style="left:'+p[0]+'%;top:'+p[1]+'%;background:'+sk.pip+'"></span>';
+    inner+='<span class="pip" style="left:'+p[0]+'%;top:'+p[1]+'%;background:'+(sheetM?'radial-gradient(circle at 35% 35%,#ffffff,#dfe6ee)':sk.pip)+(sheetM?';box-shadow:0 0 0 2px rgba(10,6,35,.65),0 2px 5px rgba(0,0,0,.5)':'')+'"></span>';
   });
-  if(v===1&&customImage)inner+='<span class="pip" style="left:50%;top:50%;background:'+sk.pip+';width:24%;height:24%"></span>';
+  if(v===1&&customImage)inner+='<span class="pip" style="left:50%;top:50%;background:'+(sheetM?'radial-gradient(circle at 35% 35%,#ffffff,#dfe6ee)':sk.pip)+';width:24%;height:24%'+(sheetM?';box-shadow:0 0 0 2px rgba(10,6,35,.65),0 2px 5px rgba(0,0,0,.5)':'')+'"></span>';
   return '<div class="dice'+(mini?' mini':'')+(S.diceRolling&&!mini?' rolling':'')+'" style="background:'+sk.bg+'" data-dice'+(act?' data-act="'+act+'" title="🎲"':'')+'>'+inner+'</div>';
 }
 var BOARD_THEMES=[
+ ['desert','linear-gradient(160deg,#e9c46a,#d4a017 55%,#9c6644)'],
+ ['oasis','linear-gradient(160deg,#90e0a8,#2a9d8f 55%,#14532d)'],
+ ['sunset-beach','linear-gradient(160deg,#ff9a5a,#e4572e 50%,#264653)'],
+ ['lavender','linear-gradient(150deg,#e0c3fc,#9d4edd 60%,#3a1c71)'],
+ ['mint','linear-gradient(150deg,#c8f7dc,#52b788 60%,#1b4332)'],
+ ['coral','linear-gradient(150deg,#ffb4a2,#e56b6f 60%,#6d1a36)'],
+ ['royal-blue','linear-gradient(150deg,#4361ee,#1d2a6b 60%,#0b1030)'],
+ ['emerald-night','linear-gradient(150deg,#064e3b,#022c22 60%,#0a0f1e)'],
+ ['golden-sand','repeating-linear-gradient(135deg,#e9c46a 0 18px,#d4a017 18px 36px,#b8860b 36px 54px)'],
+ ['ice-palace','linear-gradient(150deg,#e0fbff,#8fd8f2 55%,#4361ee)'],
+ ['volcano','linear-gradient(160deg,#370617,#9d0208 55%,#faa307)'],
+ ['forest','linear-gradient(160deg,#40916c,#1b4332 60%,#081c15)'],
+ ['candy-land','repeating-linear-gradient(45deg,#ff8fab 0 22px,#ffd6e8 22px 44px,#7bdff2 44px 66px)'],
+ ['galaxy-2','radial-gradient(circle at 30% 30%,#fff 0 1.5%,transparent 2.5%),linear-gradient(150deg,#3a0ca3,#7209b7 55%,#10002b)'],
+ ['sadu-night','repeating-linear-gradient(45deg,#7a0c1d 0 16px,#c99700 16px 21px,#10101f 21px 37px,#f5e6c8 37px 42px)'],
+ ['vip-diamond','linear-gradient(140deg,#e0fbff,#4cc9f0 45%,#4361ee 75%,#3a0ca3)'],
+ ['vip-onyx','linear-gradient(150deg,#3a3a3a,#0a0a0a 60%,#2b2100)'],
  ['wood','repeating-linear-gradient(92deg,#a9713f 0 12px,#8a5527 12px 22px,#c08a4e 22px 34px)'],
  ['cyberpunk','linear-gradient(150deg,#0d0221,#7209b7 55%,#f72585)'],['space','radial-gradient(circle at 25% 25%,#fff 0 1.5%,transparent 2.5%),linear-gradient(150deg,#1b1035,#3a1c71 55%,#0f4c81)'],
  ['watercolor','linear-gradient(140deg,#a8dadc,#f1fa8c 45%,#ff8fab 75%,#90e0a8)'],['nordic','linear-gradient(150deg,#e0fbfc,#98c1d9 55%,#3d5a80)'],
@@ -1052,6 +1106,40 @@ function boardTheme(id){
   return 'linear-gradient(150deg,hsl('+h+',65%,32%),hsl('+((h+70)%360)+',70%,18%))';
 }
 var FRAME_STYLES=[
+ ['cartoon-cat','🐱','conic-gradient(from 0deg,#ffd6a5,#ff9e5e,#e07a2f,#ffcf9e,#ffd6a5)'],
+ ['cartoon-panda','🐼','conic-gradient(from 0deg,#ffffff,#495057,#111,#868e96,#ffffff)'],
+ ['cartoon-owl','🦉','conic-gradient(from 0deg,#e6ccb2,#b08968,#6f4e37,#ddb892,#e6ccb2)'],
+ ['cartoon-rabbit','🐰','conic-gradient(from 0deg,#ffd6e8,#ff8fab,#c9184a,#ffc2d1,#ffd6e8)'],
+ ['cartoon-fox','🦊','conic-gradient(from 0deg,#ffb25e,#e4572e,#7b2d0e,#ffcf9e,#ffb25e)'],
+ ['cartoon-robot','🤖','conic-gradient(from 0deg,#caf0f8,#4361ee,#7209b7,#4cc9f0,#caf0f8)'],
+ ['cartoon-frog','🐸','conic-gradient(from 0deg,#b7f7d4,#2a9d4a,#14532d,#7bf1a8,#b7f7d4)'],
+ ['cartoon-chick','🐣','conic-gradient(from 0deg,#fff3b0,#ffd60a,#f77f00,#ffe9a8,#fff3b0)'],
+ ['beast-wolf','🐺','conic-gradient(from 0deg,#ced4da,#495057,#141033,#868e96,#ced4da)'],
+ ['beast-dragon','🐉','conic-gradient(from 0deg,#ffd60a,#e63946,#370617,#2a9d4a,#ffd60a)'],
+ ['beast-demon','😈','conic-gradient(from 0deg,#ff5d6c,#9d0208,#370617,#7209b7,#ff5d6c)'],
+ ['beast-skull','💀','conic-gradient(from 0deg,#e9ecef,#6c757d,#111,#adb5bd,#e9ecef)'],
+ ['beast-fire','🔥','conic-gradient(from 0deg,#ffd60a,#f77f00,#d00000,#370617,#ffd60a)'],
+ ['beast-ice','❄️','conic-gradient(from 0deg,#ffffff,#8fd8f2,#4361ee,#0b2a5b,#ffffff)'],
+ ['beast-lion','🦁','conic-gradient(from 0deg,#ffe9a8,#e07a2f,#8a4b12,#ffd60a,#ffe9a8)'],
+ ['vip-beast-king','👹','conic-gradient(from 0deg,#ffd60a,#9d0208,#111,#7209b7,#ffd60a)'],
+ ['silver','👑','conic-gradient(from 0deg,#f8f9fa,#adb5bd,#e9ecef,#6c757d,#f8f9fa)'],
+ ['bronze','🏅','conic-gradient(from 0deg,#e6b88a,#b5651d,#8c4a12,#cd7f32,#e6b88a)'],
+ ['rose','🌹','conic-gradient(from 0deg,#ffd6e8,#ff5d8f,#c9184a,#ff8fab,#ffd6e8)'],
+ ['ocean','🌊','conic-gradient(from 0deg,#caf0f8,#00b4d8,#0077b6,#48cae4,#caf0f8)'],
+ ['forest2','🌲','conic-gradient(from 0deg,#b7e4c7,#40916c,#1b4332,#74c69d,#b7e4c7)'],
+ ['sunset2','🌅','conic-gradient(from 0deg,#ffd60a,#f77f00,#d62828,#7b1e5a,#ffd60a)'],
+ ['lavender','💜','conic-gradient(from 0deg,#e0c3fc,#9d4edd,#5a189a,#c77dff,#e0c3fc)'],
+ ['cat','🐱','conic-gradient(from 0deg,#ffd6a5,#ff9e5e,#e07a2f,#ffcf9e,#ffd6a5)'],
+ ['panda','🐼','conic-gradient(from 0deg,#ffffff,#495057,#111,#868e96,#ffffff)'],
+ ['star2','⭐','conic-gradient(from 0deg,#fff3b0,#ffd60a,#4361ee,#ffd60a,#fff3b0)'],
+ ['moon2','🌙','conic-gradient(from 0deg,#e9ecef,#6c7a89,#232946,#adb5bd,#e9ecef)'],
+ ['rocket2','🚀','conic-gradient(from 0deg,#caf0f8,#4361ee,#e63946,#ffd60a,#caf0f8)'],
+ ['emerald2','💚','conic-gradient(from 0deg,#b7f7d4,#0e7c61,#064e3b,#2ee66b,#b7f7d4)'],
+ ['ruby2','♦️','conic-gradient(from 0deg,#ffc2d1,#c9184a,#590d22,#ff5d8f,#ffc2d1)'],
+ ['sapphire2','🔷','conic-gradient(from 0deg,#caf0f8,#1d6fe0,#0b2a5b,#4cc9f0,#caf0f8)'],
+ ['rainbow2','🌈','conic-gradient(from 0deg,#e63946,#f77f00,#ffd60a,#2a9d4a,#1d6fe0,#7b2cbf,#e63946)'],
+ ['vip-aurora','🌌','conic-gradient(from 0deg,#00f5d4,#4361ee,#b5179e,#ffd60a,#00f5d4)'],
+ ['vip-onyx','🖤','conic-gradient(from 0deg,#ffd60a,#111,#8a6400,#222,#ffd60a)'],
  ['falcon-king','🦅','conic-gradient(from 0deg,#fff3c4,#ffd60a,#8a5a00,#ffe27a,#fff3c4)'],
  ['legendary-king','⚜️','conic-gradient(from 0deg,#ffffff,#ffd60a,#7b1e5a,#ffd60a,#ffffff)'],
  ['dice-king','🎲','conic-gradient(from 0deg,#e63946,#ffd60a,#2a9d4a,#1d6fe0,#e63946)'],
@@ -1093,11 +1181,19 @@ function frameStyle(id){
   var s=String(id||'').toLowerCase();
   if(!s||s.indexOf('none')>-1)return null;
   for(var i=0;i<FRAME_STYLES.length;i++)if(s.indexOf(FRAME_STYLES[i][0])>-1)
-    return{crest:FRAME_STYLES[i][1],bg:FRAME_STYLES[i][2]};
-  return{crest:'⭐',bg:'conic-gradient(from 0deg,#ffd60a,#ffb703,#b97e00,#ffd60a)'};
+    var k=FRAME_STYLES[i][0];
+    var decor=/falcon|phoenix|angel|wing|aurora/.test(k)?['🪽','💎']
+      :/dragon|devil|dark|onyx|beast|wolf|tiger|lion|shark|snake/.test(k)?['🔱','💎']
+      :/royal|king|champion|crown|gold|throne|legendary/.test(k)?['⚜️','👑']
+      :/diamond|emerald|ruby|sapphire|ice|crystal/.test(k)?['💎','✨']
+      :/rose|lavender|forest|cat|panda/.test(k)?['✨','💎']
+      :/moon|star|galaxy|rainbow|neon|rocket/.test(k)?['✨','⭐']
+      :['✨','💎'];
+    return{crest:FRAME_STYLES[i][1],bg:FRAME_STYLES[i][2],decor:decor};
+  return{crest:'👑',bg:'conic-gradient(from 0deg,#ffd60a,#ffb703,#b97e00,#ffd60a)',decor:['⚜️','💎']};
 }
 var PIECE_IMAGE_SETS=['glossy','monster','animal','ball3d','nightmare','skull','demon','princess'];
-var PIECE_EMOJI={hearts:'❤️',heart:'❤️',football:'⚽',roses:'🌹',rose:'🌹',butterflies:'🦋',butterfly:'🦋',
+var PIECE_EMOJI={'strawberries':'🍓','lemons':'🍋','oranges':'🍊','watermelons':'🍉','grapes':'🍇','pineapples':'🍍','cupcakes':'🧁','cats':'🐱','pandas':'🐼','turtles':'🐢','basketballs':'🏀','tennis':'🎾','stars':'⭐','moons':'🌙','suns':'☀️','rainbows':'🌈','music':'🎵','guitars':'🎸','cameras':'📷','balloons':'🎈','gifts':'🎁','icecream':'🍦','pizzas':'🍕','burgers':'🍔','vip-crystals':'🔮','vip-phoenix':'🦚',hearts:'❤️',heart:'❤️',football:'⚽',roses:'🌹',rose:'🌹',butterflies:'🦋',butterfly:'🦋',
  bees:'🐝',bee:'🐝',donuts:'🍩',donut:'🍩',coffee:'☕',owls:'🦉',owl:'🦉',foxes:'🦊',fox:'🦊',
  cars:'🚗',car:'🚗',planes:'✈️',plane:'✈️',ships:'🚢',ship:'🚢',rockets:'🚀',rocket:'🚀',
  robots:'🤖',robot:'🤖',ninja:'🥷',pirates:'🏴‍☠️',pirate:'🏴‍☠️',knights:'⚔️',knight:'⚔️',
@@ -1105,6 +1201,7 @@ var PIECE_EMOJI={hearts:'❤️',heart:'❤️',football:'⚽',roses:'🌹',rose
  camels:'🐪',camel:'🐪','golden-keys':'🗝️',keys:'🗝️',key:'🗝️',crowns:'👑',crown:'👑',
  dragons:'🐉',dragon:'🐉',lamps:'🪔',lamp:'🪔',falcons:'🦅',falcon:'🦅',sadu:'🧶'};
 function pieceInfo(pieceId){
+  if(ZE_PIECE_KIND[pieceId])return{kind:'ze',id:pieceId};
   var s=String(pieceId||'glossy').toLowerCase().replace(/^piece[-_]/,'');
   for(var i=0;i<PIECE_IMAGE_SETS.length;i++)
     if(s===PIECE_IMAGE_SETS[i]||s.indexOf(PIECE_IMAGE_SETS[i])===0)return{kind:'img',set:PIECE_IMAGE_SETS[i]};
@@ -1119,6 +1216,7 @@ function tokenImgSrc(set,color){
 }
 function pieceInnerHTML(pieceId,color){
   var info=pieceInfo(pieceId);
+  if(info.kind==='ze')return '<img src="/assets/'+info.id+'.webp" alt="" style="width:100%;height:100%;max-width:none;object-fit:cover;border-radius:50%;display:block">';
   if(info.kind==='img')return '<img src="'+tokenImgSrc(info.set,color)+'" alt="">';
   return '<span>'+info.emoji+'</span>';
 }
@@ -1127,6 +1225,522 @@ function pieceDiscHTML(pieceId,color,size){
   var st='background:'+(COLOR_HEX[color]||'#888')+(size?';width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*0.58)+'px':'');
   return '<span class="piece-disc" style="'+st+'">'+pieceInnerHTML(pieceId,color)+'</span>';
 }
+/*ZE-ORIGINAL-START*/
+/* ===== تصاميم ZE الأصلية (مرسومة برمجياً SVG داخل الكود — بدون ملفات صور) ===== */
+var ZE_UID=0;
+function zeUid(p){return p+(++ZE_UID)}
+function zeStarPts(cx,cy,r,rot){var pts=[],i,a,rr;for(i=0;i<10;i++){a=(rot||-90)*Math.PI/180+i*Math.PI/5;rr=i%2?r*0.46:r;pts.push((cx+rr*Math.cos(a)).toFixed(1)+','+(cy+rr*Math.sin(a)).toFixed(1))}return pts.join(' ')}
+function zeStar(cx,cy,r,fill,stroke){return '<polygon points="'+zeStarPts(cx,cy,r)+'" fill="'+fill+'"'+(stroke?' stroke="'+stroke+'" stroke-width="2" stroke-linejoin="round"':'')+'/>'}
+function zeDia(cx,cy,w,h,fill,op){cx=+cx;cy=+cy;w=+w;h=+h;return '<polygon points="'+cx+','+(cy-h/2)+' '+(cx+w/2)+','+cy+' '+cx+','+(cy+h/2)+' '+(cx-w/2)+','+cy+'" fill="'+fill+'"'+(op!=null?' opacity="'+op+'"':'')+'/>'}
+function zeGem(cx,cy,s,fill){cx=+cx;cy=+cy;s=+s;return '<polygon points="'+(cx-s)+','+(cy-s*0.4)+' '+(cx-s*0.45)+','+(cy-s)+' '+(cx+s*0.45)+','+(cy-s)+' '+(cx+s)+','+(cy-s*0.4)+' '+cx+','+(cy+s)+'" fill="'+fill+'" stroke="rgba(20,8,40,.5)" stroke-width="1.2" stroke-linejoin="round"/>'
+ +'<polygon points="'+(cx-s*0.45)+','+(cy-s)+' '+(cx+s*0.45)+','+(cy-s)+' '+(cx+s*0.55)+','+(cy-s*0.4)+' '+(cx-s*0.55)+','+(cy-s*0.4)+'" fill="#ffffff" opacity=".38"/>'
+ +'<polygon points="'+(cx-s)+','+(cy-s*0.4)+' '+(cx-s*0.55)+','+(cy-s*0.4)+' '+cx+','+(cy+s)+'" fill="#000000" opacity=".20"/>'
+ +'<polygon points="'+(cx+s*0.55)+','+(cy-s*0.4)+' '+(cx+s)+','+(cy-s*0.4)+' '+cx+','+(cy+s)+'" fill="#ffffff" opacity=".16"/>'
+ +'<polyline points="'+(cx-s)+','+(cy-s*0.4)+' '+(cx+s)+','+(cy-s*0.4)+'" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.1"/>'
+ +zeSparkle(cx-s*0.42,cy-s*0.62,s*0.34,'#ffffff',0.9)}
+function zeGrad(id,stops,radial){var s='';for(var i=0;i<stops.length;i++)s+='<stop offset="'+stops[i][0]+'" stop-color="'+stops[i][1]+'"/>';
+  return radial?'<radialGradient id="'+id+'" cx="38%" cy="32%" r="85%">'+s+'</radialGradient>'
+    :'<linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1">'+s+'</linearGradient>'}
+function zeLightGrad(id){return '<linearGradient id="'+id+'" x1="0" y1="0" x2="0.7" y2="1">'
+  +'<stop offset="0" stop-color="#ffffff" stop-opacity=".42"/><stop offset=".38" stop-color="#ffffff" stop-opacity=".06"/>'
+  +'<stop offset=".72" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".30"/></linearGradient>'}
+function zeSparkle(x,y,r,fill,op){return '<path d="M'+x+','+(y-r)+' Q'+(x+r*0.16)+','+(y-r*0.16)+' '+(x+r)+','+y
+  +' Q'+(x+r*0.16)+','+(y+r*0.16)+' '+x+','+(y+r)+' Q'+(x-r*0.16)+','+(y+r*0.16)+' '+(x-r)+','+y
+  +' Q'+(x-r*0.16)+','+(y-r*0.16)+' '+x+','+(y-r)+'Z" fill="'+fill+'"'+(op!=null?' opacity="'+op+'"':'')+'/>'}
+function zeBeads(cx,cy,r,n,rad,fill,fill2){var h='',i,a;for(i=0;i<n;i++){a=i/n*Math.PI*2-Math.PI/2;
+  var x=(cx+r*Math.cos(a)).toFixed(1),y=(cy+r*Math.sin(a)).toFixed(1);
+  h+='<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="'+(i%2&&fill2?fill2:fill)+'" stroke="rgba(20,8,40,.45)" stroke-width="0.7"/>'
+    +'<circle cx="'+(x-rad*0.32)+'" cy="'+(y-rad*0.36)+'" r="'+(rad*0.34)+'" fill="#ffffff" opacity=".75"/>'}return h}
+
+/* ---------- النرد الأصلي ---------- */
+var ZE_DICE={
+ 'ze-d-sadu-night':{g:['#3a0d2e','#7a0c1d','#14081f'],pip:'#ffd60a',acc:'#f5e6c8',motif:'sadu'},
+ 'ze-d-palm':{g:['#b8f1cc','#2a9d4a','#0d4d26'],pip:'#fff7d6',acc:'#0d4d26',motif:'palm'},
+ 'ze-d-falcon':{g:['#ffe9a8','#d99a35','#7a4a12'],pip:'#3a2410',acc:'#5c3a10',motif:'falcon'},
+ 'ze-d-pearl':{g:['#d9fbff','#7fd4e8','#1d6f8a'],pip:'#0b4f6c',acc:'#eafcff',motif:'pearl'},
+ 'ze-d-coffee':{g:['#f3e2c2','#c99a5b','#6f4423'],pip:'#3e2723',acc:'#8a5a2b',motif:'dallah'},
+ 'ze-d-moon':{g:['#2b2a6e','#171244','#07051f'],pip:'#ffe9a8',acc:'#ffd60a',motif:'moon'},
+ 'ze-d-star':{g:['#123a6e','#0b1e4b','#050d26'],pip:'#ffd60a',acc:'#ffe9a8',motif:'star'},
+ 'ze-d-camel':{g:['#ffe3ae','#e8a04c','#9c5a1e'],pip:'#4a2c14',acc:'#7a4416',motif:'camel'},
+ 'ze-d-oasis':{g:['#a8f0e0','#2a9d8f','#0d4d44'],pip:'#eaffea',acc:'#083b34',motif:'oasis'},
+ 'ze-d-ruby':{g:['#ff8fab','#c9184a','#590d22'],pip:'#ffe3ec',acc:'#ffd60a',motif:'ruby'},
+ 'ze-d-goldze':{g:['#fff3b0','#ffd60a','#a87400'],pip:'#5c4300',acc:'#7a5600',motif:'goldze'},
+ 'ze-d-galaxyze':{g:['#3a1c71','#1b1035','#07031a'],pip:'#ffffff',acc:'#ffd60a',motif:'galaxy'}
+};
+function zePalmMotif(x,y,s,trunk,leaf,dates){
+  var h='<path d="M'+x+','+(y+22*s)+' Q'+(x+3*s)+','+(y+4*s)+' '+(x-1*s)+','+(y-8*s)+'" fill="none" stroke="'+trunk+'" stroke-width="'+(4.5*s)+'" stroke-linecap="round"/>';
+  var angs=[-165,-125,-85,-45,-8,25],i,a,ex,ey,mx,my;
+  for(i=0;i<angs.length;i++){a=angs[i]*Math.PI/180;ex=x-1*s+24*s*Math.cos(a);ey=y-10*s+17*s*Math.sin(a)+7*s;
+    mx=x-1*s+14*s*Math.cos(a);my=y-10*s+15*s*Math.sin(a)-4*s;
+    h+='<path d="M'+(x-1*s)+','+(y-10*s)+' Q'+mx.toFixed(1)+','+my.toFixed(1)+' '+ex.toFixed(1)+','+ey.toFixed(1)+'" fill="none" stroke="'+leaf+'" stroke-width="'+(3.4*s)+'" stroke-linecap="round"/>'}
+  for(i=0;i<angs.length;i++){a=angs[i]*Math.PI/180;ex=x-1*s+21*s*Math.cos(a);ey=y-11.5*s+15*s*Math.sin(a)+6*s;
+    mx=x-1*s+12*s*Math.cos(a);my=y-11.5*s+13*s*Math.sin(a)-4*s;
+    h+='<path d="M'+(x-1*s)+','+(y-11*s)+' Q'+mx.toFixed(1)+','+my.toFixed(1)+' '+ex.toFixed(1)+','+ey.toFixed(1)+'" fill="none" stroke="'+leaf+'" stroke-width="'+(1.5*s)+'" stroke-linecap="round" opacity=".55"/>'}
+  h+='<path d="M'+(x-2.6*s)+','+(y+12*s)+' q3.4,'+(1.6*s)+' 6.8,0 M'+(x-2.2*s)+','+(y+4*s)+' q3,'+(1.5*s)+' 6,0" fill="none" stroke="'+trunk+'" stroke-width="'+(1.3*s)+'" opacity=".7"/>'
+   +'<circle cx="'+(x-5*s)+'" cy="'+(y-5*s)+'" r="'+(3*s)+'" fill="'+dates+'"/><circle cx="'+(x+3*s)+'" cy="'+(y-4*s)+'" r="'+(3*s)+'" fill="'+dates+'"/><circle cx="'+(x-1*s)+'" cy="'+(y-1*s)+'" r="'+(2.6*s)+'" fill="'+dates+'"/>';
+  return h;
+}
+function zeFalconHead(x,y,s,hood,face,beak){
+  return '<path d="M'+(x-17*s)+','+(y+16*s)+' Q'+(x-20*s)+','+(y-14*s)+' '+x+','+(y-20*s)+' Q'+(x+20*s)+','+(y-14*s)+' '+(x+17*s)+','+(y+16*s)+' Q'+x+','+(y+8*s)+' '+(x-17*s)+','+(y+16*s)+'Z" fill="'+hood+'"/>'
+   +'<path d="M'+(x-11*s)+','+(y+10*s)+' Q'+(x-12*s)+','+(y-10*s)+' '+x+','+(y-13*s)+' Q'+(x+12*s)+','+(y-10*s)+' '+(x+11*s)+','+(y+10*s)+' Q'+(x+5*s)+','+(y+16*s)+' '+x+','+(y+16*s)+' Q'+(x-5*s)+','+(y+16*s)+' '+(x-11*s)+','+(y+10*s)+'Z" fill="'+face+'"/>'
+   +'<path d="M'+(x-11*s)+','+(y-6*s)+' L'+(x-3*s)+','+(y-3*s)+' M'+(x+11*s)+','+(y-6*s)+' L'+(x+3*s)+','+(y-3*s)+'" stroke="#2b1a08" stroke-width="'+(2.4*s)+'" stroke-linecap="round"/>'
+   +'<circle cx="'+(x-6*s)+'" cy="'+(y-1*s)+'" r="'+(2.5*s)+'" fill="#1c1206"/><circle cx="'+(x+6*s)+'" cy="'+(y-1*s)+'" r="'+(2.5*s)+'" fill="#1c1206"/>'
+   +'<path d="M'+(x-4.5*s)+','+(y+3*s)+' Q'+x+','+(y+1*s)+' '+(x+4.5*s)+','+(y+3*s)+' Q'+(x+3*s)+','+(y+10*s)+' '+x+','+(y+13*s)+' Q'+(x-3*s)+','+(y+10*s)+' '+(x-4.5*s)+','+(y+3*s)+'Z" fill="'+beak+'"/>'
+   +'<path d="M'+x+','+(y+10*s)+' Q'+(x+1*s)+','+(y+14*s)+' '+(x-2*s)+','+(y+15*s)+'" fill="none" stroke="#2b1a08" stroke-width="'+(1.8*s)+'" stroke-linecap="round"/>'
+   +'<path d="M'+(x-15*s)+','+(y+2*s)+' q3,'+(4*s)+' 1,'+(9*s)+' M'+(x+15*s)+','+(y+2*s)+' q-3,'+(4*s)+' -1,'+(9*s)+' M'+(x-13*s)+','+(y-8*s)+' q2,'+(4*s)+' 0,'+(8*s)+' M'+(x+13*s)+','+(y-8*s)+' q-2,'+(4*s)+' 0,'+(8*s)+'" fill="none" stroke="rgba(255,233,168,.5)" stroke-width="'+(1.5*s)+'" stroke-linecap="round"/>'
+   +'<circle cx="'+(x-6*s)+'" cy="'+(y-1*s)+'" r="'+(3.4*s)+'" fill="none" stroke="#c99700" stroke-opacity=".8" stroke-width="'+(1.3*s)+'"/><circle cx="'+(x+6*s)+'" cy="'+(y-1*s)+'" r="'+(3.4*s)+'" fill="none" stroke="#c99700" stroke-opacity=".8" stroke-width="'+(1.3*s)+'"/>'
+   +zeSparkle(x-8*s,y-13*s,2.6*s,'#ffe9a8',0.85);
+}
+function zeDallah(x,y,s,body,trim){
+  return '<path d="M'+(x-5*s)+','+(y-13*s)+' L'+(x-22*s)+','+(y-25*s)+' L'+(x-19*s)+','+(y-15*s)+' Q'+(x-11*s)+','+(y-11*s)+' '+(x-7*s)+','+(y-6*s)+'Z" fill="'+body+'" stroke="'+trim+'" stroke-width="'+(1.4*s)+'" stroke-linejoin="round"/>'
+   +'<path d="M'+(x-9*s)+','+(y+18*s)+' Q'+(x-14*s)+','+(y+2*s)+' '+(x-6*s)+','+(y-9*s)+' L'+(x+7*s)+','+(y-9*s)+' Q'+(x+15*s)+','+(y+2*s)+' '+(x+10*s)+','+(y+18*s)+'Z" fill="'+body+'" stroke="'+trim+'" stroke-width="'+(1.4*s)+'" stroke-linejoin="round"/>'
+   +'<path d="M'+(x+8*s)+','+(y-7*s)+' Q'+(x+21*s)+','+(y-4*s)+' '+(x+18*s)+','+(y+8*s)+' Q'+(x+16*s)+','+(y+15*s)+' '+(x+10*s)+','+(y+14*s)+'" fill="none" stroke="'+body+'" stroke-width="'+(3.6*s)+'" stroke-linecap="round"/>'
+   +'<path d="M'+(x-6*s)+','+(y-9*s)+' Q'+x+','+(y-17*s)+' '+(x+7*s)+','+(y-9*s)+'Z" fill="'+trim+'"/><circle cx="'+x+'" cy="'+(y-18*s)+'" r="'+(2.6*s)+'" fill="'+trim+'"/>'
+   +'<path d="M'+(x-11*s)+','+(y+8*s)+' Q'+x+','+(y+12*s)+' '+(x+12*s)+','+(y+8*s)+'" fill="none" stroke="'+trim+'" stroke-width="'+(2.6*s)+'"/>'
+   +zeDia(x,y+2*s,7*s,9*s,trim)
+   +zeDia(x-8*s,y+3*s,4.4*s,6*s,trim)+zeDia(x+8*s,y+3*s,4.4*s,6*s,trim)
+   +'<path d="M'+(x-11*s)+','+(y+13*s)+' Q'+x+','+(y+16.5*s)+' '+(x+12*s)+','+(y+13*s)+'" fill="none" stroke="'+trim+'" stroke-width="'+(1.8*s)+'"/>'
+   +'<path d="M'+(x-8*s)+','+(y-4*s)+' Q'+(x-11*s)+','+(y+5*s)+' '+(x-8*s)+','+(y+14*s)+'" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="'+(2*s)+'" stroke-linecap="round"/>'
+   +zeSparkle(x+13*s,y-13*s,3*s,'#ffe9a8',0.9);
+}
+function zeCamelHead(x,y,s,fur,dark,trim){
+  return '<path d="M'+(x-13*s)+','+(y+24*s)+' Q'+(x-12*s)+','+(y+2*s)+' '+(x-6*s)+','+(y-8*s)+' Q'+(x-16*s)+','+(y-13*s)+' '+(x-13*s)+','+(y-19*s)+' Q'+(x-8*s)+','+(y-24*s)+' '+(x-1*s)+','+(y-21*s)+' L'+(x+14*s)+','+(y-15*s)+' Q'+(x+21*s)+','+(y-12*s)+' '+(x+19*s)+','+(y-6*s)+' Q'+(x+17*s)+','+(y-1*s)+' '+(x+10*s)+','+(y-2*s)+' L'+(x+2*s)+','+(y-4*s)+' Q'+(x+4*s)+','+(y+8*s)+' '+(x+7*s)+','+(y+24*s)+'Z" fill="'+fur+'"/>'
+   +'<ellipse cx="'+(x-10*s)+'" cy="'+(y-20*s)+'" rx="'+(3.4*s)+'" ry="'+(5*s)+'" fill="'+fur+'" transform="rotate(-18 '+(x-10*s)+' '+(y-20*s)+')"/>'
+   +'<ellipse cx="'+(x-10*s)+'" cy="'+(y-20*s)+'" rx="'+(1.6*s)+'" ry="'+(3*s)+'" fill="'+dark+'" transform="rotate(-18 '+(x-10*s)+' '+(y-20*s)+')"/>'
+   +'<circle cx="'+(x+1*s)+'" cy="'+(y-14*s)+'" r="'+(2.3*s)+'" fill="#241305"/><path d="M'+(x-2*s)+','+(y-17*s)+' Q'+(x+1*s)+','+(y-18.5*s)+' '+(x+4*s)+','+(y-17*s)+'" fill="none" stroke="#241305" stroke-width="'+(1.6*s)+'" stroke-linecap="round"/>'
+   +'<ellipse cx="'+(x+16*s)+'" cy="'+(y-10*s)+'" rx="'+(1.8*s)+'" ry="'+(1.2*s)+'" fill="'+dark+'"/>'
+   +'<path d="M'+(x+9*s)+','+(y-3*s)+' Q'+(x+14*s)+','+(y-1*s)+' '+(x+18*s)+','+(y-4*s)+'" fill="none" stroke="'+dark+'" stroke-width="'+(1.7*s)+'" stroke-linecap="round"/>'
+   +'<path d="M'+(x-11*s)+','+(y+12*s)+' Q'+(x-2*s)+','+(y+16*s)+' '+(x+7*s)+','+(y+12*s)+'" fill="none" stroke="'+trim+'" stroke-width="'+(4*s)+'"/>'
+   +zeDia(x-2*s,y+17*s,6*s,8*s,trim)
+   +'<path d="M'+(x-4*s)+','+(y-20*s)+' Q'+(x+4*s)+','+(y-14*s)+' '+(x+13*s)+','+(y-13*s)+'" fill="none" stroke="#7a4416" stroke-width="'+(2.4*s)+'"/>'
+   +'<path d="M'+(x+2*s)+','+(y-6*s)+' v'+(6*s)+' M'+(x-8*s)+','+(y+15*s)+' v'+(5*s)+' M'+(x+4*s)+','+(y+15*s)+' v'+(5*s)+'" stroke="'+trim+'" stroke-width="'+(2*s)+'" stroke-linecap="round"/>'
+   +'<circle cx="'+(x+2*s)+'" cy="'+y+'" r="'+(1.9*s)+'" fill="#ffd60a"/><circle cx="'+(x-8*s)+'" cy="'+(y+21*s)+'" r="'+(1.9*s)+'" fill="#ffd60a"/><circle cx="'+(x+4*s)+'" cy="'+(y+21*s)+'" r="'+(1.9*s)+'" fill="#ffd60a"/>';
+}
+function zeDiceMotif(kind,acc){
+  switch(kind){
+   case 'sadu':return zeDia(50,30,20,24,'#c99700')+zeDia(50,30,11,14,'#7a0c1d')+zeDia(50,52,24,28,'#f5e6c8')+zeDia(50,52,14,17,'#c9184a')+zeDia(50,52,6,8,'#ffd60a')+zeDia(50,74,18,21,'#c99700')+zeDia(50,74,9,11,'#14081f');
+   case 'palm':return zePalmMotif(50,52,1.05,'#6f4423','#0d6e33','#f77f00')+'<ellipse cx="50" cy="78" rx="20" ry="5" fill="#e9c46a" opacity=".85"/>';
+   case 'falcon':return zeFalconHead(50,52,1.15,'#5c3a10','#f2d492','#f4b400');
+   case 'pearl':return '<path d="M26,58 Q50,30 74,58 Q50,48 26,58Z" fill="#f4a9c0"/><path d="M26,62 Q50,88 74,62 Q50,72 26,62Z" fill="#e77fa2"/><circle cx="50" cy="54" r="15" fill="#fdf6e9" stroke="#d9c8a8" stroke-width="1.5"/><circle cx="44" cy="48" r="4.5" fill="#ffffff" opacity=".9"/>'+zeStar(72,30,6,'#ffffff');
+   case 'dallah':return zeDallah(50,54,1.1,'#a87400','#5c3a10');
+   case 'moon':return '<path d="M64,26 A27,27 0 1,0 64,78 A21,21 0 1,1 64,26Z" fill="#ffd60a"/>'+zeStar(68,34,8,'#ffe9a8')+zeStar(76,58,5,'#ffffff')+zeStar(30,24,4,'#ffffff');
+   case 'star':return zeStar(50,50,26,'#ffd60a','#b97e00')+zeStar(50,50,15,'#ffe9a8')+zeStar(24,26,5,'#ffffff')+zeStar(78,72,5,'#ffffff')+zeStar(76,24,4,'#a8e6ff');
+   case 'camel':return zeCamelHead(50,50,1.05,'#d99a5b','#8a5a2b','#c9184a');
+   case 'oasis':return zePalmMotif(42,48,0.85,'#6f4423','#0d6e33','#f77f00')+'<circle cx="70" cy="30" r="8" fill="#ffd60a"/><path d="M22,74 Q32,67 42,74 T62,74 T82,74" fill="none" stroke="#caf0f8" stroke-width="4" stroke-linecap="round"/><path d="M28,83 Q38,77 48,83 T68,83" fill="none" stroke="#90e0ef" stroke-width="3.4" stroke-linecap="round"/>';
+   case 'ruby':return '<polygon points="50,24 74,42 50,80 26,42" fill="#e0115f" stroke="#ffd60a" stroke-width="2" stroke-linejoin="round"/><polygon points="50,24 62,42 50,80 38,42" fill="#ff5d8f"/><polygon points="26,42 74,42 62,42 38,42" fill="#ffb3c6" opacity=".8"/><polyline points="26,42 74,42" stroke="#ffe3ec" stroke-width="1.6"/>';
+   case 'goldze':return '<path d="M30,36 L37,18 L46,30 L50,14 L54,30 L63,18 L70,36Z" fill="#a87400" stroke="#7a5600" stroke-width="1.6" stroke-linejoin="round"/><rect x="29" y="35" width="42" height="6" rx="3" fill="#8a6400"/>'+zeGem(50,28,4.5,'#c9184a')
+     +'<text x="50" y="70" text-anchor="middle" font-size="27" font-weight="900" font-family="Arial,sans-serif" fill="#5c4300" letter-spacing="1">ZE</text>';
+   case 'galaxy':return '<circle cx="50" cy="34" r="13" fill="#7209b7"/><path d="M38,28 Q50,20 62,28 Q50,34 38,28Z" fill="#b197fc"/>'
+     +'<ellipse cx="50" cy="37" rx="21" ry="6" fill="none" stroke="#ffd60a" stroke-width="2.6" transform="rotate(-14 50 37)"/>'
+     +zeStar(26,24,5,'#ffffff')+zeStar(74,22,6,'#ffd60a')+zeStar(78,64,4,'#a8e6ff')+zeStar(22,66,4,'#ffb3c6')
+     +'<text x="50" y="74" text-anchor="middle" font-size="19" font-weight="900" font-family="Arial,sans-serif" fill="#ffd60a" letter-spacing="2">ZE</text>';
+  }
+  return '';
+}
+function zeDiceSVG(id,value){
+  var d=ZE_DICE[id];if(!d)return '';
+  var gid=zeUid('zdg'),pid=zeUid('zdp'),cid=zeUid('zdc'),lid=zeUid('zdl'),v=value;
+  var pat='',i,j;
+  for(i=0;i<5;i++)for(j=0;j<5;j++)pat+=zeDia(14+i*18,14+j*18,7,7,d.acc,0.07);
+  var h='<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block" aria-hidden="true"><defs>'
+    +zeGrad(gid,[[0,d.g[0]],[0.42,d.g[1]],[0.78,d.g[1]],[1,d.g[2]]])
+    +'<radialGradient id="'+pid+'" cx="34%" cy="28%" r="85%">'
+    +'<stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".42" stop-color="'+d.pip+'"/>'
+    +'<stop offset=".82" stop-color="'+d.pip+'"/><stop offset="1" stop-color="#000000" stop-opacity=".55"/></radialGradient>'
+    +zeLightGrad(lid)
+    +'<clipPath id="'+cid+'"><rect x="1.5" y="1.5" width="97" height="97" rx="16"/></clipPath></defs>'
+    +'<rect x="1.5" y="1.5" width="97" height="97" rx="16" fill="url(#'+gid+')"/>'
+    +'<g clip-path="url(#'+cid+')">'+pat
+    +'<ellipse cx="50" cy="86" rx="30" ry="8" fill="#000000" opacity=".22"/>';
+  if(v===1){
+    h+='<circle cx="50" cy="50" r="31" fill="'+d.pip+'" opacity=".20"/>'
+      +'<circle cx="50" cy="50" r="31" fill="none" stroke="'+d.pip+'" stroke-width="2.6"/>'
+      +'<circle cx="50" cy="50" r="27.5" fill="none" stroke="'+d.acc+'" stroke-width="1.2" opacity=".8"/>'
+      +zeBeads(50,50,31,16,1.9,d.acc,d.pip)
+      +zeDiceMotif(d.motif,d.acc);
+  }else{
+    h+='<g opacity=".96">'+zeDiceMotif(d.motif,d.acc)+'</g>';
+  }
+  h+='<polygon points="0,0 62,0 26,100 0,100" fill="#ffffff" opacity=".10"/>'
+    +'<rect x="1.5" y="1.5" width="97" height="97" rx="16" fill="url(#'+lid+')"/></g>'
+    +'<rect x="2.2" y="2.2" width="95.6" height="95.6" rx="15.4" fill="none" stroke="'+d.acc+'" stroke-width="2.2"/>'
+    +'<rect x="6.4" y="6.4" width="87.2" height="87.2" rx="12" fill="none" stroke="'+d.acc+'" stroke-width="1.1" opacity=".65"/>'
+    +'<path d="M6,20 Q6,6 20,6 M80,6 Q94,6 94,20 M94,80 Q94,94 80,94 M20,94 Q6,94 6,80" fill="none" stroke="'+d.acc+'" stroke-width="2.6" stroke-linecap="round"/>'
+    +zeDia(13,13,8,8,d.acc,0.95)+zeDia(87,13,8,8,d.acc,0.95)+zeDia(13,87,8,8,d.acc,0.95)+zeDia(87,87,8,8,d.acc,0.95)
+    +zeSparkle(84,18,4.6,'#ffffff',0.85);
+  if(v!==1){
+    PIP_POS[v].forEach(function(p){
+      h+='<circle cx="'+p[0]+'" cy="'+(p[1]+1.8)+'" r="9.6" fill="#000000" opacity=".30"/>'
+        +'<circle class="ze-pip" cx="'+p[0]+'" cy="'+p[1]+'" r="9.6" fill="url(#'+pid+')" stroke="rgba(15,6,30,.6)" stroke-width="2"/>'
+        +'<circle cx="'+(p[0]-3.2)+'" cy="'+(p[1]-3.6)+'" r="2.7" fill="#ffffff" opacity=".55"/>';
+    });
+  }
+  return h+'</svg>';
+}
+
+/* ---------- القطع الأصلية (بدون أبيض — تملأ الدائرة — ملوّنة بلون اللاعب) ---------- */
+var ZE_PAL={
+ red:{main:'#e63946',dark:'#7f1d2c',light:'#ff8fa3',bg1:'#a4133c',bg2:'#4a0a1e'},
+ green:{main:'#2a9d4a',dark:'#0d4d26',light:'#7bf1a8',bg1:'#1b7a43',bg2:'#062e1a'},
+ yellow:{main:'#f4b400',dark:'#8a5a00',light:'#ffd60a',bg1:'#b97e00',bg2:'#4a3200',gold:'#7a4a00'},
+ blue:{main:'#1d6fe0',dark:'#0b2a5b',light:'#7fc4ff',bg1:'#1559b8',bg2:'#071c3d'}
+};
+function zeEyes(x1,x2,y,r,iris){
+  return '<circle cx="'+x1+'" cy="'+y+'" r="'+r+'" fill="#241305"/><circle cx="'+x2+'" cy="'+y+'" r="'+r+'" fill="#241305"/>'
+   +'<circle cx="'+(x1-r*0.32)+'" cy="'+(y-r*0.36)+'" r="'+(r*0.34)+'" fill="'+(iris||'#ffd60a')+'"/>'
+   +'<circle cx="'+(x2-r*0.32)+'" cy="'+(y-r*0.36)+'" r="'+(r*0.34)+'" fill="'+(iris||'#ffd60a')+'"/>';
+}
+function zePieceArt(kind,p){
+  switch(kind){
+   case 'falcon':return '<path d="M14,88 Q6,52 22,34 Q26,62 34,80Z" fill="#4a2c14"/><path d="M86,88 Q94,52 78,34 Q74,62 66,80Z" fill="#4a2c14"/>'
+     +zeFalconHead(50,41,1.5,'#6f4423','#f2d492','#f4b400')
+     +'<path d="M32,86 Q50,74 68,86 L64,98 L36,98Z" fill="#8a5a33"/>'
+     +'<path d="M40,88 l5,5 5,-5 5,5 5,-5" fill="none" stroke="'+p.main+'" stroke-width="3" stroke-linecap="round"/>'
+     +zeGem(50,95,4.5,p.main);
+   case 'camel':return zeCamelHead(46,47,1.62,'#d99a5b','#8a5a2b',p.main)
+     +'<path d="M16,100 Q24,82 50,84 Q78,82 86,100Z" fill="'+p.dark+'"/>'
+     +zeDia(34,92,10,10,p.light)+zeDia(52,92,10,10,p.main)+zeDia(70,92,10,10,p.light);
+   case 'palm':return zePalmMotif(50,54,1.75,'#6f4423','#128a43','#f77f00')
+     +'<ellipse cx="50" cy="94" rx="38" ry="11" fill="#e9c46a"/>'
+     +'<path d="M18,94 Q34,87 50,94 T82,94" fill="none" stroke="'+p.main+'" stroke-width="3.4" stroke-linecap="round"/>'
+     +zeStar(84,20,6,p.light)+zeStar(15,28,4.5,p.light);
+   case 'dallah':return zeDallah(47,54,1.68,p.gold||'#c99700',p.dark)
+     +'<path d="M74,86 h15 l-2.5,10 h-10Z" fill="'+p.main+'"/><path d="M76,82 q5,-6 11,0" fill="none" stroke="#f2d492" stroke-width="2.6" stroke-linecap="round"/>'
+     +zeStar(18,20,5,p.light)+zeStar(84,16,4,p.light);
+   case 'moon':return '<path d="M70,12 A42,42 0 1,0 70,90 A33,33 0 1,1 70,12Z" fill="#f4b400" stroke="#b97e00" stroke-width="2"/>'
+     +'<path d="M38,42 q5,4 10,0" fill="none" stroke="#5c4300" stroke-width="3" stroke-linecap="round"/>'
+     +'<circle cx="34" cy="56" r="5" fill="#f77f00" opacity=".65"/>'
+     +'<path d="M40,62 q5,4 11,1" fill="none" stroke="#5c4300" stroke-width="3" stroke-linecap="round"/>'
+     +zeStar(74,34,13,p.light,'#5c4300')+zeEyes(70,79,33,1.9,'#ffd60a')
+     +'<path d="M14,92 Q26,80 40,88 Q52,78 66,88 Q80,80 90,92 L90,100 L14,100Z" fill="#8a7a5c"/>';
+   case 'star':return zeStar(50,48,44,'#f4b400','#b97e00')+zeStar(50,48,33,'#ffd60a')
+     +zeEyes(41,59,44,3.4)
+     +'<circle cx="35" cy="54" r="4.6" fill="#f77f00" opacity=".7"/><circle cx="65" cy="54" r="4.6" fill="#f77f00" opacity=".7"/>'
+     +'<path d="M42,56 Q50,63 58,56" fill="none" stroke="#5c4300" stroke-width="3" stroke-linecap="round"/>'
+     +'<path d="M38,80 Q50,88 62,80 L58,92 Q50,96 42,92Z" fill="'+p.main+'"/>'+zeGem(50,87,4,p.light);
+   case 'lion':{
+     var mane='',i,a;for(i=0;i<14;i++){a=i/14*Math.PI*2;
+       mane+='<circle cx="'+(50+36*Math.cos(a)).toFixed(1)+'" cy="'+(50+36*Math.sin(a)).toFixed(1)+'" r="13" fill="'+(i%2?'#b85c1e':'#8a4b12')+'"/>'}
+     return mane+'<circle cx="50" cy="50" r="31" fill="#e8a04c"/>'
+      +'<circle cx="27" cy="30" r="8" fill="#c97a2e"/><circle cx="73" cy="30" r="8" fill="#c97a2e"/>'
+      +'<circle cx="27" cy="30" r="4" fill="#7a4416"/><circle cx="73" cy="30" r="4" fill="#7a4416"/>'
+      +zeEyes(40,60,45,3.4)
+      +'<ellipse cx="50" cy="62" rx="14" ry="10" fill="#f2d492"/>'
+      +'<path d="M44,57 Q50,53 56,57 Q54,63 50,63 Q46,63 44,57Z" fill="#7f1d2c"/>'
+      +'<path d="M50,63 v4 M50,67 Q44,72 39,68 M50,67 Q56,72 61,68" fill="none" stroke="#5c3a10" stroke-width="2.4" stroke-linecap="round"/>'
+      +'<path d="M24,60 h13 M26,68 l12,-3 M76,60 H63 M74,68 l-12,-3" stroke="#5c3a10" stroke-width="1.8" stroke-linecap="round"/>'
+      +zeGem(50,24,5,p.main);}
+   case 'owl':return '<path d="M26,26 L20,8 L40,18Z" fill="#5c3a6e"/><path d="M74,26 L80,8 L60,18Z" fill="#5c3a6e"/>'
+     +'<ellipse cx="50" cy="54" rx="36" ry="42" fill="#7a4a8a"/>'
+     +'<path d="M16,46 Q8,74 26,88 Q30,64 28,48Z" fill="'+p.dark+'"/><path d="M84,46 Q92,74 74,88 Q70,64 72,48Z" fill="'+p.dark+'"/>'
+     +'<ellipse cx="50" cy="70" rx="21" ry="24" fill="#f2d492"/>'
+     +'<path d="M36,62 q7,6 14,0 q7,6 14,0 M36,74 q7,6 14,0 q7,6 14,0 M40,86 q5,5 10,0 q5,5 10,0" fill="none" stroke="#c99700" stroke-width="2.6" stroke-linecap="round"/>'
+     +'<circle cx="37" cy="40" r="13" fill="#f2d492"/><circle cx="63" cy="40" r="13" fill="#f2d492"/>'
+     +'<circle cx="37" cy="40" r="8" fill="#f4b400"/><circle cx="63" cy="40" r="8" fill="#f4b400"/>'
+     +zeEyes(37,63,40,4.6)
+     +'<polygon points="44,52 56,52 50,61" fill="#f77f00"/>'
+     +'<path d="M38,96 h9 M53,96 h9" stroke="#f77f00" stroke-width="3.4" stroke-linecap="round"/>';
+   case 'fox':return '<polygon points="24,42 16,8 44,24" fill="#e4572e"/><polygon points="76,42 84,8 56,24" fill="#e4572e"/>'
+     +'<polygon points="26,34 21,15 38,25" fill="#4a2c14"/><polygon points="74,34 79,15 62,25" fill="#4a2c14"/>'
+     +'<path d="M18,44 Q20,18 50,16 Q80,18 82,44 Q82,72 50,92 Q18,72 18,44Z" fill="#f2702e"/>'
+     +'<path d="M18,48 Q34,58 40,74 Q46,86 50,92 Q54,86 60,74 Q66,58 82,48 Q80,76 50,94 Q20,76 18,48Z" fill="#f2d492"/>'
+     +'<path d="M40,22 Q46,12 50,20 Q54,12 60,22 Q54,27 50,25 Q46,27 40,22Z" fill="#c94f16"/>'
+     +zeEyes(37,63,46,3.4)
+     +'<path d="M42,70 Q50,65 58,70 Q56,78 50,78 Q44,78 42,70Z" fill="#241305"/>'
+     +'<path d="M50,78 v4 M50,82 Q44,87 39,83 M50,82 Q56,87 61,83" fill="none" stroke="#5c3a10" stroke-width="2.4" stroke-linecap="round"/>'
+     +'<circle cx="29" cy="60" r="4.4" fill="#c9184a" opacity=".55"/><circle cx="71" cy="60" r="4.4" fill="#c9184a" opacity=".55"/>'
+     +zeGem(50,96,4.2,p.main);
+   case 'turtle':return '<path d="M8,78 Q10,34 50,30 Q88,34 90,78Z" fill="#128a43"/>'
+     +'<path d="M20,74 Q24,44 50,40 Q76,44 80,74Z" fill="#2a9d4a"/>'
+     +'<polygon points="50,44 64,52 64,68 50,76 36,68 36,52" fill="#0d6e33" stroke="#f2d492" stroke-width="2"/>'
+     +'<polygon points="50,52 58,57 58,66 50,71 42,66 42,57" fill="'+p.main+'"/>'
+     +'<circle cx="27" cy="58" r="6" fill="#0d6e33"/><circle cx="73" cy="58" r="6" fill="#0d6e33"/>'
+     +'<rect x="6" y="76" width="88" height="10" rx="5" fill="#f2d492"/>'
+     +'<circle cx="82" cy="52" r="13" fill="#7fbf5a"/><circle cx="86" cy="49" r="2.8" fill="#173d12"/><circle cx="85" cy="48" r="1" fill="#ffd60a"/>'
+     +'<path d="M84,58 Q89,60 92,56" fill="none" stroke="#173d12" stroke-width="2" stroke-linecap="round"/>'
+     +'<ellipse cx="24" cy="90" rx="11" ry="6" fill="#7fbf5a"/><ellipse cx="66" cy="90" rx="11" ry="6" fill="#7fbf5a"/>';
+   case 'dragon':return '<path d="M28,30 Q12,18 14,4 Q28,8 36,20Z" fill="#f2d492"/><path d="M72,30 Q88,18 86,4 Q72,8 64,20Z" fill="#f2d492"/>'
+     +'<path d="M18,52 Q4,44 8,30 Q20,34 26,44Z" fill="'+p.dark+'"/><path d="M82,52 Q96,44 92,30 Q80,34 74,44Z" fill="'+p.dark+'"/>'
+     +'<path d="M24,40 Q26,14 50,12 Q74,14 76,40 Q78,66 64,82 Q50,92 36,82 Q22,66 24,40Z" fill="#128a43"/>'
+     +'<polygon points="38,16 44,4 50,15 56,4 62,16 50,20" fill="#f4b400"/>'
+     +'<ellipse cx="50" cy="68" rx="20" ry="16" fill="#a8d88a"/>'
+     +'<circle cx="42" cy="64" r="3" fill="#0d4d26"/><circle cx="58" cy="64" r="3" fill="#0d4d26"/>'
+     +'<path d="M36,76 Q50,84 64,76" fill="none" stroke="#0d4d26" stroke-width="2.8" stroke-linecap="round"/>'
+     +'<polygon points="40,78 44,78 42,86" fill="#f2d492"/><polygon points="56,78 60,78 58,86" fill="#f2d492"/>'
+     +'<path d="M30,38 L44,44 M70,38 L56,44" stroke="#0d4d26" stroke-width="4" stroke-linecap="round"/>'
+     +zeEyes(38,62,48,3.8,'#f77f00')
+     +'<path d="M28,84 Q14,88 12,98 M72,84 Q86,88 88,98" fill="none" stroke="#b197fc" stroke-width="3" stroke-linecap="round" opacity=".8"/>'
+     +zeGem(50,28,5,p.main);
+   case 'king':return '<path d="M22,100 L30,76 Q50,68 70,76 L78,100Z" fill="'+p.dark+'"/>'
+     +'<path d="M30,76 Q50,68 70,76 L66,86 Q50,80 34,86Z" fill="#f2d492"/>'
+     +zeGem(50,90,5,p.light)
+     +'<path d="M28,44 Q26,82 50,90 Q74,82 72,44 Q64,58 50,58 Q36,58 28,44Z" fill="#8a7a68"/>'
+     +'<circle cx="50" cy="42" r="24" fill="#e8b07d"/>'
+     +'<path d="M34,56 Q42,48 50,55 Q58,48 66,56 Q60,66 50,63 Q40,66 34,56Z" fill="#6e5c4a"/>'
+     +zeEyes(41,59,42,3)
+     +'<path d="M50,44 q4,6 0,9" fill="none" stroke="#b97e4a" stroke-width="2.6" stroke-linecap="round"/>'
+     +'<circle cx="35" cy="52" r="4" fill="#e4572e" opacity=".55"/><circle cx="65" cy="52" r="4" fill="#e4572e" opacity=".55"/>'
+     +'<path d="M28,26 L34,8 L44,20 L50,5 L56,20 L66,8 L72,26Z" fill="#f4b400" stroke="#b97e00" stroke-width="2" stroke-linejoin="round"/>'
+     +'<rect x="27" y="25" width="46" height="7" rx="3" fill="#c99700"/>'
+     +zeGem(38,21,4,'#c9184a')+zeGem(50,17,4.6,p.main)+zeGem(62,21,4,'#1d6fe0');
+  }
+  return '';
+}
+var ZE_PIECE_KIND={'ze-p-falcon':'falcon','ze-p-camel':'camel','ze-p-palm':'palm','ze-p-dallah':'dallah',
+ 'ze-p-moon':'moon','ze-p-star':'star','ze-p-lion':'lion','ze-p-owl':'owl','ze-p-fox':'fox',
+ 'ze-p-turtle':'turtle','ze-p-dragon':'dragon','ze-p-king':'king'};
+function zePieceSVG(id,color){
+  var kind=ZE_PIECE_KIND[id];if(!kind)return '';
+  var p=ZE_PAL[color]||ZE_PAL.red,gid=zeUid('zpg'),cid=zeUid('zpc'),lid=zeUid('zpl'),rid=zeUid('zpr');
+  var dots='',rays='',i,a;
+  for(i=0;i<12;i++){a=i/12*Math.PI*2;
+    dots+='<circle cx="'+(50+43*Math.cos(a)).toFixed(1)+'" cy="'+(50+43*Math.sin(a)).toFixed(1)+'" r="2.1" fill="'+p.light+'" opacity=".8"/>';
+    var a2=a+Math.PI/12;
+    rays+='<polygon points="50,50 '+(50+52*Math.cos(a)).toFixed(1)+','+(50+52*Math.sin(a)).toFixed(1)+' '+(50+52*Math.cos(a2)).toFixed(1)+','+(50+52*Math.sin(a2)).toFixed(1)+'" fill="#ffffff" opacity=".055"/>'}
+  return '<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block" aria-hidden="true"><defs>'
+    +zeGrad(gid,[[0,p.bg1],[0.55,p.dark],[1,p.bg2]],true)
+    +zeGrad(rid,[[0,p.light],[0.45,p.main],[0.78,p.dark],[1,p.light]])
+    +zeLightGrad(lid)
+    +'<clipPath id="'+cid+'"><circle cx="50" cy="50" r="50"/></clipPath></defs>'
+    +'<g clip-path="url(#'+cid+')"><circle cx="50" cy="50" r="50" fill="url(#'+gid+')"/>'+rays
+    +'<circle cx="50" cy="50" r="39" fill="'+p.main+'" opacity=".20"/>'+dots
+    +'<ellipse cx="50" cy="91" rx="30" ry="8" fill="#000000" opacity=".28"/>'
+    +zePieceArt(kind,p)
+    +'<circle cx="50" cy="50" r="50" fill="url(#'+lid+')"/>'
+    +'<ellipse cx="33" cy="20" rx="26" ry="12" fill="#ffffff" opacity=".20" transform="rotate(-24 33 20)"/>'
+    +zeSparkle(80,18,5,'#ffffff',0.8)+zeSparkle(16,34,3.4,p.light,0.8)
+    +'</g>'
+    +'<circle cx="50" cy="50" r="48.6" fill="none" stroke="'+p.dark+'" stroke-width="2.4"/>'
+    +'<circle cx="50" cy="50" r="46.4" fill="none" stroke="url(#'+rid+')" stroke-width="4.6"/>'
+    +'<circle cx="50" cy="50" r="43.6" fill="none" stroke="'+p.light+'" stroke-width="1.1" opacity=".85"/></svg>';
+}
+
+/* ---------- الإطارات الأصلية (مركز شفاف — الصورة هي البطل) ---------- */
+var ZE_FRAME={
+ 'ze-f-falcon':{ring:['#ffe9a8','#d4a017','#8a6400'],gem:'#c9184a',motif:'falcon'},
+ 'ze-f-lion':{ring:['#ffd60a','#e07a2f','#8a4b12'],gem:'#c9184a',motif:'lion'},
+ 'ze-f-dragon':{ring:['#7bf1a8','#128a43','#370617'],gem:'#ffd60a',motif:'dragon'},
+ 'ze-f-owl':{ring:['#ddb892','#7a4a8a','#3a1c5e'],gem:'#ffd60a',motif:'owl'},
+ 'ze-f-fox':{ring:['#ffb25e','#e4572e','#7b2d0e'],gem:'#ffd60a',motif:'fox'},
+ 'ze-f-panda':{ring:['#f5efe0','#8a8a8a','#222222'],gem:'#2a9d4a',motif:'panda'},
+ 'ze-f-crown':{ring:['#fff3b0','#ffd60a','#a87400'],gem:'#c9184a',motif:'crown'},
+ 'ze-f-gems':{ring:['#a8e6ff','#7209b7','#1d6fe0'],gem:'#ff5d8f',motif:'gems'},
+ 'ze-f-wings':{ring:['#ffe9a8','#f4b400','#b97e00'],gem:'#4cc9f0',motif:'wings'},
+ 'ze-f-sadu':{ring:['#c9184a','#7a0c1d','#14081f'],gem:'#ffd60a',motif:'sadu'},
+ 'ze-f-beast':{ring:['#7209b7','#2b1055','#0a0618'],gem:'#e63946',motif:'beast'},
+ 'ze-f-king':{ring:['#ffe9a8','#d4a017','#5f0f40'],gem:'#c9184a',motif:'king'}
+};
+function zeWing(side,fill,fill2){
+  var s=side,h='',i;
+  for(i=0;i<5;i++){
+    var bx=70+s*47,by=52+i*11,tx=70+s*(72-i*2.5),ty=34+i*15;
+    h+='<path d="M'+bx+','+by+' Q'+(70+s*68)+','+(ty+3)+' '+tx+','+ty
+      +' Q'+(70+s*58)+','+(by+9)+' '+bx+','+(by+11)+'Z" fill="'+(i%2?fill2:fill)
+      +'" stroke="rgba(60,35,0,.45)" stroke-width="1.2" stroke-linejoin="round"/>'
+      +'<path d="M'+(bx+s*3)+','+(by+4)+' Q'+(70+s*62)+','+(ty+6)+' '+(tx-s*4)+','+(ty+2)
+      +'" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.3" stroke-linecap="round"/>';
+  }
+  return h;
+}
+function zeFrameMotif(kind,f){
+  switch(kind){
+   case 'falcon':return zeWing(-1,'#d99a35','#8a5a33')+zeWing(1,'#d99a35','#8a5a33')
+     +zeFalconHead(70,16,0.95,'#5c3a10','#f2d492','#f4b400')+zeGem(70,128,7,f.gem);
+   case 'lion':{
+     var mane='',i,a;for(i=0;i<16;i++){a=i/16*Math.PI*2;
+       mane+='<circle cx="'+(70+59*Math.cos(a)).toFixed(1)+'" cy="'+(70+59*Math.sin(a)).toFixed(1)+'" r="9" fill="'+(i%2?'#b85c1e':'#e07a2f')+'"/>'}
+     return mane+'<path d="M50,20 L57,5 L65,15 L70,2 L75,15 L83,5 L90,20Z" fill="#ffd60a" stroke="#5c3a10" stroke-width="2" stroke-linejoin="round"/><rect x="49" y="19" width="42" height="7" rx="3" fill="#c99700" stroke="#5c3a10" stroke-width="1.4"/>'+zeGem(70,130,7,f.gem);}
+   case 'dragon':return '<path d="M38,26 Q18,16 16,2 Q34,6 46,18Z" fill="#f2d492"/><path d="M102,26 Q122,16 124,2 Q106,6 94,18Z" fill="#f2d492"/>'
+     +'<polygon points="46,14 52,3 58,13 70,2 82,13 88,3 94,14 70,20" fill="#e63946"/>'
+     +'<path d="M14,86 q10,8 20,4 M126,86 q-10,8 -20,4 M22,112 q12,6 22,0 M118,112 q-12,6 -22,0" fill="none" stroke="#7bf1a8" stroke-width="3.4" stroke-linecap="round"/>'
+     +zeGem(70,130,8,'#e63946');
+   case 'owl':return '<polygon points="40,24 32,4 56,16" fill="#5c3a6e"/><polygon points="100,24 108,4 84,16" fill="#5c3a6e"/>'
+     +'<circle cx="48" cy="16" r="10" fill="#f2d492"/><circle cx="92" cy="16" r="10" fill="#f2d492"/>'
+     +'<circle cx="48" cy="16" r="5.4" fill="#f4b400"/><circle cx="92" cy="16" r="5.4" fill="#f4b400"/>'
+     +zeEyes(48,92,16,3.2)
+     +'<polygon points="63,124 77,124 70,134" fill="#f77f00"/>'
+     +'<path d="M12,70 q8,4 14,0 M114,70 q8,4 14,0" fill="none" stroke="#ddb892" stroke-width="3.4" stroke-linecap="round"/>';
+   case 'fox':return '<polygon points="38,28 28,4 58,18" fill="#e4572e"/><polygon points="102,28 112,4 82,18" fill="#e4572e"/>'
+     +'<polygon points="40,21 34,9 50,17" fill="#4a2c14"/><polygon points="100,21 106,9 90,17" fill="#4a2c14"/>'
+     +'<path d="M14,96 Q4,122 30,132 Q22,114 34,104Z" fill="#f2702e"/><path d="M22,120 Q26,130 34,131 Q27,122 30,112Z" fill="#f2d492"/>'
+     +zeGem(70,130,7,f.gem);
+   case 'panda':return '<circle cx="36" cy="22" r="15" fill="#222222"/><circle cx="104" cy="22" r="15" fill="#222222"/>'
+     +'<circle cx="36" cy="22" r="7" fill="#4a4a4a"/><circle cx="104" cy="22" r="7" fill="#4a4a4a"/>'
+     +'<path d="M10,84 Q2,66 12,54 Q20,68 18,84Z" fill="#2a9d4a"/><path d="M130,84 Q138,66 128,54 Q120,68 122,84Z" fill="#2a9d4a"/>'
+     +'<path d="M16,108 Q6,96 14,86 Q24,96 24,108Z" fill="#128a43"/><path d="M124,108 Q134,96 126,86 Q116,96 116,108Z" fill="#128a43"/>'
+     +'<ellipse cx="70" cy="130" rx="11" ry="8" fill="#222222"/><circle cx="60" cy="121" r="3.6" fill="#222222"/><circle cx="70" cy="119" r="3.6" fill="#222222"/><circle cx="80" cy="121" r="3.6" fill="#222222"/>';
+   case 'crown':return '<path d="M42,26 L48,6 L60,20 L70,3 L80,20 L92,6 L98,26Z" fill="#f4b400" stroke="#b97e00" stroke-width="2" stroke-linejoin="round"/>'
+     +'<rect x="41" y="25" width="58" height="9" rx="4" fill="#c99700"/>'
+     +zeGem(54,19,5,'#1d6fe0')+zeGem(70,15,6,'#c9184a')+zeGem(86,19,5,'#128a43')
+     +zeGem(12,70,7,'#7209b7')+zeGem(128,70,7,'#7209b7')+zeGem(70,130,7,'#1d6fe0');
+   case 'gems':return zeGem(70,12,11,'#ff5d8f')+zeGem(12,70,10,'#4cc9f0')+zeGem(128,70,10,'#2ee66b')+zeGem(70,129,10,'#ffd60a')
+     +zeGem(29,29,7,'#b197fc')+zeGem(111,29,7,'#ff8fab')+zeGem(29,111,7,'#ffd60a')+zeGem(111,111,7,'#4cc9f0');
+   case 'wings':return zeWing(-1,'#f5efe0','#e9d8a6')+zeWing(1,'#f5efe0','#e9d8a6')
+     +'<ellipse cx="70" cy="10" rx="17" ry="5.5" fill="none" stroke="#ffd60a" stroke-width="3.6"/>'
+     +zeGem(70,130,7,f.gem);
+   case 'sadu':{
+     var h='',i,a,x,y,cols=['#ffd60a','#f5e6c8','#c99700','#f5e6c8'];
+     for(i=0;i<16;i++){a=i/16*Math.PI*2;x=70+58*Math.cos(a);y=70+58*Math.sin(a);
+       h+=zeDia(x.toFixed(1),y.toFixed(1),11,14,cols[i%4])}
+     return h+'<path d="M56,126 v8 M70,129 v8 M84,126 v8" stroke="#ffd60a" stroke-width="3" stroke-linecap="round"/>'
+       +'<circle cx="56" cy="136" r="3" fill="#c9184a"/><circle cx="84" cy="136" r="3" fill="#c9184a"/>';}
+   case 'beast':return '<path d="M36,28 Q12,22 10,2 Q32,6 46,20Z" fill="#3a2a4a"/><path d="M104,28 Q128,22 130,2 Q108,6 94,20Z" fill="#3a2a4a"/>'
+     +'<polygon points="48,15 54,4 60,14 70,3 80,14 86,4 92,15 70,21" fill="#7209b7"/>'
+     +'<path d="M18,104 l-8,14 M30,116 l-5,15 M122,104 l8,14 M110,116 l5,15" stroke="#c9c2d8" stroke-width="4" stroke-linecap="round"/>'
+     +zeGem(70,129,8,'#e63946')+zeStar(14,64,6,'#e63946')+zeStar(126,64,6,'#e63946');
+   case 'king':return zeWing(-1,'#c99700','#8a6400')+zeWing(1,'#c99700','#8a6400')
+     +'<path d="M44,25 L50,7 L61,19 L70,4 L79,19 L90,7 L96,25Z" fill="#f4b400" stroke="#b97e00" stroke-width="2" stroke-linejoin="round"/>'
+     +'<rect x="43" y="24" width="54" height="9" rx="4" fill="#c99700"/>'
+     +zeGem(70,16,5.5,'#c9184a')
+     +'<path d="M46,124 h48 l-6,13 h-36Z" fill="#5f0f40" stroke="#ffd60a" stroke-width="1.8"/>'
+     +'<text x="70" y="135" text-anchor="middle" font-size="11" font-weight="900" font-family="Arial,sans-serif" fill="#ffd60a" letter-spacing="1.5">ZE</text>';
+  }
+  return '';
+}
+function zeFrameSVG(id){
+  var f=ZE_FRAME[id];if(!f)return '';
+  var gid=zeUid('zfg');
+  return '<svg viewBox="0 0 140 140" style="width:100%;height:100%;display:block;overflow:visible" aria-hidden="true"><defs>'
+    +zeGrad(gid,[[0,f.ring[0]],[0.34,f.ring[1]],[0.62,f.ring[2]],[0.85,f.ring[1]],[1,f.ring[0]]])+'</defs>'
+    +'<circle cx="70" cy="72.5" r="58" fill="none" stroke="rgba(10,4,24,.38)" stroke-width="11"/>'
+    +'<circle cx="70" cy="70" r="58" fill="none" stroke="'+f.ring[2]+'" stroke-width="12.4"/>'
+    +'<circle cx="70" cy="70" r="58" fill="none" stroke="url(#'+gid+')" stroke-width="10"/>'
+    +'<circle cx="70" cy="70" r="58" fill="none" stroke="#ffffff" stroke-width="3" opacity=".45" stroke-linecap="round" stroke-dasharray="86 279" transform="rotate(-128 70 70)"/>'
+    +'<circle cx="70" cy="70" r="58" fill="none" stroke="#000000" stroke-width="3" opacity=".22" stroke-linecap="round" stroke-dasharray="70 295" transform="rotate(38 70 70)"/>'
+    +'<circle cx="70" cy="70" r="64" fill="none" stroke="'+f.ring[2]+'" stroke-width="1.7"/>'
+    +'<circle cx="70" cy="70" r="52" fill="none" stroke="'+f.ring[0]+'" stroke-width="1.9"/>'
+    +'<circle cx="70" cy="70" r="54.6" fill="none" stroke="'+f.ring[2]+'" stroke-width="0.9" opacity=".7"/>'
+    +zeBeads(70,70,58,16,3.1,f.gem,f.ring[0])
+    +zeFrameMotif(f.motif,f)
+    +zeSparkle(24,30,5,'#ffffff',0.85)+zeSparkle(118,44,3.8,'#ffe9a8',0.85)+'</svg>';
+}
+
+/* ---------- اللوحات الأصلية (شبكة لعب كاملة مرسومة — خلايا واضحة) ---------- */
+var ZE_BOARD={
+ 'ze-b-sadu':{bg:['#2a0a1e','#14081f'],acc:'#ffd60a',cell:'#fdf3e0',edge:'#7a0c1d',inner:'#f7ead1',motif:'sadu'},
+ 'ze-b-desert':{bg:['#e9c46a','#b96a25'],acc:'#7a4416',cell:'#fff8ec',edge:'#b96a25',inner:'#fdeeda',motif:'desert'},
+ 'ze-b-oasis':{bg:['#2a9d8f','#0d4d44'],acc:'#ffd60a',cell:'#f2fff8',edge:'#0d6e5c',inner:'#e2f7ee',motif:'oasis'},
+ 'ze-b-night':{bg:['#1d2a6b','#07051f'],acc:'#ffd60a',cell:'#eef1ff',edge:'#2b2a6e',inner:'#dfe6ff',motif:'night'},
+ 'ze-b-sea':{bg:['#0077b6','#023e8a'],acc:'#caf0f8',cell:'#f0fbff',edge:'#0077b6',inner:'#dcf4ff',motif:'sea'},
+ 'ze-b-palms':{bg:['#1b7a43','#062e1a'],acc:'#ffd60a',cell:'#f4fff2',edge:'#0d6e33',inner:'#e6f7df',motif:'palms'},
+ 'ze-b-heritage':{bg:['#8a5a2b','#4a2c14'],acc:'#ffd60a',cell:'#fdf3e0',edge:'#8a5a2b',inner:'#f7ead1',motif:'heritage'},
+ 'ze-b-candy':{bg:['#ff8fab','#c9184a'],acc:'#ffffff',cell:'#fff5f8',edge:'#e4578a',inner:'#ffe3ee',motif:'candy'},
+ 'ze-b-space':{bg:['#3a1c71','#07031a'],acc:'#ffd60a',cell:'#f1ecff',edge:'#5f3dc4',inner:'#e2d9ff',motif:'space'},
+ 'ze-b-royal':{bg:['#5f0f40','#1d0a2e'],acc:'#ffd60a',cell:'#fdf3e0',edge:'#a87400',inner:'#f7ead1',motif:'royal'}
+};
+function zeBoardMotif(kind,x,y,s,acc){
+  switch(kind){
+   case 'sadu':return zeDia(x,y,34*s,44*s,'#c9184a',0.30)+zeDia(x,y,20*s,27*s,'#c99700',0.4)+zeDia(x,y,9*s,13*s,'#7a0c1d',0.45);
+   case 'desert':return '<circle cx="'+x+'" cy="'+(y-16*s)+'" r="'+(13*s)+'" fill="#f77f00" opacity=".55"/>'
+     +'<path d="M'+(x-42*s)+','+(y+22*s)+' Q'+(x-14*s)+','+(y+2*s)+' '+(x+10*s)+','+(y+18*s)+' Q'+(x+28*s)+','+(y+28*s)+' '+(x+42*s)+','+(y+20*s)+' L'+(x+42*s)+','+(y+34*s)+' L'+(x-42*s)+','+(y+34*s)+'Z" fill="#d99a35" opacity=".5"/>';
+   case 'oasis':return zePalmMotif(x,y-4*s,1.15*s,'#6f4423','#0d8a5c','#f77f00')
+     +'<path d="M'+(x-38*s)+','+(y+30*s)+' Q'+(x-19*s)+','+(y+22*s)+' '+x+','+(y+30*s)+' T'+(x+38*s)+','+(y+30*s)+'" fill="none" stroke="#2a9d8f" stroke-width="'+(4*s)+'" stroke-linecap="round" opacity=".7"/>';
+   case 'night':return '<path d="M'+(x-40*s)+','+(y+34*s)+' L'+(x-40*s)+','+(y+2*s)+' L'+(x-26*s)+','+(y+2*s)+' L'+(x-26*s)+','+(y-18*s)+' L'+(x-12*s)+','+(y-18*s)+' L'+(x-12*s)+','+(y-34*s)+' L'+(x-4*s)+','+(y-44*s)+' L'+(x+4*s)+','+(y-34*s)+' L'+(x+4*s)+','+(y-10*s)+' L'+(x+18*s)+','+(y-10*s)+' L'+(x+18*s)+','+(y+8*s)+' L'+(x+32*s)+','+(y+8*s)+' L'+(x+32*s)+','+(y+34*s)+'Z" fill="#2b2a6e" opacity=".65"/>'
+     +zeStar(x+28*s,y-30*s,8*s,'#ffd60a')+'<circle cx="'+(x-30*s)+'" cy="'+(y-34*s)+'" r="'+(3*s)+'" fill="#ffffff"/>';
+   case 'sea':return '<path d="M'+(x-40*s)+','+(y-8*s)+' Q'+(x-20*s)+','+(y-20*s)+' '+x+','+(y-8*s)+' T'+(x+40*s)+','+(y-8*s)+'" fill="none" stroke="#0077b6" stroke-width="'+(5*s)+'" stroke-linecap="round" opacity=".55"/>'
+     +'<path d="M'+(x-40*s)+','+(y+12*s)+' Q'+(x-20*s)+','+(y)+' '+x+','+(y+12*s)+' T'+(x+40*s)+','+(y+12*s)+'" fill="none" stroke="#00b4d8" stroke-width="'+(5*s)+'" stroke-linecap="round" opacity=".55"/>'
+     +'<path d="M'+(x-40*s)+','+(y+32*s)+' Q'+(x-20*s)+','+(y+20*s)+' '+x+','+(y+32*s)+' T'+(x+40*s)+','+(y+32*s)+'" fill="none" stroke="#48cae4" stroke-width="'+(5*s)+'" stroke-linecap="round" opacity=".6"/>'
+     +zeStar(x+30*s,y-32*s,9*s,'#f77f00');
+   case 'palms':return zePalmMotif(x-16*s,y,1.05*s,'#6f4423','#0d8a43','#f77f00')+zePalmMotif(x+24*s,y+8*s,0.8*s,'#6f4423','#128a43','#e63946');
+   case 'heritage':return zeStar(x,y,34*s,'#c99700')+zeStar(x,y,34*s,'#8a5a2b')
+     .replace('points','transform="rotate(22.5 '+x+' '+y+')" points')
+     +'<circle cx="'+x+'" cy="'+y+'" r="'+(11*s)+'" fill="#f7ead1"/>'+zeDia(x,y,13*s,13*s,'#7a0c1d');
+   case 'candy':return '<circle cx="'+(x-14*s)+'" cy="'+(y-14*s)+'" r="'+(19*s)+'" fill="#ff5d8f" opacity=".75"/>'
+     +'<path d="M'+(x-28*s)+','+(y-24*s)+' Q'+(x-14*s)+','+(y-32*s)+' '+(x-2*s)+','+(y-22*s)+' Q'+(x-16*s)+','+(y-14*s)+' '+(x-24*s)+','+(y-4*s)+'" fill="none" stroke="#ffffff" stroke-width="'+(4.5*s)+'" stroke-linecap="round"/>'
+     +'<rect x="'+(x-16*s)+'" y="'+(y+2*s)+'" width="'+(4.5*s)+'" height="'+(36*s)+'" rx="'+(2*s)+'" fill="#f2d492"/>'
+     +zeStar(x+28*s,y+16*s,11*s,'#7209b7')+zeStar(x+30*s,y-28*s,8*s,'#00b4d8');
+   case 'space':return '<circle cx="'+(x-8*s)+'" cy="'+(y-6*s)+'" r="'+(21*s)+'" fill="#7209b7" opacity=".8"/>'
+     +'<ellipse cx="'+(x-8*s)+'" cy="'+(y-2*s)+'" rx="'+(36*s)+'" ry="'+(10*s)+'" fill="none" stroke="#ffd60a" stroke-width="'+(4*s)+'" transform="rotate(-16 '+(x-8*s)+' '+(y-2*s)+')"/>'
+     +zeStar(x+32*s,y-32*s,7*s,'#ffffff')+zeStar(x-38*s,y+28*s,5*s,'#a8e6ff')+zeStar(x+36*s,y+30*s,5*s,'#ffb3c6');
+   case 'royal':return '<path d="M'+(x-30*s)+','+(y+12*s)+' L'+(x-22*s)+','+(y-22*s)+' L'+(x-8*s)+','+(y-4*s)+' L'+x+','+(y-30*s)+' L'+(x+8*s)+','+(y-4*s)+' L'+(x+22*s)+','+(y-22*s)+' L'+(x+30*s)+','+(y+12*s)+'Z" fill="#f4b400" opacity=".8"/>'
+     +'<rect x="'+(x-31*s)+'" y="'+(y+12*s)+'" width="'+(62*s)+'" height="'+(10*s)+'" rx="'+(4*s)+'" fill="#c99700"/>'
+     +zeGem(x,y-8*s,7*s,'#c9184a');
+  }
+  return '';
+}
+function zeBoardPattern(kind,acc){
+  var h='',i,j,x,y;
+  for(i=0;i<8;i++)for(j=0;j<8;j++){x=42+i*74+(j%2?20:0);y=42+j*74;
+    if(kind==='night'||kind==='space')h+=zeSparkle(x,y,7,acc,0.16);
+    else if(kind==='sea')h+='<path d="M'+(x-16)+','+y+' Q'+(x-8)+','+(y-8)+' '+x+','+y+' T'+(x+16)+','+y+'" fill="none" stroke="'+acc+'" stroke-width="3" stroke-linecap="round" opacity=".20"/>';
+    else if(kind==='candy')h+='<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+acc+'" opacity=".16"/><circle cx="'+(x+18)+'" cy="'+(y+18)+'" r="3.6" fill="'+acc+'" opacity=".14"/>';
+    else if(kind==='heritage'||kind==='royal')h+=zeStar(x,y,10,acc).replace('/>',' opacity=".15"/>');
+    else h+=zeDia(x,y,13,17,acc,0.15)+zeDia(x,y,6,8,acc,0.18);
+  }
+  return h;
+}
+function zeBoardSVG(id){
+  var t=ZE_BOARD[id];if(!t)return '';
+  var gid=zeUid('zbg'),vid=zeUid('zbv'),C=40,h='<svg viewBox="0 0 600 600" style="position:absolute;inset:0;width:100%;height:100%;display:block" aria-hidden="true"><defs>'
+    +zeGrad(gid,[[0,t.bg[0]],[0.55,t.bg[0]],[1,t.bg[1]]])
+    +'<radialGradient id="'+vid+'" cx="50%" cy="42%" r="78%"><stop offset=".55" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".34"/></radialGradient></defs>'
+    ;
+  /* القواعد */
+  COLORS.forEach(function(color){
+    var b=BASE_POS[color],x=b[1]*C,y=b[0]*C;
+    h+='<rect x="'+x+'" y="'+y+'" width="240" height="240" fill="'+COLOR_HEX[color]+'" opacity=".78"/>'
+      +'<rect x="'+x+'" y="'+y+'" width="240" height="240" fill="url(#'+gid+')" opacity=".30"/>'
+      +'<polygon points="'+x+','+y+' '+(x+150)+','+y+' '+(x+60)+','+(y+240)+' '+x+','+(y+240)+'" fill="#ffffff" opacity=".10"/>'
+      +'<rect x="'+(x+36.6)+'" y="'+(y+38.6)+'" width="172.8" height="172.8" rx="24" fill="rgba(20,8,40,.30)"/>'
+      +'<rect x="'+(x+33.6)+'" y="'+(y+33.6)+'" width="172.8" height="172.8" rx="24" fill="'+t.inner+'" fill-opacity=".88" stroke="'+t.edge+'" stroke-width="3"/>'
+      +'<rect x="'+(x+39.6)+'" y="'+(y+39.6)+'" width="160.8" height="160.8" rx="19" fill="none" stroke="'+t.acc+'" stroke-width="1.4" opacity=".65"/>'
+      +zeBoardMotif(t.motif,x+120,y+120,1.3,t.acc);
+    BASE_SLOT_C.forEach(function(s){
+      h+='<circle cx="'+(x+s[1]*C)+'" cy="'+(y+s[0]*C+2.4)+'" r="23" fill="rgba(20,8,40,.28)"/>'
+        +'<circle cx="'+(x+s[1]*C)+'" cy="'+(y+s[0]*C)+'" r="23" fill="'+COLOR_HEX[color]+'" stroke="'+t.edge+'" stroke-width="3"/>'
+        +'<circle cx="'+(x+s[1]*C)+'" cy="'+(y+s[0]*C)+'" r="15" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2.4"/>'
+        +'<ellipse cx="'+(x+s[1]*C-7)+'" cy="'+(y+s[0]*C-9)+'" rx="9" ry="5" fill="#ffffff" opacity=".35" transform="rotate(-24 '+(x+s[1]*C-7)+' '+(y+s[0]*C-9)+')"/>';
+    });
+  });
+  /* خلايا المسار */
+  LOOP.forEach(function(cell,abs){
+    var x=cell[1]*C,y=cell[0]*C,fill=t.cell,mark='',markFill=t.edge;
+    COLORS.forEach(function(c){if(START_OFFSET[c]===abs){fill=COLOR_HEX[c];mark='star';markFill='#ffffff'}});
+    if(STAR_ABS[abs]){mark='star';markFill='#b97e00'}
+    var entry=HOME_ENTRY[abs];
+    if(entry&&!mark){mark='arrow';markFill=COLOR_HEX[entry.c]}
+    h+='<rect x="'+(x+1)+'" y="'+(y+2.4)+'" width="38" height="38" rx="6" fill="rgba(20,8,40,.22)"/>'
+      +'<rect x="'+(x+1)+'" y="'+(y+1)+'" width="38" height="38" rx="6" fill="'+fill+'" fill-opacity=".92" stroke="'+t.edge+'" stroke-width="1.8"/>'
+      +'<rect x="'+(x+3)+'" y="'+(y+3)+'" width="34" height="13" rx="5" fill="#ffffff" opacity=".30"/>';
+    if(mark==='star')h+=zeStar(x+20,y+20,11,markFill,'rgba(20,8,40,.35)');
+    else if(mark==='arrow'){
+      var rot={'\u2192':0,'\u2193':90,'\u2190':180,'\u2191':270}[entry.a]||0;
+      h+='<g transform="rotate('+rot+' '+(x+20)+' '+(y+20)+')"><polygon points="'+(x+9)+','+(y+16)+' '+(x+22)+','+(y+16)+' '+(x+22)+','+(y+10)+' '+(x+32)+','+(y+20)+' '+(x+22)+','+(y+30)+' '+(x+22)+','+(y+24)+' '+(x+9)+','+(y+24)+'" fill="'+markFill+'" stroke="rgba(20,8,40,.35)" stroke-width="1"/></g>';
+    }
+  });
+  /* أعمدة البيت */
+  COLORS.forEach(function(color){
+    HOME_COL[color].forEach(function(cell){
+      h+='<rect x="'+(cell[1]*C+1)+'" y="'+(cell[0]*C+2.4)+'" width="38" height="38" rx="6" fill="rgba(20,8,40,.22)"/>'
+        +'<rect x="'+(cell[1]*C+1)+'" y="'+(cell[0]*C+1)+'" width="38" height="38" rx="6" fill="'+COLOR_HEX[color]+'" stroke="'+t.edge+'" stroke-width="1.8"/>'
+        +'<rect x="'+(cell[1]*C+3)+'" y="'+(cell[0]*C+3)+'" width="34" height="13" rx="5" fill="#ffffff" opacity=".30"/>'
+        +'<circle cx="'+(cell[1]*C+20)+'" cy="'+(cell[0]*C+20)+'" r="5" fill="rgba(255,255,255,.8)"/>'
+        +'<circle cx="'+(cell[1]*C+20)+'" cy="'+(cell[0]*C+20)+'" r="8.6" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.6"/>';
+    });
+  });
+  /* المركز */
+  h+='<polygon points="240,240 360,240 300,300" fill="'+COLOR_HEX.yellow+'" stroke="'+t.edge+'" stroke-width="2"/>'
+    +'<polygon points="360,240 360,360 300,300" fill="'+COLOR_HEX.blue+'" stroke="'+t.edge+'" stroke-width="2"/>'
+    +'<polygon points="360,360 240,360 300,300" fill="'+COLOR_HEX.red+'" stroke="'+t.edge+'" stroke-width="2"/>'
+    +'<polygon points="240,360 240,240 300,300" fill="'+COLOR_HEX.green+'" stroke="'+t.edge+'" stroke-width="2"/>'
+    +'<polygon points="240,240 360,240 300,300" fill="#ffffff" opacity=".14"/>'
+    +'<circle cx="300" cy="302.4" r="29" fill="rgba(20,8,40,.30)"/>'
+    +'<circle cx="300" cy="300" r="29" fill="'+t.inner+'" stroke="'+t.acc+'" stroke-width="3.6"/>'
+    +'<circle cx="300" cy="300" r="23.4" fill="none" stroke="'+t.edge+'" stroke-width="1.4" opacity=".7"/>'
+    +zeBeads(300,300,29,16,2.2,t.acc,t.edge)
+    +zeStar(300,300,19,(t.acc==='#ffffff'||t.acc==='#caf0f8')?t.edge:t.acc,t.edge)
+    +'<rect width="600" height="600" fill="url(#'+vid+')"/>'
+    +'<rect x="4" y="4" width="592" height="592" rx="26" fill="none" stroke="'+t.acc+'" stroke-width="5"/>'
+    +'<rect x="11" y="11" width="578" height="578" rx="21" fill="none" stroke="'+t.acc+'" stroke-width="1.4" opacity=".6"/>'
+    +zeDia(20,20,17,17,t.acc)+zeDia(580,20,17,17,t.acc)+zeDia(20,580,17,17,t.acc)+zeDia(580,580,17,17,t.acc)
+    +zeSparkle(52,22,7,'#ffffff',0.8)+zeSparkle(548,578,7,'#ffffff',0.7);
+  return h+'</svg>';
+}
+function zeBoardPrevHTML(id){
+  return '<div class="board-prev ze-board-prev" style="background:url(/assets/'+id+'.webp) center/cover">'
+    +zeBoardSVG(id).replace('position:absolute;inset:0;','position:absolute;inset:0;')+'</div>';
+}
+/*ZE-ORIGINAL-END*/
 /* ---------- logo / avatar helpers ---------- */
 function logoHTML(cls){
   var th=theme();
@@ -1154,12 +1768,37 @@ function avatarHTML(p,size,frameId,opts){
     var fs=Math.max(8,Math.round(size*0.19));
     return '<span class="frame-ring vip-frame" style="margin:12px 6px 10px">'
       +'<span class="crest">👑</span>'+img
-      +'<span class="vip-laurel l">🌿</span><span class="vip-laurel r">🌿</span>'
       +'<span class="vip-badge" style="font-size:'+fs+'px">VIP</span></span>';
+  }
+  var fid=String(frameId!==undefined?frameId:(p&&p.frame)||'');
+  if(ZE_FRAME[fid]){
+    var zbox=Math.round(size*1.52);
+    return '<span style="position:relative;display:inline-block;width:'+size+'px;height:'+size+'px;margin:'+Math.round(size*0.18)+'px;line-height:0;vertical-align:middle">'
+      +'<span style="position:absolute;inset:0;line-height:0">'+img+'</span>'
+      +'<span style="position:absolute;width:'+zbox+'px;height:'+zbox+'px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3;line-height:0">'+'<img src="/assets/'+fid+'.webp" alt="" style="width:100%;height:100%;display:block">'+'</span></span>';
+  }
+  var zxm=fid.match(/frame-zx(\d\d)/);
+  if(zxm){
+    var fbox=Math.round(size*1.707);
+    return '<span style="position:relative;display:inline-block;width:'+size+'px;height:'+size+'px;margin:'+Math.round(size*0.36)+'px;line-height:0;vertical-align:middle">'
+      +'<span style="position:absolute;inset:0;line-height:0">'+img+'</span>'
+      +'<img src="/assets/frame-zx'+zxm[1]+'.svg" alt="" style="position:absolute;width:'+fbox+'px;height:'+fbox+'px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3"></span>';
+  }
+  var zm=fid.match(/frame-ze(\d\d)/);
+  if(zm){
+    var box=Math.round(size*1.38);
+    return '<span style="position:relative;display:inline-block;width:'+box+'px;height:'+box+'px;margin:6px 4px;line-height:0;vertical-align:middle">'
+      +'<img src="/assets/frame-ze'+zm[1]+'.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:22%">'
+      +'<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);line-height:0">'+img+'</span></span>';
   }
   var fr=frameStyle(frameId!==undefined?frameId:(p&&p.frame));
   if(!fr)return img;
-  return '<span class="frame-ring" style="background:'+fr.bg+'"><span class="crest">'+fr.crest+'</span>'+img+'</span>';
+  var ds=Math.max(11,Math.round(size*0.30));
+  return '<span class="frame-ring" style="background:'+fr.bg+'"><span class="crest">'+fr.crest+'</span>'
+    +'<span class="frame-decor l" style="font-size:'+ds+'px">'+fr.decor[0]+'</span>'
+    +'<span class="frame-decor r" style="font-size:'+ds+'px">'+fr.decor[0]+'</span>'
+    +'<span class="frame-decor b" style="font-size:'+Math.max(10,Math.round(ds*0.85))+'px">'+fr.decor[1]+'</span>'
+    +img+'</span>';
 }
 function pnoHTML(p){
   /* guest-only permanent number; registered players show username instead */
@@ -1556,6 +2195,35 @@ function renderAnnouncementPopup(){
     +annMediaHTML(a)+(a.text?'<div class="ann-text">📢 '+esc(a.text)+'</div>':'')+'</div>';
   pop.classList.add('open');
 }
+function constitutionHTML(){
+  var open=!!S.openSections.constitution;
+  var en=S.lang==='en';
+  var rules=en?[
+    '🎯 Goal: bring all your tokens home; first to finish them all wins.',
+    '🎲 A token leaves base only on a 6, onto your start square. You cannot exit onto your own token there.',
+    '🔁 Extra roll on a 6, on capturing, and on bringing a token home — one extra roll per move, bonuses never stack.',
+    '🚫 Three sixes in a row: the third six is cancelled and your turn ends.',
+    '⭐ Star squares and start squares are safe: no capture there.',
+    '🧱 Barrier: two of your tokens on one square block opponents — they cannot pass through, land on, or capture them. Move one token to break it.',
+    '🏠 Exact roll needed to enter home; overshooting is not allowed.',
+    '♟️ Move one token the full dice number — no splitting between tokens. If a legal move exists you must move; if none, your turn passes.'
+  ]:[
+    '🎯 الهدف: إدخال كل أحجارك إلى المنزل، وأول من يكملها يفوز.',
+    '🎲 الحجر يخرج من القاعدة بالستة فقط إلى خانة الانطلاق، ولا يجوز الخروج فوق حجرك الموجود عليها.',
+    '🔁 رمية إضافية عند الستة وعند القتل وعند إدخال حجر للمنزل — رمية واحدة عن الحركة، والمكافآت لا تتراكم.',
+    '🚫 ثلاث ستات متتالية: تُلغى الستة الثالثة وينتهي دورك.',
+    '⭐ خانات النجمة وخانات الانطلاق آمنة: لا قتل فيها.',
+    '🧱 الحاجز: حجران من لونك في خانة واحدة يمنعان الخصم من المرور فوقها أو الوقوف عليها أو قتلهما، ويفكّه صاحبُه بتحريك أحد الحجرين.',
+    '🏠 دخول المنزل بالرقم المطابق تماماً، والرقم الزائد لا يُدخل الحجر.',
+    '♟️ حرّك حجراً واحداً بكامل رقم النرد دون تقسيمه، والحركة إلزامية إن وُجدت؛ وإن لم توجد حركة قانونية انتقل الدور.'
+  ];
+  var h='<div class="card section'+(open?' open':'')+'" id="section-constitution">'
+    +'<button class="section-head" data-act="toggle-section" data-key="constitution"><span>📜 '
+    +(en?'Game constitution':'دستور اللعبة')+'</span><span class="arrow">▼</span></button>'
+    +'<div class="section-body">';
+  if(open)h+=rules.map(function(r){return '<div style="margin:8px 2px;line-height:1.7">'+esc(r)+'</div>'}).join('');
+  return h+'</div></div>';
+}
 function homeHTML(){
   var tx=texts(),p=S.player||{};
   var h=topBarHTML();
@@ -1578,6 +2246,7 @@ function homeHTML(){
     ?S.settings.homeSectionOrder:['friends','missions','wheel','season','achievements','leaderboard','winners'];
   arr(order).forEach(function(key){h+=sectionHTML(key)});
   h+=moderatorSectionHTML();
+  h+=constitutionHTML();
   if(feat('support')&&tx.supportUrl){
     h+='<div class="support-wrap"><a class="support-btn" href="'+esc(tx.supportUrl)+'" target="_blank" rel="noopener">'
       +esc(tx.supportText||t('support'))+'</a></div>';
@@ -1680,7 +2349,7 @@ function inviteBoxHTML(code,param){
     +'<div class="muted" style="text-align:center;margin-top:8px">⏳ '+(S.lang==='en'?'Waiting for your friend to join — this panel stays until they enter':'بانتظار دخول صديقك — تبقى هذه اللوحة حتى يدخل')+'</div></div>';
 }
 /* ---------- inventory ---------- */
-var FULL_CATALOG=[{"id":"dice-sadu","type":"dice","name":"نرد السدو السعودي","icon":"🧶","level":1,"coins":0,"vipOnly":false},{"id":"dice-indian","type":"dice","name":"نرد هندي ماندالا","icon":"🪷","level":3,"coins":270,"vipOnly":false},{"id":"dice-pharaoh","type":"dice","name":"نرد فرعوني","icon":"𓂀","level":4,"coins":390,"vipOnly":false},{"id":"dice-greek","type":"dice","name":"نرد يوناني","icon":"🏛️","level":5,"coins":510,"vipOnly":false},{"id":"dice-japanese","type":"dice","name":"نرد ياباني","icon":"🌸","level":6,"coins":630,"vipOnly":false},{"id":"dice-aztec","type":"dice","name":"نرد أزتيك مكسيكي","icon":"☀️","level":7,"coins":750,"vipOnly":false},{"id":"dice-african","type":"dice","name":"نرد أفريقي","icon":"🛡️","level":8,"coins":870,"vipOnly":false},{"id":"dice-chinese","type":"dice","name":"نرد صيني تنين","icon":"🐉","level":9,"coins":990,"vipOnly":false},{"id":"dice-viking","type":"dice","name":"نرد فايكنغ نوردي","icon":"🧭","level":10,"coins":1110,"vipOnly":false},{"id":"dice-moroccan","type":"dice","name":"نرد مغربي أندلسي","icon":"🕌","level":11,"coins":1230,"vipOnly":false},{"id":"dice-heart","type":"dice","name":"نرد القلوب","icon":"❤️","level":12,"coins":1350,"vipOnly":false},{"id":"dice-candy","type":"dice","name":"نرد الحلوى","icon":"🍬","level":13,"coins":1470,"vipOnly":false},{"id":"dice-football","type":"dice","name":"نرد كرة القدم","icon":"⚽","level":14,"coins":1590,"vipOnly":false},{"id":"dice-wood","type":"dice","name":"نرد خشبي","icon":"🪵","level":15,"coins":1710,"vipOnly":false},{"id":"dice-rose","type":"dice","name":"نرد الورد","icon":"🌹","level":16,"coins":1830,"vipOnly":false},{"id":"dice-ice","type":"dice","name":"نرد الثلج","icon":"❄️","level":17,"coins":1950,"vipOnly":false},{"id":"dice-fire","type":"dice","name":"نرد النار","icon":"🔥","level":18,"coins":2070,"vipOnly":false},{"id":"dice-rainbow","type":"dice","name":"نرد قوس قزح","icon":"🌈","level":19,"coins":2190,"vipOnly":false},{"id":"dice-marble","type":"dice","name":"نرد الرخام","icon":"🤍","level":20,"coins":2310,"vipOnly":false},{"id":"dice-galaxy","type":"dice","name":"نرد المجرة","icon":"🌌","level":21,"coins":2430,"vipOnly":false},{"id":"dice-diamond","type":"dice","name":"نرد الألماس","icon":"💎","level":22,"coins":2550,"vipOnly":false},{"id":"dice-neon","type":"dice","name":"نرد النيون","icon":"💡","level":23,"coins":2670,"vipOnly":false},{"id":"dice-robot","type":"dice","name":"نرد الروبوت","icon":"🤖","level":24,"coins":2790,"vipOnly":false},{"id":"dice-pirate","type":"dice","name":"نرد القراصنة","icon":"🏴‍☠️","level":25,"coins":2910,"vipOnly":false},{"id":"dice-lion","type":"dice","name":"نرد الأسد","icon":"🦁","level":26,"coins":3030,"vipOnly":false},{"id":"dice-dragon","type":"dice","name":"نرد التنين","icon":"🐲","level":27,"coins":3150,"vipOnly":false},{"id":"dice-gold-royal","type":"dice","name":"نرد الذهب الملكي","icon":"👑","level":1,"coins":0,"vipOnly":true},{"id":"dice-falcon-gold","type":"dice","name":"نرد الصقر الذهبي","icon":"🦅","level":1,"coins":0,"vipOnly":true},{"id":"dice-sadu-royal","type":"dice","name":"نرد السدو الملكي","icon":"🏵️","level":1,"coins":0,"vipOnly":true},{"id":"dice-pharaoh-black","type":"dice","name":"نرد الفرعون الأسود","icon":"🖤","level":1,"coins":0,"vipOnly":true},{"id":"board-classic","type":"board","name":"لوح كلاسيكي","icon":"🏁","level":1,"coins":0,"vipOnly":false},{"id":"board-emerald","type":"board","name":"لوح زمردي","icon":"💚","level":4,"coins":550,"vipOnly":false},{"id":"board-sunset","type":"board","name":"لوح الغروب","icon":"🌅","level":6,"coins":800,"vipOnly":false},{"id":"board-night","type":"board","name":"لوح ليلي","icon":"🌙","level":8,"coins":1050,"vipOnly":false},{"id":"board-royal","type":"board","name":"لوح ملكي ذهبي","icon":"👑","level":10,"coins":1300,"vipOnly":false},{"id":"board-wood","type":"board","name":"لوح خشبي","icon":"🪵","level":1,"coins":0,"vipOnly":true},{"id":"board-cyberpunk","type":"board","name":"لوح سايبربانك","icon":"🤖","level":1,"coins":0,"vipOnly":true},{"id":"board-space","type":"board","name":"لوح الفضاء","icon":"🚀","level":1,"coins":0,"vipOnly":true},{"id":"board-pharaoh","type":"board","name":"لوح فرعوني","icon":"𓂀","level":1,"coins":0,"vipOnly":true},{"id":"board-watercolor","type":"board","name":"لوح ألوان مائية","icon":"🎨","level":1,"coins":0,"vipOnly":true},{"id":"board-nordic","type":"board","name":"لوح نوردي","icon":"❄️","level":1,"coins":0,"vipOnly":true},{"id":"board-steampunk","type":"board","name":"لوح ستيمبانك","icon":"⚙️","level":1,"coins":0,"vipOnly":true},{"id":"board-castle","type":"board","name":"لوح القلعة","icon":"🏰","level":1,"coins":0,"vipOnly":true},{"id":"board-retro80","type":"board","name":"لوح ريترو 80","icon":"📼","level":1,"coins":0,"vipOnly":true},{"id":"board-crystal","type":"board","name":"لوح الكريستال","icon":"🔮","level":1,"coins":0,"vipOnly":true},{"id":"board-candy","type":"board","name":"لوح الحلوى","icon":"🍭","level":1,"coins":0,"vipOnly":true},{"id":"board-mosaic","type":"board","name":"لوح الفسيفساء","icon":"🧩","level":1,"coins":0,"vipOnly":true},{"id":"board-tropical","type":"board","name":"لوح استوائي","icon":"🌴","level":1,"coins":0,"vipOnly":true},{"id":"board-ocean","type":"board","name":"لوح المحيط","icon":"🌊","level":1,"coins":0,"vipOnly":true},{"id":"board-pixel","type":"board","name":"لوح بكسل","icon":"👾","level":1,"coins":0,"vipOnly":true},{"id":"board-comics","type":"board","name":"لوح كوميكس","icon":"💥","level":1,"coins":0,"vipOnly":true},{"id":"board-sakura","type":"board","name":"لوح الساكورا","icon":"🌸","level":1,"coins":0,"vipOnly":true},{"id":"board-marble-gold","type":"board","name":"لوح رخام ذهبي","icon":"✨","level":1,"coins":0,"vipOnly":true},{"id":"board-pirate","type":"board","name":"لوح القراصنة","icon":"🏴‍☠️","level":1,"coins":0,"vipOnly":true},{"id":"board-zen","type":"board","name":"لوح الزن","icon":"🧘","level":1,"coins":0,"vipOnly":true},{"id":"board-circus","type":"board","name":"لوح السيرك","icon":"🎪","level":1,"coins":0,"vipOnly":true},{"id":"board-mandala","type":"board","name":"لوح الماندالا","icon":"🪷","level":1,"coins":0,"vipOnly":true},{"id":"board-ice","type":"board","name":"لوح الجليد","icon":"🧊","level":1,"coins":0,"vipOnly":true},{"id":"board-origami","type":"board","name":"لوح الأوريغامي","icon":"🦢","level":1,"coins":0,"vipOnly":true},{"id":"frame-none","type":"frame","name":"بدون إطار","icon":"⭕","level":1,"coins":0,"vipOnly":false},{"id":"frame-gold","type":"frame","name":"إطار ذهبي","icon":"🟡","level":3,"coins":380,"vipOnly":false},{"id":"frame-fire","type":"frame","name":"إطار ناري","icon":"🔥","level":4,"coins":560,"vipOnly":false},{"id":"frame-diamond","type":"frame","name":"إطار ألماسي","icon":"💎","level":5,"coins":740,"vipOnly":false},{"id":"frame-forest-beast","type":"frame","name":"وحش الغابة","icon":"🐺","level":6,"coins":920,"vipOnly":false},{"id":"frame-lion-king","type":"frame","name":"ملك الأسود","icon":"🦁","level":7,"coins":1100,"vipOnly":false},{"id":"frame-moon-wolf","type":"frame","name":"ذئب القمر","icon":"🌕","level":8,"coins":1280,"vipOnly":false},{"id":"frame-golden-tiger","type":"frame","name":"النمر الذهبي","icon":"🐯","level":9,"coins":1460,"vipOnly":false},{"id":"frame-shark","type":"frame","name":"القرش","icon":"🦈","level":10,"coins":1640,"vipOnly":false},{"id":"frame-emerald-snake","type":"frame","name":"الثعبان الزمردي","icon":"🐍","level":11,"coins":1820,"vipOnly":false},{"id":"frame-ice-beast","type":"frame","name":"وحش الجليد","icon":"❄️","level":12,"coins":2000,"vipOnly":false},{"id":"frame-phoenix","type":"frame","name":"العنقاء","icon":"🦅","level":13,"coins":2180,"vipOnly":false},{"id":"frame-fire-dragon","type":"frame","name":"تنين النار","icon":"🐉","level":14,"coins":2360,"vipOnly":false},{"id":"frame-dark-beast","type":"frame","name":"الوحش المظلم","icon":"🦇","level":15,"coins":2540,"vipOnly":false},{"id":"frame-royal-throne","type":"frame","name":"العرش الملكي","icon":"👑","level":16,"coins":2720,"vipOnly":false},{"id":"frame-champion","type":"frame","name":"البطل","icon":"🏆","level":17,"coins":2900,"vipOnly":false},{"id":"frame-falcon-king","type":"frame","name":"ملك الصقور","icon":"🦅","level":1,"coins":0,"vipOnly":true},{"id":"frame-legendary-king","type":"frame","name":"الملك الأسطوري","icon":"⚜️","level":1,"coins":0,"vipOnly":true},{"id":"frame-dice-king","type":"frame","name":"ملك النرد","icon":"🎲","level":1,"coins":0,"vipOnly":true},{"id":"piece-glossy","type":"piece","name":"قطع لامعة","icon":"✨","level":1,"coins":0,"vipOnly":false},{"id":"piece-monster","type":"piece","name":"قطع الوحوش","icon":"👹","level":4,"coins":470,"vipOnly":false},{"id":"piece-animal","type":"piece","name":"قطع الحيوانات","icon":"🦁","level":6,"coins":690,"vipOnly":false},{"id":"piece-ball3d","type":"piece","name":"قطع الكرات","icon":"⚽","level":8,"coins":910,"vipOnly":false},{"id":"piece-nightmare","type":"piece","name":"قطع الكوابيس","icon":"🌑","level":10,"coins":1130,"vipOnly":false},{"id":"piece-skull","type":"piece","name":"قطع الجماجم","icon":"💀","level":12,"coins":1350,"vipOnly":false},{"id":"piece-demon","type":"piece","name":"قطع الشياطين","icon":"😈","level":14,"coins":1570,"vipOnly":false},{"id":"piece-princess","type":"piece","name":"قطع الأميرات","icon":"👸","level":16,"coins":1790,"vipOnly":false},{"id":"piece-hearts","type":"piece","name":"قطع القلوب","icon":"❤️","level":3,"coins":300,"vipOnly":false},{"id":"piece-football","type":"piece","name":"قطع كرة القدم","icon":"⚽","level":4,"coins":450,"vipOnly":false},{"id":"piece-roses","type":"piece","name":"قطع الورد","icon":"🌹","level":5,"coins":600,"vipOnly":false},{"id":"piece-butterflies","type":"piece","name":"قطع الفراشات","icon":"🦋","level":6,"coins":750,"vipOnly":false},{"id":"piece-bees","type":"piece","name":"قطع النحل","icon":"🐝","level":7,"coins":900,"vipOnly":false},{"id":"piece-donuts","type":"piece","name":"قطع الدونات","icon":"🍩","level":8,"coins":1050,"vipOnly":false},{"id":"piece-coffee","type":"piece","name":"قطع القهوة","icon":"☕","level":9,"coins":1200,"vipOnly":false},{"id":"piece-owls","type":"piece","name":"قطع البوم","icon":"🦉","level":10,"coins":1350,"vipOnly":false},{"id":"piece-foxes","type":"piece","name":"قطع الثعالب","icon":"🦊","level":11,"coins":1500,"vipOnly":false},{"id":"piece-cars","type":"piece","name":"قطع السيارات","icon":"🏎️","level":12,"coins":1650,"vipOnly":false},{"id":"piece-planes","type":"piece","name":"قطع الطائرات","icon":"✈️","level":13,"coins":1800,"vipOnly":false},{"id":"piece-ships","type":"piece","name":"قطع السفن","icon":"🚢","level":14,"coins":1950,"vipOnly":false},{"id":"piece-rockets","type":"piece","name":"قطع الصواريخ","icon":"🚀","level":15,"coins":2100,"vipOnly":false},{"id":"piece-robots","type":"piece","name":"قطع الروبوتات","icon":"🤖","level":16,"coins":2250,"vipOnly":false},{"id":"piece-ninja","type":"piece","name":"قطع النينجا","icon":"🥷","level":17,"coins":2400,"vipOnly":false},{"id":"piece-pirates","type":"piece","name":"قطع القراصنة","icon":"🏴‍☠️","level":18,"coins":2550,"vipOnly":false},{"id":"piece-knights","type":"piece","name":"قطع الفرسان","icon":"⚔️","level":19,"coins":2700,"vipOnly":false},{"id":"piece-wizards","type":"piece","name":"قطع السحرة","icon":"🧙","level":20,"coins":2850,"vipOnly":false},{"id":"piece-lions","type":"piece","name":"قطع الأسود","icon":"🦁","level":21,"coins":3000,"vipOnly":false},{"id":"piece-gems","type":"piece","name":"قطع الجواهر","icon":"💎","level":22,"coins":3150,"vipOnly":false},{"id":"piece-pyramids","type":"piece","name":"قطع الأهرامات","icon":"🔺","level":23,"coins":3300,"vipOnly":false},{"id":"piece-camels","type":"piece","name":"قطع الجمال","icon":"🐪","level":24,"coins":3450,"vipOnly":false},{"id":"piece-golden-keys","type":"piece","name":"قطع المفاتيح الذهبية","icon":"🗝️","level":25,"coins":3600,"vipOnly":false},{"id":"piece-crowns","type":"piece","name":"قطع التيجان","icon":"👑","level":1,"coins":0,"vipOnly":true},{"id":"piece-dragons","type":"piece","name":"قطع التنانين","icon":"🐉","level":1,"coins":0,"vipOnly":true},{"id":"piece-lamps","type":"piece","name":"قطع المصابيح","icon":"🪔","level":1,"coins":0,"vipOnly":true},{"id":"piece-falcons","type":"piece","name":"قطع الصقور","icon":"🦅","level":1,"coins":0,"vipOnly":true},{"id":"piece-sadu","type":"piece","name":"قطع السدو","icon":"🧶","level":1,"coins":0,"vipOnly":true}];
+var FULL_CATALOG=[{"id":"ze-d-sadu-night","type":"dice","name":"نرد سدو ليلي","icon":"🧶","level":1,"coins":150,"vipOnly":false},{"id":"ze-d-palm","type":"dice","name":"نرد نخلة","icon":"🌴","level":1,"coins":100,"vipOnly":false},{"id":"ze-d-falcon","type":"dice","name":"نرد صقر","icon":"🦅","level":1,"coins":400,"vipOnly":false},{"id":"ze-d-pearl","type":"dice","name":"نرد لؤلؤة","icon":"🦪","level":1,"coins":200,"vipOnly":false},{"id":"ze-d-coffee","type":"dice","name":"نرد قهوة عربية","icon":"☕","level":1,"coins":100,"vipOnly":false},{"id":"ze-d-moon","type":"dice","name":"نرد هلال","icon":"🌙","level":1,"coins":150,"vipOnly":false},{"id":"ze-d-star","type":"dice","name":"نرد نجمة سهيل","icon":"⭐","level":1,"coins":200,"vipOnly":false},{"id":"ze-d-camel","type":"dice","name":"نرد جمل","icon":"🐪","level":1,"coins":100,"vipOnly":false},{"id":"ze-d-oasis","type":"dice","name":"نرد واحة","icon":"🏝️","level":1,"coins":150,"vipOnly":false},{"id":"ze-d-ruby","type":"dice","name":"نرد ياقوت","icon":"♦️","level":1,"coins":500,"vipOnly":false},{"id":"ze-d-goldze","type":"dice","name":"نرد ZE الذهبي","icon":"👑","level":1,"coins":0,"vipOnly":true},{"id":"ze-d-galaxyze","type":"dice","name":"نرد مجرة ZE","icon":"🌌","level":1,"coins":0,"vipOnly":true},{"id":"ze-p-falcon","type":"piece","name":"صقر","icon":"🦅","level":1,"coins":150,"vipOnly":false},{"id":"ze-p-camel","type":"piece","name":"جمل","icon":"🐪","level":1,"coins":100,"vipOnly":false},{"id":"ze-p-palm","type":"piece","name":"نخلة","icon":"🌴","level":1,"coins":100,"vipOnly":false},{"id":"ze-p-dallah","type":"piece","name":"دلة","icon":"🫖","level":1,"coins":150,"vipOnly":false},{"id":"ze-p-moon","type":"piece","name":"هلال","icon":"🌙","level":1,"coins":100,"vipOnly":false},{"id":"ze-p-star","type":"piece","name":"نجمة","icon":"⭐","level":1,"coins":100,"vipOnly":false},{"id":"ze-p-lion","type":"piece","name":"أسد","icon":"🦁","level":1,"coins":300,"vipOnly":false},{"id":"ze-p-owl","type":"piece","name":"بومة","icon":"🦉","level":1,"coins":150,"vipOnly":false},{"id":"ze-p-fox","type":"piece","name":"ثعلب","icon":"🦊","level":1,"coins":150,"vipOnly":false},{"id":"ze-p-turtle","type":"piece","name":"سلحفاة","icon":"🐢","level":1,"coins":100,"vipOnly":false},{"id":"ze-p-dragon","type":"piece","name":"تنين","icon":"🐉","level":1,"coins":0,"vipOnly":true},{"id":"ze-p-king","type":"piece","name":"ملك","icon":"🤴","level":1,"coins":0,"vipOnly":true},{"id":"ze-b-sadu","type":"board","name":"لوح سدو","icon":"🧶","level":1,"coins":300,"vipOnly":false},{"id":"ze-b-desert","type":"board","name":"لوح صحراء","icon":"🏜️","level":1,"coins":200,"vipOnly":false},{"id":"ze-b-oasis","type":"board","name":"لوح واحة","icon":"🏝️","level":1,"coins":250,"vipOnly":false},{"id":"ze-b-night","type":"board","name":"لوح ليل الرياض","icon":"🌃","level":1,"coins":300,"vipOnly":false},{"id":"ze-b-sea","type":"board","name":"لوح بحر","icon":"🌊","level":1,"coins":200,"vipOnly":false},{"id":"ze-b-palms","type":"board","name":"لوح نخيل","icon":"🌴","level":1,"coins":200,"vipOnly":false},{"id":"ze-b-heritage","type":"board","name":"لوح تراثي","icon":"🏺","level":1,"coins":350,"vipOnly":false},{"id":"ze-b-candy","type":"board","name":"لوح حلوى","icon":"🍭","level":1,"coins":200,"vipOnly":false},{"id":"ze-b-space","type":"board","name":"لوح فضاء","icon":"🚀","level":1,"coins":400,"vipOnly":false},{"id":"ze-b-royal","type":"board","name":"لوح ملكي","icon":"👑","level":1,"coins":0,"vipOnly":true},{"id":"ze-f-falcon","type":"frame","name":"إطار صقر فخم","icon":"🦅","level":1,"coins":400,"vipOnly":false},{"id":"ze-f-lion","type":"frame","name":"إطار أسد ملكي","icon":"🦁","level":1,"coins":400,"vipOnly":false},{"id":"ze-f-dragon","type":"frame","name":"إطار تنين","icon":"🐉","level":1,"coins":500,"vipOnly":false},{"id":"ze-f-owl","type":"frame","name":"إطار بومة كرتونية","icon":"🦉","level":1,"coins":200,"vipOnly":false},{"id":"ze-f-fox","type":"frame","name":"إطار ثعلب كرتوني","icon":"🦊","level":1,"coins":200,"vipOnly":false},{"id":"ze-f-panda","type":"frame","name":"إطار باندا","icon":"🐼","level":1,"coins":200,"vipOnly":false},{"id":"ze-f-crown","type":"frame","name":"إطار تاج ذهبي","icon":"👑","level":1,"coins":500,"vipOnly":false},{"id":"ze-f-gems","type":"frame","name":"إطار جواهر","icon":"💎","level":1,"coins":450,"vipOnly":false},{"id":"ze-f-wings","type":"frame","name":"إطار أجنحة","icon":"🪽","level":1,"coins":400,"vipOnly":false},{"id":"ze-f-sadu","type":"frame","name":"إطار سدو","icon":"🧶","level":1,"coins":300,"vipOnly":false},{"id":"ze-f-beast","type":"frame","name":"إطار وحش الظلام","icon":"👹","level":1,"coins":0,"vipOnly":true},{"id":"ze-f-king","type":"frame","name":"إطار ملك ZE","icon":"👑","level":1,"coins":0,"vipOnly":true},{"id": "board-ze01", "type": "board", "name": "لوح القصر الذهبي", "icon": "🖼️", "level": 1, "coins": 0, "vipOnly": true},{"id": "board-ze02", "type": "board", "name": "لوح الألماس الأسود", "icon": "🖼️", "level": 1, "coins": 0, "vipOnly": true},{"id": "board-ze03", "type": "board", "name": "لوح عرين التنين", "icon": "🖼️", "level": 1, "coins": 380, "vipOnly": false},{"id": "board-ze04", "type": "board", "name": "لوح ملوك الغابة", "icon": "🖼️", "level": 1, "coins": 440, "vipOnly": false},{"id": "board-ze05", "type": "board", "name": "لوح أعماق القرش", "icon": "🖼️", "level": 1, "coins": 500, "vipOnly": false},{"id": "board-ze06", "type": "board", "name": "لوح حديقة الساكورا", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "board-ze07", "type": "board", "name": "لوح ساحة البرق", "icon": "🖼️", "level": 1, "coins": 260, "vipOnly": false},{"id": "board-ze08", "type": "board", "name": "لوح قرية النينجا", "icon": "🖼️", "level": 1, "coins": 320, "vipOnly": false},{"id": "board-ze09", "type": "board", "name": "لوح حفلة الوحوش", "icon": "🖼️", "level": 1, "coins": 380, "vipOnly": false},{"id": "board-ze10", "type": "board", "name": "لوح مملكة القطط", "icon": "🖼️", "level": 1, "coins": 440, "vipOnly": false},{"id": "board-ze11", "type": "board", "name": "لوح سلة الفواكه", "icon": "🖼️", "level": 1, "coins": 500, "vipOnly": false},{"id": "board-ze12", "type": "board", "name": "لوح أرض الحلوى", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "board-ze13", "type": "board", "name": "لوح مغامرة الفضاء", "icon": "🖼️", "level": 1, "coins": 260, "vipOnly": false},{"id": "board-ze14", "type": "board", "name": "لوح التراث السعودي", "icon": "🖼️", "level": 1, "coins": 320, "vipOnly": false},{"id": "board-ze15", "type": "board", "name": "لوح مملكة الجليد", "icon": "🖼️", "level": 1, "coins": 380, "vipOnly": false},{"id": "dice-zd01", "type": "dice", "name": "نرد الذهب الملكي", "icon": "🎲", "level": 1, "coins": 0, "vipOnly": true},{"id": "dice-zd02", "type": "dice", "name": "نرد الألماس الأسود", "icon": "🎲", "level": 1, "coins": 0, "vipOnly": true},{"id": "dice-zd03", "type": "dice", "name": "نرد زمرد السلطان", "icon": "🎲", "level": 1, "coins": 200, "vipOnly": false},{"id": "dice-zd04", "type": "dice", "name": "نرد تنين النار", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "dice-zd05", "type": "dice", "name": "نرد ملك الغابة", "icon": "🎲", "level": 1, "coins": 280, "vipOnly": false},{"id": "dice-zd06", "type": "dice", "name": "نرد النمر", "icon": "🎲", "level": 1, "coins": 80, "vipOnly": false},{"id": "dice-zd07", "type": "dice", "name": "نرد القرش", "icon": "🎲", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-zd08", "type": "dice", "name": "نرد ساكورا", "icon": "🎲", "level": 1, "coins": 160, "vipOnly": false},{"id": "dice-zd09", "type": "dice", "name": "نرد هالة البرق", "icon": "🎲", "level": 1, "coins": 200, "vipOnly": false},{"id": "dice-zd10", "type": "dice", "name": "نرد النينجا", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "dice-zd11", "type": "dice", "name": "نرد سحر النجوم", "icon": "🎲", "level": 1, "coins": 280, "vipOnly": false},{"id": "dice-zd12", "type": "dice", "name": "نرد القط", "icon": "🎲", "level": 1, "coins": 80, "vipOnly": false},{"id": "dice-zd13", "type": "dice", "name": "نرد الضفدع", "icon": "🎲", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-zd14", "type": "dice", "name": "نرد وحش العيون", "icon": "🎲", "level": 1, "coins": 160, "vipOnly": false},{"id": "dice-zd15", "type": "dice", "name": "نرد الدونات", "icon": "🎲", "level": 1, "coins": 200, "vipOnly": false},{"id": "dice-zd16", "type": "dice", "name": "نرد البطيخ", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "dice-zd17", "type": "dice", "name": "نرد البرتقال", "icon": "🎲", "level": 1, "coins": 280, "vipOnly": false},{"id": "dice-zd18", "type": "dice", "name": "نرد الفراولة", "icon": "🎲", "level": 1, "coins": 80, "vipOnly": false},{"id": "dice-zd19", "type": "dice", "name": "نرد الأناناس", "icon": "🎲", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-zd20", "type": "dice", "name": "نرد الفضاء", "icon": "🎲", "level": 1, "coins": 160, "vipOnly": false},{"id": "dice-zd21", "type": "dice", "name": "نرد الحلوى", "icon": "🎲", "level": 1, "coins": 200, "vipOnly": false},{"id": "dice-zd22", "type": "dice", "name": "نرد كنز القرصان", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "dice-zd23", "type": "dice", "name": "نرد السدو الفاخر", "icon": "🎲", "level": 1, "coins": 0, "vipOnly": true},{"id": "dice-zd24", "type": "dice", "name": "نرد بلورة الجليد", "icon": "🎲", "level": 1, "coins": 80, "vipOnly": false},{"id": "dice-sheet01", "type": "dice", "name": "نرد ملكي ذهبي", "icon": "🎲", "level": 1, "coins": 0, "vipOnly": true},{"id": "dice-sheet02", "type": "dice", "name": "نرد فضي ألماسي", "icon": "🎲", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-sheet03", "type": "dice", "name": "نرد تنين ناري", "icon": "🎲", "level": 1, "coins": 0, "vipOnly": true},{"id": "dice-sheet04", "type": "dice", "name": "نرد جليدي", "icon": "🎲", "level": 1, "coins": 150, "vipOnly": false},{"id": "dice-sheet05", "type": "dice", "name": "نرد برق بنفسجي", "icon": "🎲", "level": 1, "coins": 180, "vipOnly": false},{"id": "dice-sheet06", "type": "dice", "name": "نرد حجر الأوراق", "icon": "🎲", "level": 1, "coins": 210, "vipOnly": false},{"id": "dice-sheet07", "type": "dice", "name": "نرد مجرة", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "dice-sheet08", "type": "dice", "name": "نرد ملكي كحلي", "icon": "🎲", "level": 1, "coins": 270, "vipOnly": false},{"id": "dice-sheet09", "type": "dice", "name": "نرد زخرفة زرقاء", "icon": "🎲", "level": 1, "coins": 60, "vipOnly": false},{"id": "dice-sheet10", "type": "dice", "name": "نرد نينجا برتقالي", "icon": "🎲", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-sheet11", "type": "dice", "name": "نرد قبعة قش", "icon": "🎲", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-sheet12", "type": "dice", "name": "نرد أكاتسوكي", "icon": "🎲", "level": 1, "coins": 150, "vipOnly": false},{"id": "dice-sheet13", "type": "dice", "name": "نرد قط أنمي", "icon": "🎲", "level": 1, "coins": 180, "vipOnly": false},{"id": "dice-sheet14", "type": "dice", "name": "نرد بيكاتشو", "icon": "🎲", "level": 1, "coins": 210, "vipOnly": false},{"id": "dice-sheet15", "type": "dice", "name": "نرد بوكيمون", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "dice-sheet16", "type": "dice", "name": "نرد دراغون", "icon": "🎲", "level": 1, "coins": 270, "vipOnly": false},{"id": "dice-sheet17", "type": "dice", "name": "نرد غوكو", "icon": "🎲", "level": 1, "coins": 60, "vipOnly": false},{"id": "dice-sheet18", "type": "dice", "name": "نرد قمر وردي", "icon": "🎲", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-sheet19", "type": "dice", "name": "نرد باندا", "icon": "🎲", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-sheet20", "type": "dice", "name": "نرد قطة", "icon": "🎲", "level": 1, "coins": 150, "vipOnly": false},{"id": "dice-sheet21", "type": "dice", "name": "نرد شيبا", "icon": "🎲", "level": 1, "coins": 180, "vipOnly": false},{"id": "dice-sheet22", "type": "dice", "name": "نرد أرنب", "icon": "🎲", "level": 1, "coins": 210, "vipOnly": false},{"id": "dice-sheet23", "type": "dice", "name": "نرد بطريق", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "dice-sheet24", "type": "dice", "name": "نرد ضفدع", "icon": "🎲", "level": 1, "coins": 270, "vipOnly": false},{"id": "dice-sheet25", "type": "dice", "name": "نرد يونيكورن", "icon": "🎲", "level": 1, "coins": 60, "vipOnly": false},{"id": "dice-sheet26", "type": "dice", "name": "نرد دب", "icon": "🎲", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-sheet27", "type": "dice", "name": "نرد صوص", "icon": "🎲", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-sheet28", "type": "dice", "name": "نرد بطيخ", "icon": "🎲", "level": 1, "coins": 150, "vipOnly": false},{"id": "dice-sheet29", "type": "dice", "name": "نرد فراولة", "icon": "🎲", "level": 1, "coins": 180, "vipOnly": false},{"id": "dice-sheet30", "type": "dice", "name": "نرد موز", "icon": "🎲", "level": 1, "coins": 210, "vipOnly": false},{"id": "dice-sheet31", "type": "dice", "name": "نرد برتقال", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "dice-sheet32", "type": "dice", "name": "نرد عنب", "icon": "🎲", "level": 1, "coins": 270, "vipOnly": false},{"id": "dice-sheet33", "type": "dice", "name": "نرد جوز هند", "icon": "🎲", "level": 1, "coins": 60, "vipOnly": false},{"id": "dice-sheet34", "type": "dice", "name": "نرد حلوى", "icon": "🎲", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-sheet35", "type": "dice", "name": "نرد شوكولاتة", "icon": "🎲", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-sheet36", "type": "dice", "name": "نرد كيكة", "icon": "🎲", "level": 1, "coins": 150, "vipOnly": false},{"id": "dice-sheet37", "type": "dice", "name": "نرد نمر", "icon": "🎲", "level": 1, "coins": 180, "vipOnly": false},{"id": "dice-sheet38", "type": "dice", "name": "نرد ذئب جليدي", "icon": "🎲", "level": 1, "coins": 210, "vipOnly": false},{"id": "dice-sheet39", "type": "dice", "name": "نرد أسد", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "dice-sheet40", "type": "dice", "name": "نرد تمساح", "icon": "🎲", "level": 1, "coins": 270, "vipOnly": false},{"id": "dice-sheet41", "type": "dice", "name": "نرد ديناصور", "icon": "🎲", "level": 1, "coins": 60, "vipOnly": false},{"id": "dice-sheet42", "type": "dice", "name": "نرد وحش جليدي", "icon": "🎲", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-sheet43", "type": "dice", "name": "نرد أخطبوط", "icon": "🎲", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-sheet44", "type": "dice", "name": "نرد جمجمة", "icon": "🎲", "level": 1, "coins": 150, "vipOnly": false},{"id": "dice-sheet45", "type": "dice", "name": "نرد يقطين", "icon": "🎲", "level": 1, "coins": 180, "vipOnly": false},{"id": "dice-sheet46", "type": "dice", "name": "نرد ساكورا", "icon": "🎲", "level": 1, "coins": 210, "vipOnly": false},{"id": "dice-sheet47", "type": "dice", "name": "نرد وردة", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "dice-sheet48", "type": "dice", "name": "نرد لوتس", "icon": "🎲", "level": 1, "coins": 270, "vipOnly": false},{"id": "dice-sheet49", "type": "dice", "name": "نرد فراشة", "icon": "🎲", "level": 1, "coins": 60, "vipOnly": false},{"id": "dice-sheet50", "type": "dice", "name": "نرد قوس قزح", "icon": "🎲", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-sheet51", "type": "dice", "name": "نرد قمر ونجوم", "icon": "🎲", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-sheet52", "type": "dice", "name": "نرد شمس", "icon": "🎲", "level": 1, "coins": 150, "vipOnly": false},{"id": "dice-sheet53", "type": "dice", "name": "نرد فانوس رمضان", "icon": "🎲", "level": 1, "coins": 180, "vipOnly": false},{"id": "dice-sheet54", "type": "dice", "name": "نرد مسجد", "icon": "🎲", "level": 1, "coins": 210, "vipOnly": false},{"id": "dice-sheet55", "type": "dice", "name": "نرد فرعوني", "icon": "🎲", "level": 1, "coins": 0, "vipOnly": true},{"id": "dice-sheet56", "type": "dice", "name": "نرد سيوف", "icon": "🎲", "level": 1, "coins": 270, "vipOnly": false},{"id": "dice-sheet57", "type": "dice", "name": "نرد تنين ذهبي", "icon": "🎲", "level": 1, "coins": 60, "vipOnly": false},{"id": "dice-sheet58", "type": "dice", "name": "نرد موجة", "icon": "🎲", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-sheet59", "type": "dice", "name": "نرد أزتيك", "icon": "🎲", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-sheet60", "type": "dice", "name": "نرد ريش", "icon": "🎲", "level": 1, "coins": 150, "vipOnly": false},{"id": "dice-sheet61", "type": "dice", "name": "نرد عقدة خضراء", "icon": "🎲", "level": 1, "coins": 180, "vipOnly": false},{"id": "dice-sheet62", "type": "dice", "name": "نرد قرصان", "icon": "🎲", "level": 1, "coins": 210, "vipOnly": false},{"id": "dice-sheet63", "type": "dice", "name": "نرد درع فارس", "icon": "🎲", "level": 1, "coins": 240, "vipOnly": false},{"id": "frame-zx08", "type": "frame", "name": "إطار ساكورا", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "frame-zx09", "type": "frame", "name": "إطار هالة البرق", "icon": "🖼️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-zx10", "type": "frame", "name": "إطار النينجا", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-zx11", "type": "frame", "name": "إطار ساحرة النجوم", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-zx04", "type": "frame", "name": "إطار تنين النار", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-zx05", "type": "frame", "name": "إطار ملك الأسود", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-zx06", "type": "frame", "name": "إطار فك القرش", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-zx07", "type": "frame", "name": "إطار ذئب الجليد", "icon": "🖼️", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-zx21", "type": "frame", "name": "إطار الفضاء", "icon": "🖼️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-zx22", "type": "frame", "name": "إطار قوس قزح", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-zx23", "type": "frame", "name": "إطار الحلوى", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-zx24", "type": "frame", "name": "إطار القرصان", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-zx16", "type": "frame", "name": "إطار البطيخ", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-zx17", "type": "frame", "name": "إطار الحمضيات", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-zx18", "type": "frame", "name": "إطار الفراولة", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-zx19", "type": "frame", "name": "إطار الأناناس", "icon": "🖼️", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-zx20", "type": "frame", "name": "إطار الكرز", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "frame-zx12", "type": "frame", "name": "إطار القط المشاغب", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-zx13", "type": "frame", "name": "إطار الضفدع", "icon": "🖼️", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-zx14", "type": "frame", "name": "إطار وحش العيون", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "frame-zx15", "type": "frame", "name": "إطار الدونات", "icon": "🖼️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-zx01", "type": "frame", "name": "إطار التاج الذهبي", "icon": "🖼️", "level": 1, "coins": 0, "vipOnly": true},{"id": "frame-zx02", "type": "frame", "name": "إطار الألماس", "icon": "🖼️", "level": 1, "coins": 0, "vipOnly": true},{"id": "frame-zx03", "type": "frame", "name": "إطار زمرد ملكي", "icon": "🖼️", "level": 1, "coins": 0, "vipOnly": true},{"id": "frame-ze01", "type": "frame", "name": "إطار ملكي", "icon": "🖼️", "level": 1, "coins": 0, "vipOnly": true},{"id": "frame-ze02", "type": "frame", "name": "إطار تنين ناري", "icon": "🖼️", "level": 1, "coins": 0, "vipOnly": true},{"id": "frame-ze03", "type": "frame", "name": "إطار ملكي أجنحة", "icon": "🖼️", "level": 1, "coins": 0, "vipOnly": true},{"id": "frame-ze04", "type": "frame", "name": "إطار ملكي بنفسجي", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-ze05", "type": "frame", "name": "إطار جليدي", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-ze06", "type": "frame", "name": "إطار لهيب التنين", "icon": "🖼️", "level": 1, "coins": 400, "vipOnly": false},{"id": "frame-ze07", "type": "frame", "name": "إطار جمجمة", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-ze08", "type": "frame", "name": "إطار شبح", "icon": "🖼️", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-ze09", "type": "frame", "name": "إطار تنين ذهبي", "icon": "🖼️", "level": 1, "coins": 0, "vipOnly": true},{"id": "frame-ze10", "type": "frame", "name": "إطار نمر", "icon": "🖼️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-ze11", "type": "frame", "name": "إطار ذئب", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-ze12", "type": "frame", "name": "إطار أسد", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-ze13", "type": "frame", "name": "إطار باندا", "icon": "🖼️", "level": 1, "coins": 400, "vipOnly": false},{"id": "frame-ze14", "type": "frame", "name": "إطار قط كول", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-ze15", "type": "frame", "name": "إطار سماعة ألعاب", "icon": "🖼️", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-ze16", "type": "frame", "name": "إطار يد تحكم", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "frame-ze17", "type": "frame", "name": "إطار محارب", "icon": "🖼️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-ze18", "type": "frame", "name": "إطار أنمي نينجا", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-ze19", "type": "frame", "name": "إطار قرصان أنمي", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-ze20", "type": "frame", "name": "إطار بطل أنمي", "icon": "🖼️", "level": 1, "coins": 400, "vipOnly": false},{"id": "frame-ze21", "type": "frame", "name": "إطار نينجا أنمي", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-ze22", "type": "frame", "name": "إطار فتاة أنمي", "icon": "🖼️", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-ze23", "type": "frame", "name": "إطار ولد كرتوني", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "frame-ze24", "type": "frame", "name": "إطار فتاة لطيفة", "icon": "🖼️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-ze25", "type": "frame", "name": "إطار قطة", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-ze26", "type": "frame", "name": "إطار كتكوت", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-ze27", "type": "frame", "name": "إطار موزة", "icon": "🖼️", "level": 1, "coins": 400, "vipOnly": false},{"id": "frame-ze28", "type": "frame", "name": "إطار بطيخ", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-ze29", "type": "frame", "name": "إطار أناناس", "icon": "🖼️", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-ze30", "type": "frame", "name": "إطار فراولة", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "frame-ze31", "type": "frame", "name": "إطار برتقال", "icon": "🖼️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-ze32", "type": "frame", "name": "إطار ليمون", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-ze33", "type": "frame", "name": "إطار عنب", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-ze34", "type": "frame", "name": "إطار كرز", "icon": "🖼️", "level": 1, "coins": 400, "vipOnly": false},{"id": "frame-ze35", "type": "frame", "name": "إطار بطيخ مرح", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-ze36", "type": "frame", "name": "إطار جوز الهند", "icon": "🖼️", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-ze37", "type": "frame", "name": "إطار فراشات", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "frame-ze38", "type": "frame", "name": "إطار زهور", "icon": "🖼️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-ze39", "type": "frame", "name": "إطار ثلج ملكي", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-ze40", "type": "frame", "name": "إطار نجوم", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-ze41", "type": "frame", "name": "إطار قلوب", "icon": "🖼️", "level": 1, "coins": 400, "vipOnly": false},{"id": "frame-ze42", "type": "frame", "name": "إطار ورود سوداء", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-ze43", "type": "frame", "name": "إطار نار بنفسجية", "icon": "🖼️", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-ze44", "type": "frame", "name": "إطار قلعة مرعبة", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "frame-ze45", "type": "frame", "name": "إطار هالوين", "icon": "🖼️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-ze46", "type": "frame", "name": "إطار قرش", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-ze47", "type": "frame", "name": "إطار بطة", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-ze48", "type": "frame", "name": "إطار بقرة", "icon": "🖼️", "level": 1, "coins": 400, "vipOnly": false},{"id": "frame-ze49", "type": "frame", "name": "إطار أرنب", "icon": "🖼️", "level": 1, "coins": 100, "vipOnly": false},{"id": "frame-ze50", "type": "frame", "name": "إطار شخصية مرحة", "icon": "🖼️", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-ze51", "type": "frame", "name": "إطار وحش عين", "icon": "🖼️", "level": 1, "coins": 200, "vipOnly": false},{"id": "frame-ze52", "type": "frame", "name": "إطار طائر غاضب", "icon": "🖼️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-ze53", "type": "frame", "name": "إطار ديناصور", "icon": "🖼️", "level": 1, "coins": 300, "vipOnly": false},{"id": "frame-ze54", "type": "frame", "name": "إطار فضائي", "icon": "🖼️", "level": 1, "coins": 350, "vipOnly": false},{"id": "frame-cartoon-cat", "type": "frame", "name": "إطار القط الكرتوني", "icon": "🐱", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-cartoon-panda", "type": "frame", "name": "إطار الباندا الكرتوني", "icon": "🐼", "level": 1, "coins": 160, "vipOnly": false},{"id": "frame-cartoon-owl", "type": "frame", "name": "إطار البومة الكرتونية", "icon": "🦉", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-cartoon-rabbit", "type": "frame", "name": "إطار الأرنب الكرتوني", "icon": "🐰", "level": 1, "coins": 140, "vipOnly": false},{"id": "frame-cartoon-fox", "type": "frame", "name": "إطار الثعلب الكرتوني", "icon": "🦊", "level": 1, "coins": 160, "vipOnly": false},{"id": "frame-cartoon-robot", "type": "frame", "name": "إطار الروبوت اللطيف", "icon": "🤖", "level": 1, "coins": 170, "vipOnly": false},{"id": "frame-cartoon-frog", "type": "frame", "name": "إطار الضفدع الكرتوني", "icon": "🐸", "level": 1, "coins": 140, "vipOnly": false},{"id": "frame-cartoon-chick", "type": "frame", "name": "إطار الصوص الكرتوني", "icon": "🐣", "level": 1, "coins": 130, "vipOnly": false},{"id": "frame-beast-wolf", "type": "frame", "name": "إطار الذئب الوحشي", "icon": "🐺", "level": 1, "coins": 220, "vipOnly": false},{"id": "frame-beast-dragon", "type": "frame", "name": "إطار التنين الوحشي", "icon": "🐉", "level": 1, "coins": 260, "vipOnly": false},{"id": "frame-beast-demon", "type": "frame", "name": "إطار الشيطان الوحشي", "icon": "😈", "level": 1, "coins": 240, "vipOnly": false},{"id": "frame-beast-skull", "type": "frame", "name": "إطار الجمجمة الوحشية", "icon": "💀", "level": 1, "coins": 230, "vipOnly": false},{"id": "frame-beast-fire", "type": "frame", "name": "إطار الوحش الناري", "icon": "🔥", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-beast-ice", "type": "frame", "name": "إطار الوحش الجليدي", "icon": "❄️", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-beast-lion", "type": "frame", "name": "إطار الأسد الوحشي", "icon": "🦁", "level": 1, "coins": 240, "vipOnly": false},{"id": "frame-vip-beast-king", "type": "frame", "name": "إطار ملك الوحوش", "icon": "👹", "level": 1, "coins": 0, "vipOnly": true},{"id": "piece-strawberries", "type": "piece", "name": "قطع الفراولة", "icon": "🍓", "level": 1, "coins": 50, "vipOnly": false},{"id": "piece-lemons", "type": "piece", "name": "قطع الليمون", "icon": "🍋", "level": 1, "coins": 50, "vipOnly": false},{"id": "piece-oranges", "type": "piece", "name": "قطع البرتقال", "icon": "🍊", "level": 1, "coins": 60, "vipOnly": false},{"id": "piece-watermelons", "type": "piece", "name": "قطع البطيخ", "icon": "🍉", "level": 1, "coins": 80, "vipOnly": false},{"id": "piece-grapes", "type": "piece", "name": "قطع العنب", "icon": "🍇", "level": 1, "coins": 80, "vipOnly": false},{"id": "piece-pineapples", "type": "piece", "name": "قطع الأناناس", "icon": "🍍", "level": 1, "coins": 100, "vipOnly": false},{"id": "piece-cupcakes", "type": "piece", "name": "قطع الكب كيك", "icon": "🧁", "level": 1, "coins": 90, "vipOnly": false},{"id": "piece-cats", "type": "piece", "name": "قطع القطط", "icon": "🐱", "level": 1, "coins": 100, "vipOnly": false},{"id": "piece-pandas", "type": "piece", "name": "قطع الباندا", "icon": "🐼", "level": 1, "coins": 120, "vipOnly": false},{"id": "piece-turtles", "type": "piece", "name": "قطع السلاحف", "icon": "🐢", "level": 1, "coins": 110, "vipOnly": false},{"id": "piece-basketballs", "type": "piece", "name": "قطع كرة السلة", "icon": "🏀", "level": 1, "coins": 90, "vipOnly": false},{"id": "piece-tennis", "type": "piece", "name": "قطع التنس", "icon": "🎾", "level": 1, "coins": 80, "vipOnly": false},{"id": "piece-stars", "type": "piece", "name": "قطع النجوم", "icon": "⭐", "level": 1, "coins": 60, "vipOnly": false},{"id": "piece-moons", "type": "piece", "name": "قطع الأقمار", "icon": "🌙", "level": 1, "coins": 120, "vipOnly": false},{"id": "piece-suns", "type": "piece", "name": "قطع الشموس", "icon": "☀️", "level": 1, "coins": 100, "vipOnly": false},{"id": "piece-rainbows", "type": "piece", "name": "قطع قوس قزح", "icon": "🌈", "level": 1, "coins": 150, "vipOnly": false},{"id": "piece-music", "type": "piece", "name": "قطع الموسيقى", "icon": "🎵", "level": 1, "coins": 90, "vipOnly": false},{"id": "piece-guitars", "type": "piece", "name": "قطع القيثارة", "icon": "🎸", "level": 1, "coins": 140, "vipOnly": false},{"id": "piece-cameras", "type": "piece", "name": "قطع الكاميرات", "icon": "📷", "level": 1, "coins": 130, "vipOnly": false},{"id": "piece-balloons", "type": "piece", "name": "قطع البالونات", "icon": "🎈", "level": 1, "coins": 70, "vipOnly": false},{"id": "piece-gifts", "type": "piece", "name": "قطع الهدايا", "icon": "🎁", "level": 1, "coins": 110, "vipOnly": false},{"id": "piece-icecream", "type": "piece", "name": "قطع الآيس كريم", "icon": "🍦", "level": 1, "coins": 80, "vipOnly": false},{"id": "piece-pizzas", "type": "piece", "name": "قطع البيتزا", "icon": "🍕", "level": 1, "coins": 90, "vipOnly": false},{"id": "piece-burgers", "type": "piece", "name": "قطع البرجر", "icon": "🍔", "level": 1, "coins": 90, "vipOnly": false},{"id": "piece-vip-crystals", "type": "piece", "name": "قطع الكريستال الملكية", "icon": "🔮", "level": 1, "coins": 0, "vipOnly": true},{"id": "piece-vip-phoenix", "type": "piece", "name": "قطع العنقاء الملكية", "icon": "🦚", "level": 1, "coins": 0, "vipOnly": true},{"id": "board-desert", "type": "board", "name": "لوح الصحراء", "icon": "🏜️", "level": 1, "coins": 150, "vipOnly": false},{"id": "board-oasis", "type": "board", "name": "لوح الواحة", "icon": "🌴", "level": 1, "coins": 200, "vipOnly": false},{"id": "board-sunset-beach", "type": "board", "name": "لوح غروب الشاطئ", "icon": "🌅", "level": 1, "coins": 200, "vipOnly": false},{"id": "board-lavender", "type": "board", "name": "لوح اللافندر", "icon": "💜", "level": 1, "coins": 180, "vipOnly": false},{"id": "board-mint", "type": "board", "name": "لوح النعناع", "icon": "🌿", "level": 1, "coins": 150, "vipOnly": false},{"id": "board-coral", "type": "board", "name": "لوح المرجان", "icon": "🪸", "level": 1, "coins": 220, "vipOnly": false},{"id": "board-royal-blue", "type": "board", "name": "لوح الأزرق الملكي", "icon": "👑", "level": 1, "coins": 250, "vipOnly": false},{"id": "board-emerald-night", "type": "board", "name": "لوح زمرد الليل", "icon": "🌃", "level": 1, "coins": 280, "vipOnly": false},{"id": "board-golden-sand", "type": "board", "name": "لوح الرمال الذهبية", "icon": "✨", "level": 1, "coins": 300, "vipOnly": false},{"id": "board-ice-palace", "type": "board", "name": "لوح قصر الجليد", "icon": "🏰", "level": 1, "coins": 300, "vipOnly": false},{"id": "board-volcano", "type": "board", "name": "لوح البركان", "icon": "🌋", "level": 1, "coins": 320, "vipOnly": false},{"id": "board-forest", "type": "board", "name": "لوح الغابة", "icon": "🌲", "level": 1, "coins": 200, "vipOnly": false},{"id": "board-candy-land", "type": "board", "name": "لوح أرض الحلوى", "icon": "🍭", "level": 1, "coins": 250, "vipOnly": false},{"id": "board-galaxy-2", "type": "board", "name": "لوح المجرة البنفسجية", "icon": "🌌", "level": 1, "coins": 350, "vipOnly": false},{"id": "board-sadu-night", "type": "board", "name": "لوح السدو الليلي", "icon": "🧶", "level": 1, "coins": 350, "vipOnly": false},{"id": "board-vip-diamond", "type": "board", "name": "لوح الألماس الملكي", "icon": "💎", "level": 1, "coins": 0, "vipOnly": true},{"id": "board-vip-onyx", "type": "board", "name": "لوح الأونيكس الملكي", "icon": "🖤", "level": 1, "coins": 0, "vipOnly": true},{"id": "frame-silver", "type": "frame", "name": "إطار فضي", "icon": "⚪", "level": 1, "coins": 80, "vipOnly": false},{"id": "frame-bronze", "type": "frame", "name": "إطار برونزي", "icon": "🟤", "level": 1, "coins": 90, "vipOnly": false},{"id": "frame-rose", "type": "frame", "name": "إطار وردي", "icon": "🌹", "level": 1, "coins": 120, "vipOnly": false},{"id": "frame-ocean", "type": "frame", "name": "إطار المحيط", "icon": "🌊", "level": 1, "coins": 130, "vipOnly": false},{"id": "frame-forest2", "type": "frame", "name": "إطار الغابة", "icon": "🌲", "level": 1, "coins": 130, "vipOnly": false},{"id": "frame-sunset2", "type": "frame", "name": "إطار الغروب", "icon": "🌅", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-lavender", "type": "frame", "name": "إطار اللافندر", "icon": "💜", "level": 1, "coins": 140, "vipOnly": false},{"id": "frame-cat", "type": "frame", "name": "إطار القط", "icon": "🐱", "level": 1, "coins": 160, "vipOnly": false},{"id": "frame-panda", "type": "frame", "name": "إطار الباندا", "icon": "🐼", "level": 1, "coins": 170, "vipOnly": false},{"id": "frame-star2", "type": "frame", "name": "إطار النجوم", "icon": "⭐", "level": 1, "coins": 150, "vipOnly": false},{"id": "frame-moon2", "type": "frame", "name": "إطار القمر", "icon": "🌙", "level": 1, "coins": 180, "vipOnly": false},{"id": "frame-rocket2", "type": "frame", "name": "إطار الصاروخ", "icon": "🚀", "level": 1, "coins": 200, "vipOnly": false},{"id": "frame-emerald2", "type": "frame", "name": "إطار الزمرد", "icon": "💚", "level": 1, "coins": 220, "vipOnly": false},{"id": "frame-ruby2", "type": "frame", "name": "إطار الياقوت", "icon": "♦️", "level": 1, "coins": 220, "vipOnly": false},{"id": "frame-sapphire2", "type": "frame", "name": "إطار الياقوت الأزرق", "icon": "🔷", "level": 1, "coins": 220, "vipOnly": false},{"id": "frame-rainbow2", "type": "frame", "name": "إطار قوس قزح", "icon": "🌈", "level": 1, "coins": 250, "vipOnly": false},{"id": "frame-vip-aurora", "type": "frame", "name": "إطار الشفق الملكي", "icon": "🌌", "level": 1, "coins": 0, "vipOnly": true},{"id": "frame-vip-onyx", "type": "frame", "name": "إطار الأونيكس الملكي", "icon": "🖤", "level": 1, "coins": 0, "vipOnly": true},{"id": "dice-strawberry", "type": "dice", "name": "نرد الفراولة", "icon": "🍓", "level": 1, "coins": 50, "vipOnly": false},{"id": "dice-lemon", "type": "dice", "name": "نرد الليمون", "icon": "🍋", "level": 1, "coins": 50, "vipOnly": false},{"id": "dice-orange", "type": "dice", "name": "نرد البرتقال", "icon": "🍊", "level": 1, "coins": 60, "vipOnly": false},{"id": "dice-watermelon", "type": "dice", "name": "نرد البطيخ", "icon": "🍉", "level": 1, "coins": 80, "vipOnly": false},{"id": "dice-grapes", "type": "dice", "name": "نرد العنب", "icon": "🍇", "level": 1, "coins": 80, "vipOnly": false},{"id": "dice-pineapple", "type": "dice", "name": "نرد الأناناس", "icon": "🍍", "level": 1, "coins": 100, "vipOnly": false},{"id": "dice-donut", "type": "dice", "name": "نرد الدونات", "icon": "🍩", "level": 1, "coins": 70, "vipOnly": false},{"id": "dice-cupcake", "type": "dice", "name": "نرد الكب كيك", "icon": "🧁", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-chocolate", "type": "dice", "name": "نرد الشوكولاتة", "icon": "🍫", "level": 1, "coins": 100, "vipOnly": false},{"id": "dice-coffee", "type": "dice", "name": "نرد القهوة", "icon": "☕", "level": 1, "coins": 80, "vipOnly": false},{"id": "dice-cat", "type": "dice", "name": "نرد القط", "icon": "🐱", "level": 1, "coins": 100, "vipOnly": false},{"id": "dice-panda", "type": "dice", "name": "نرد الباندا", "icon": "🐼", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-owl", "type": "dice", "name": "نرد البومة", "icon": "🦉", "level": 1, "coins": 120, "vipOnly": false},{"id": "dice-butterfly", "type": "dice", "name": "نرد الفراشة", "icon": "🦋", "level": 1, "coins": 100, "vipOnly": false},{"id": "dice-bee", "type": "dice", "name": "نرد النحلة", "icon": "🐝", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-turtle", "type": "dice", "name": "نرد السلحفاة", "icon": "🐢", "level": 1, "coins": 110, "vipOnly": false},{"id": "dice-basketball", "type": "dice", "name": "نرد كرة السلة", "icon": "🏀", "level": 1, "coins": 90, "vipOnly": false},{"id": "dice-tennis", "type": "dice", "name": "نرد التنس", "icon": "🎾", "level": 1, "coins": 80, "vipOnly": false},{"id": "dice-rocket", "type": "dice", "name": "نرد الصاروخ", "icon": "🚀", "level": 2, "coins": 150, "vipOnly": false},{"id": "dice-planet", "type": "dice", "name": "نرد الكوكب", "icon": "🪐", "level": 2, "coins": 180, "vipOnly": false},{"id": "dice-moon", "type": "dice", "name": "نرد القمر", "icon": "🌙", "level": 2, "coins": 150, "vipOnly": false},{"id": "dice-emerald", "type": "dice", "name": "نرد الزمرد", "icon": "💚", "level": 3, "coins": 200, "vipOnly": false},{"id": "dice-ruby", "type": "dice", "name": "نرد الياقوت", "icon": "♦️", "level": 3, "coins": 220, "vipOnly": false},{"id": "dice-sapphire", "type": "dice", "name": "نرد الياقوت الأزرق", "icon": "🔷", "level": 3, "coins": 220, "vipOnly": false},{"id": "dice-vip-onyx", "type": "dice", "name": "نرد الأونيكس الملكي", "icon": "🖤", "level": 1, "coins": 0, "vipOnly": true},{"id": "dice-vip-aurora", "type": "dice", "name": "نرد الشفق الملكي", "icon": "🌌", "level": 1, "coins": 0, "vipOnly": true},{"id":"dice-sadu","type":"dice","name":"نرد السدو السعودي","icon":"🧶","level":1,"coins":0,"vipOnly":false},{"id":"dice-indian","type":"dice","name":"نرد هندي ماندالا","icon":"🪷","level":3,"coins":270,"vipOnly":false},{"id":"dice-pharaoh","type":"dice","name":"نرد فرعوني","icon":"𓂀","level":4,"coins":390,"vipOnly":false},{"id":"dice-greek","type":"dice","name":"نرد يوناني","icon":"🏛️","level":5,"coins":510,"vipOnly":false},{"id":"dice-japanese","type":"dice","name":"نرد ياباني","icon":"🌸","level":6,"coins":630,"vipOnly":false},{"id":"dice-aztec","type":"dice","name":"نرد أزتيك مكسيكي","icon":"☀️","level":7,"coins":750,"vipOnly":false},{"id":"dice-african","type":"dice","name":"نرد أفريقي","icon":"🛡️","level":8,"coins":870,"vipOnly":false},{"id":"dice-chinese","type":"dice","name":"نرد صيني تنين","icon":"🐉","level":9,"coins":990,"vipOnly":false},{"id":"dice-viking","type":"dice","name":"نرد فايكنغ نوردي","icon":"🧭","level":10,"coins":1110,"vipOnly":false},{"id":"dice-moroccan","type":"dice","name":"نرد مغربي أندلسي","icon":"🕌","level":11,"coins":1230,"vipOnly":false},{"id":"dice-heart","type":"dice","name":"نرد القلوب","icon":"❤️","level":12,"coins":1350,"vipOnly":false},{"id":"dice-candy","type":"dice","name":"نرد الحلوى","icon":"🍬","level":13,"coins":1470,"vipOnly":false},{"id":"dice-football","type":"dice","name":"نرد كرة القدم","icon":"⚽","level":14,"coins":1590,"vipOnly":false},{"id":"dice-wood","type":"dice","name":"نرد خشبي","icon":"🪵","level":15,"coins":1710,"vipOnly":false},{"id":"dice-rose","type":"dice","name":"نرد الورد","icon":"🌹","level":16,"coins":1830,"vipOnly":false},{"id":"dice-ice","type":"dice","name":"نرد الثلج","icon":"❄️","level":17,"coins":1950,"vipOnly":false},{"id":"dice-fire","type":"dice","name":"نرد النار","icon":"🔥","level":18,"coins":2070,"vipOnly":false},{"id":"dice-rainbow","type":"dice","name":"نرد قوس قزح","icon":"🌈","level":19,"coins":2190,"vipOnly":false},{"id":"dice-marble","type":"dice","name":"نرد الرخام","icon":"🤍","level":20,"coins":2310,"vipOnly":false},{"id":"dice-galaxy","type":"dice","name":"نرد المجرة","icon":"🌌","level":21,"coins":2430,"vipOnly":false},{"id":"dice-diamond","type":"dice","name":"نرد الألماس","icon":"💎","level":22,"coins":2550,"vipOnly":false},{"id":"dice-neon","type":"dice","name":"نرد النيون","icon":"💡","level":23,"coins":2670,"vipOnly":false},{"id":"dice-robot","type":"dice","name":"نرد الروبوت","icon":"🤖","level":24,"coins":2790,"vipOnly":false},{"id":"dice-pirate","type":"dice","name":"نرد القراصنة","icon":"🏴‍☠️","level":25,"coins":2910,"vipOnly":false},{"id":"dice-lion","type":"dice","name":"نرد الأسد","icon":"🦁","level":26,"coins":3030,"vipOnly":false},{"id":"dice-dragon","type":"dice","name":"نرد التنين","icon":"🐲","level":27,"coins":3150,"vipOnly":false},{"id":"dice-gold-royal","type":"dice","name":"نرد الذهب الملكي","icon":"👑","level":1,"coins":0,"vipOnly":true},{"id":"dice-falcon-gold","type":"dice","name":"نرد الصقر الذهبي","icon":"🦅","level":1,"coins":0,"vipOnly":true},{"id":"dice-sadu-royal","type":"dice","name":"نرد السدو الملكي","icon":"🏵️","level":1,"coins":0,"vipOnly":true},{"id":"dice-pharaoh-black","type":"dice","name":"نرد الفرعون الأسود","icon":"🖤","level":1,"coins":0,"vipOnly":true},{"id":"board-classic","type":"board","name":"لوح كلاسيكي","icon":"🏁","level":1,"coins":0,"vipOnly":false},{"id":"board-emerald","type":"board","name":"لوح زمردي","icon":"💚","level":4,"coins":550,"vipOnly":false},{"id":"board-sunset","type":"board","name":"لوح الغروب","icon":"🌅","level":6,"coins":800,"vipOnly":false},{"id":"board-night","type":"board","name":"لوح ليلي","icon":"🌙","level":8,"coins":1050,"vipOnly":false},{"id":"board-royal","type":"board","name":"لوح ملكي ذهبي","icon":"👑","level":10,"coins":1300,"vipOnly":false},{"id":"board-wood","type":"board","name":"لوح خشبي","icon":"🪵","level":1,"coins":0,"vipOnly":true},{"id":"board-cyberpunk","type":"board","name":"لوح سايبربانك","icon":"🤖","level":1,"coins":0,"vipOnly":true},{"id":"board-space","type":"board","name":"لوح الفضاء","icon":"🚀","level":1,"coins":0,"vipOnly":true},{"id":"board-pharaoh","type":"board","name":"لوح فرعوني","icon":"𓂀","level":1,"coins":0,"vipOnly":true},{"id":"board-watercolor","type":"board","name":"لوح ألوان مائية","icon":"🎨","level":1,"coins":0,"vipOnly":true},{"id":"board-nordic","type":"board","name":"لوح نوردي","icon":"❄️","level":1,"coins":0,"vipOnly":true},{"id":"board-steampunk","type":"board","name":"لوح ستيمبانك","icon":"⚙️","level":1,"coins":0,"vipOnly":true},{"id":"board-castle","type":"board","name":"لوح القلعة","icon":"🏰","level":1,"coins":0,"vipOnly":true},{"id":"board-retro80","type":"board","name":"لوح ريترو 80","icon":"📼","level":1,"coins":0,"vipOnly":true},{"id":"board-crystal","type":"board","name":"لوح الكريستال","icon":"🔮","level":1,"coins":0,"vipOnly":true},{"id":"board-candy","type":"board","name":"لوح الحلوى","icon":"🍭","level":1,"coins":0,"vipOnly":true},{"id":"board-mosaic","type":"board","name":"لوح الفسيفساء","icon":"🧩","level":1,"coins":0,"vipOnly":true},{"id":"board-tropical","type":"board","name":"لوح استوائي","icon":"🌴","level":1,"coins":0,"vipOnly":true},{"id":"board-ocean","type":"board","name":"لوح المحيط","icon":"🌊","level":1,"coins":0,"vipOnly":true},{"id":"board-pixel","type":"board","name":"لوح بكسل","icon":"👾","level":1,"coins":0,"vipOnly":true},{"id":"board-comics","type":"board","name":"لوح كوميكس","icon":"💥","level":1,"coins":0,"vipOnly":true},{"id":"board-sakura","type":"board","name":"لوح الساكورا","icon":"🌸","level":1,"coins":0,"vipOnly":true},{"id":"board-marble-gold","type":"board","name":"لوح رخام ذهبي","icon":"✨","level":1,"coins":0,"vipOnly":true},{"id":"board-pirate","type":"board","name":"لوح القراصنة","icon":"🏴‍☠️","level":1,"coins":0,"vipOnly":true},{"id":"board-zen","type":"board","name":"لوح الزن","icon":"🧘","level":1,"coins":0,"vipOnly":true},{"id":"board-circus","type":"board","name":"لوح السيرك","icon":"🎪","level":1,"coins":0,"vipOnly":true},{"id":"board-mandala","type":"board","name":"لوح الماندالا","icon":"🪷","level":1,"coins":0,"vipOnly":true},{"id":"board-ice","type":"board","name":"لوح الجليد","icon":"🧊","level":1,"coins":0,"vipOnly":true},{"id":"board-origami","type":"board","name":"لوح الأوريغامي","icon":"🦢","level":1,"coins":0,"vipOnly":true},{"id":"frame-none","type":"frame","name":"بدون إطار","icon":"⭕","level":1,"coins":0,"vipOnly":false},{"id":"frame-gold","type":"frame","name":"إطار ذهبي","icon":"🟡","level":3,"coins":380,"vipOnly":false},{"id":"frame-fire","type":"frame","name":"إطار ناري","icon":"🔥","level":4,"coins":560,"vipOnly":false},{"id":"frame-diamond","type":"frame","name":"إطار ألماسي","icon":"💎","level":5,"coins":740,"vipOnly":false},{"id":"frame-forest-beast","type":"frame","name":"وحش الغابة","icon":"🐺","level":6,"coins":920,"vipOnly":false},{"id":"frame-lion-king","type":"frame","name":"ملك الأسود","icon":"🦁","level":7,"coins":1100,"vipOnly":false},{"id":"frame-moon-wolf","type":"frame","name":"ذئب القمر","icon":"🌕","level":8,"coins":1280,"vipOnly":false},{"id":"frame-golden-tiger","type":"frame","name":"النمر الذهبي","icon":"🐯","level":9,"coins":1460,"vipOnly":false},{"id":"frame-shark","type":"frame","name":"القرش","icon":"🦈","level":10,"coins":1640,"vipOnly":false},{"id":"frame-emerald-snake","type":"frame","name":"الثعبان الزمردي","icon":"🐍","level":11,"coins":1820,"vipOnly":false},{"id":"frame-ice-beast","type":"frame","name":"وحش الجليد","icon":"❄️","level":12,"coins":2000,"vipOnly":false},{"id":"frame-phoenix","type":"frame","name":"العنقاء","icon":"🦅","level":13,"coins":2180,"vipOnly":false},{"id":"frame-fire-dragon","type":"frame","name":"تنين النار","icon":"🐉","level":14,"coins":2360,"vipOnly":false},{"id":"frame-dark-beast","type":"frame","name":"الوحش المظلم","icon":"🦇","level":15,"coins":2540,"vipOnly":false},{"id":"frame-royal-throne","type":"frame","name":"العرش الملكي","icon":"👑","level":16,"coins":2720,"vipOnly":false},{"id":"frame-champion","type":"frame","name":"البطل","icon":"🏆","level":17,"coins":2900,"vipOnly":false},{"id":"frame-falcon-king","type":"frame","name":"ملك الصقور","icon":"🦅","level":1,"coins":0,"vipOnly":true},{"id":"frame-legendary-king","type":"frame","name":"الملك الأسطوري","icon":"⚜️","level":1,"coins":0,"vipOnly":true},{"id":"frame-dice-king","type":"frame","name":"ملك النرد","icon":"🎲","level":1,"coins":0,"vipOnly":true},{"id":"piece-glossy","type":"piece","name":"قطع لامعة","icon":"✨","level":1,"coins":0,"vipOnly":false},{"id":"piece-monster","type":"piece","name":"قطع الوحوش","icon":"👹","level":4,"coins":470,"vipOnly":false},{"id":"piece-animal","type":"piece","name":"قطع الحيوانات","icon":"🦁","level":6,"coins":690,"vipOnly":false},{"id":"piece-ball3d","type":"piece","name":"قطع الكرات","icon":"⚽","level":8,"coins":910,"vipOnly":false},{"id":"piece-nightmare","type":"piece","name":"قطع الكوابيس","icon":"🌑","level":10,"coins":1130,"vipOnly":false},{"id":"piece-skull","type":"piece","name":"قطع الجماجم","icon":"💀","level":12,"coins":1350,"vipOnly":false},{"id":"piece-demon","type":"piece","name":"قطع الشياطين","icon":"😈","level":14,"coins":1570,"vipOnly":false},{"id":"piece-princess","type":"piece","name":"قطع الأميرات","icon":"👸","level":16,"coins":1790,"vipOnly":false},{"id":"piece-hearts","type":"piece","name":"قطع القلوب","icon":"❤️","level":3,"coins":300,"vipOnly":false},{"id":"piece-football","type":"piece","name":"قطع كرة القدم","icon":"⚽","level":4,"coins":450,"vipOnly":false},{"id":"piece-roses","type":"piece","name":"قطع الورد","icon":"🌹","level":5,"coins":600,"vipOnly":false},{"id":"piece-butterflies","type":"piece","name":"قطع الفراشات","icon":"🦋","level":6,"coins":750,"vipOnly":false},{"id":"piece-bees","type":"piece","name":"قطع النحل","icon":"🐝","level":7,"coins":900,"vipOnly":false},{"id":"piece-donuts","type":"piece","name":"قطع الدونات","icon":"🍩","level":8,"coins":1050,"vipOnly":false},{"id":"piece-coffee","type":"piece","name":"قطع القهوة","icon":"☕","level":9,"coins":1200,"vipOnly":false},{"id":"piece-owls","type":"piece","name":"قطع البوم","icon":"🦉","level":10,"coins":1350,"vipOnly":false},{"id":"piece-foxes","type":"piece","name":"قطع الثعالب","icon":"🦊","level":11,"coins":1500,"vipOnly":false},{"id":"piece-cars","type":"piece","name":"قطع السيارات","icon":"🏎️","level":12,"coins":1650,"vipOnly":false},{"id":"piece-planes","type":"piece","name":"قطع الطائرات","icon":"✈️","level":13,"coins":1800,"vipOnly":false},{"id":"piece-ships","type":"piece","name":"قطع السفن","icon":"🚢","level":14,"coins":1950,"vipOnly":false},{"id":"piece-rockets","type":"piece","name":"قطع الصواريخ","icon":"🚀","level":15,"coins":2100,"vipOnly":false},{"id":"piece-robots","type":"piece","name":"قطع الروبوتات","icon":"🤖","level":16,"coins":2250,"vipOnly":false},{"id":"piece-ninja","type":"piece","name":"قطع النينجا","icon":"🥷","level":17,"coins":2400,"vipOnly":false},{"id":"piece-pirates","type":"piece","name":"قطع القراصنة","icon":"🏴‍☠️","level":18,"coins":2550,"vipOnly":false},{"id":"piece-knights","type":"piece","name":"قطع الفرسان","icon":"⚔️","level":19,"coins":2700,"vipOnly":false},{"id":"piece-wizards","type":"piece","name":"قطع السحرة","icon":"🧙","level":20,"coins":2850,"vipOnly":false},{"id":"piece-lions","type":"piece","name":"قطع الأسود","icon":"🦁","level":21,"coins":3000,"vipOnly":false},{"id":"piece-gems","type":"piece","name":"قطع الجواهر","icon":"💎","level":22,"coins":3150,"vipOnly":false},{"id":"piece-pyramids","type":"piece","name":"قطع الأهرامات","icon":"🔺","level":23,"coins":3300,"vipOnly":false},{"id":"piece-camels","type":"piece","name":"قطع الجمال","icon":"🐪","level":24,"coins":3450,"vipOnly":false},{"id":"piece-golden-keys","type":"piece","name":"قطع المفاتيح الذهبية","icon":"🗝️","level":25,"coins":3600,"vipOnly":false},{"id":"piece-crowns","type":"piece","name":"قطع التيجان","icon":"👑","level":1,"coins":0,"vipOnly":true},{"id":"piece-dragons","type":"piece","name":"قطع التنانين","icon":"🐉","level":1,"coins":0,"vipOnly":true},{"id":"piece-lamps","type":"piece","name":"قطع المصابيح","icon":"🪔","level":1,"coins":0,"vipOnly":true},{"id":"piece-falcons","type":"piece","name":"قطع الصقور","icon":"🦅","level":1,"coins":0,"vipOnly":true},{"id":"piece-sadu","type":"piece","name":"قطع السدو","icon":"🧶","level":1,"coins":0,"vipOnly":true}];
 function fallbackCatalog(){return FULL_CATALOG.slice()}
 function catalogItems(){var by={},out=[];FULL_CATALOG.forEach(function(it){by[it.id]=it});arr(S.catalog).forEach(function(it){if(it&&it.id)by[it.id]=Object.assign({},by[it.id]||{},it)});arr(S.settings&&S.settings.customItems).forEach(function(it){if(it&&it.id)by[it.id]=Object.assign({},by[it.id]||{},it)});Object.keys(by).forEach(function(k){out.push(by[k])});return out}
 function itemPreviewHTML(item){
@@ -1689,8 +2358,8 @@ function itemPreviewHTML(item){
     var img=item.image||item.customImage||'';
     return diceHTML(6,item.id,true,img);
   }
-  if(item.type==='board')return '<div class="board-prev" style="background:'+boardTheme(item.id)+'"></div>';
-  if(item.type==='frame')return avatarHTML(p,52,item.id,{noVip:true});
+  if(item.type==='board'){if(ZE_BOARD[item.id])return zeBoardPrevHTML(item.id);var bm=String(item.id).match(/board-ze(\d\d)/);return '<div class="board-prev" style="background:'+(bm?'url(/assets/board-ze'+bm[1]+'.webp) center/cover':boardTheme(item.id))+'"></div>'}
+  if(item.type==='frame')return avatarHTML(p,ZE_FRAME[item.id]?44:52,item.id,{noVip:true});
   if(item.type==='piece')return pieceDiscHTML(item.id,'red',56);
   return '<span style="font-size:44px">'+esc(item.icon||'🎁')+'</span>';
 }
@@ -1810,7 +2479,6 @@ function drawPlayerCard(canvas,winInfo){
       ctx.font='40px Almarai,sans-serif';ctx.textAlign='center';
       ctx.fillText('👑',130,142); /* crown above avatar, below title line — no overlap */
       ctx.font='30px Almarai,sans-serif';
-      ctx.fillText('🌿',52,300);ctx.fillText('🌿',208,300);
       ctx.fillStyle='#ffb703';ctx.beginPath();
       if(ctx.roundRect)ctx.roundRect(92,292,76,30,15);else ctx.rect(92,292,76,30);
       ctx.fill();ctx.fillStyle='#4a2c00';ctx.font='bold 19px Almarai,sans-serif';
@@ -2027,7 +2695,15 @@ function boardHTML(){
   var golden=goldenSet();
   var h='<div class="board-zone"><div class="board-tilt"><div class="board-rot" id="boardRot" '
     +'style="--rot:'+rot+'deg;transform:rotate('+rot+'deg)">';
-  h+='<div class="board" style="background:'+boardTheme(eq.board)+'">';
+  var boardImgM=String(eq.board||'').match(/board-ze(\d\d)/);
+  var zeBoard=ZE_BOARD[eq.board]?eq.board:null;
+  h+='<div class="board" style="background:'+(boardImgM?'url(/assets/board-ze'+boardImgM[1]+'.webp) center/cover':zeBoard?'url(/assets/'+zeBoard+'.webp) center/cover':boardTheme(eq.board))+'">';
+  if(zeBoard)h+=zeBoardSVG(zeBoard);
+  if(boardImgM||zeBoard){
+    LOOP.forEach(function(cell,abs){
+      if(golden[abs])h+='<div class="cell golden" style="left:'+(cell[1]/15*100)+'%;top:'+(cell[0]/15*100)+'%;background:transparent;border-color:transparent"><span style="transform:rotate('+(-rot)+'deg);display:inline-block">✨</span></div>';
+    });
+  }else{
   /* bases */
   COLORS.forEach(function(color){
     var b=BASE_POS[color];
@@ -2065,6 +2741,7 @@ function boardHTML(){
     +COLOR_HEX.blue+' 0 90deg,'+COLOR_HEX.red+' 90deg 180deg,'
     +COLOR_HEX.green+' 180deg 270deg,'+COLOR_HEX.yellow+' 270deg 360deg)"></div>'
     +'<div class="center-star" style="transform:translate(-50%,-50%) rotate('+(-rot)+'deg)">🏠</div>';
+  }
   /* tokens (stacking offsets) */
   var placed={};
   var legal=(game.phase==='move'&&mySeat()&&game.turn===S.mySeatIdx)?(game.legal||[]):[];
@@ -2916,6 +3593,18 @@ function leaveRoomUI(){
   loadHome().then(render).catch(function(){render()});
 }
 /* ---------- heartbeat ---------- */
+
+/* dismissed invites persist across refresh; manual close is final */
+function dismissedInvites(){try{return JSON.parse(localStorage.getItem('ludoze_dismissed_invites')||'{}')}catch(e){return{}}}
+function inviteKey(inv){return inv.roomCode+'|'+(inv.at||'')+'|'+(inv.fromCode||inv.fromName||'')}
+function isInviteDismissed(inv){var d=dismissedInvites();return !!(d[inviteKey(inv)]||(!inv.at&&d['room:'+inv.roomCode]))}
+function markInviteDismissed(inv){try{var d=dismissedInvites();d[inviteKey(inv)]=Date.now();d['room:'+inv.roomCode]=Date.now();
+  var ks=Object.keys(d);if(ks.length>100)ks.slice(0,ks.length-100).forEach(function(k){delete d[k]});
+  localStorage.setItem('ludoze_dismissed_invites',JSON.stringify(d))}catch(e){}}
+function stripRoomParam(){try{var u=new URL(location.href);if(u.searchParams.has('room')){u.searchParams.delete('room');history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash)}}catch(e){}}
+function dismissPendingInvite(){var inv=S.pendingInvite;if(inv){markInviteDismissed(inv);
+  api('/api/invite/decline',{token:S.token,roomCode:inv.roomCode}).catch(function(){})}
+  S.pendingInvite=null;stripRoomParam();render()}
 function heartbeat(){
   if(!S.token)return;
   api('/api/heartbeat',{token:S.token}).then(function(data){
@@ -2932,12 +3621,17 @@ function heartbeat(){
       loadHome().then(function(){if(!S.room)render()}).catch(function(){});
     }
     var invites=arr(data.invites);
+    if(S.pendingInvite&&S.pendingInvite.at&&!invites.some(function(inv){return inviteKey(inv)===inviteKey(S.pendingInvite)})){
+      /* room gone/finished or invite withdrawn on server: auto-clear */
+      S.pendingInvite=null;stripRoomParam();if(!S.room)render();
+    }
     invites.forEach(function(inv){
+      if(isInviteDismissed(inv))return;
       var key=inv.roomCode+'-'+(inv.at||'')+'-'+inv.fromName;
       if(S.knownInvites[key])return;
       S.knownInvites[key]=1;
       /* persistent join panel: stays on page until friend joins or manual dismiss */
-      S.pendingInvite={roomCode:inv.roomCode,fromName:inv.fromName||''};
+      S.pendingInvite={roomCode:inv.roomCode,fromName:inv.fromName||'',fromCode:inv.fromCode||'',at:inv.at||0};
       if(S.heartbeatReady){sfx('turn');buzz([100,50,100]);}
       if(!S.room)render();
     });
@@ -2965,7 +3659,7 @@ function gotoSection(key){
 }
 function joinRoomByCode(code,password){
   return api('/api/room/join',{token:S.token,code:code,password:password||''})
-    .then(function(data){S.pendingInvite=null;enterRoom(data.room,false)})
+    .then(function(data){var rc=S.pendingInvite&&S.pendingInvite.roomCode;S.pendingInvite=null;stripRoomParam();if(rc)api('/api/invite/decline',{token:S.token,roomCode:rc}).catch(function(){});enterRoom(data.room,false)})
     .catch(errToast);
 }
 function challengeFriend(code){
@@ -3473,7 +4167,7 @@ document.addEventListener('click',function(e){
       joinRoomByCode(el.getAttribute('data-code'),'');break;
     case 'copy-invite':copyText(el.getAttribute('data-url'));break;
     case 'join-pending':if(S.pendingInvite)joinRoomByCode(S.pendingInvite.roomCode,'');break;
-    case 'dismiss-pending':S.pendingInvite=null;render();break;
+    case 'dismiss-pending':dismissPendingInvite();break;
     case 'copy-code':copyText(p.code||'');break;
     /* profile */
     case 'pick-avatar':{
@@ -3990,8 +4684,16 @@ function init(){
     }
     var roomCode=params.get('room');
     if(roomCode&&!restored){
-      S.pendingInvite={roomCode:roomCode.toUpperCase(),fromName:''};
-      render();
+      var rc=roomCode.toUpperCase();
+      if(isInviteDismissed({roomCode:rc})){stripRoomParam()}
+      else{
+        S.pendingInvite={roomCode:rc,fromName:''};
+        render();
+        api('/api/room/check',{token:S.token,roomCode:rc}).catch(function(e){
+          if(e&&/room_not_found|not_found/.test(e.message||'')){
+            markInviteDismissed({roomCode:rc});S.pendingInvite=null;stripRoomParam();render();
+          }});
+      }
     }
   });
 }
