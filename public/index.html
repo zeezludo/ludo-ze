@@ -90,7 +90,7 @@ body.in-match #app{padding-bottom:14px}
   border-radius:99px;padding:7px 12px;font-size:14px;font-weight:700;cursor:pointer}
 .card-toggles input{width:17px;height:17px;accent-color:var(--accent)}
 .section{padding:0;overflow:hidden}
-.card,.chip,.announce,.ann-pop-box,.sheet,.toast,.inv-item,.pcard,.dice-bar,.results-box,.rank-row,.bracket-match,.card-toggles label,#loader{color:#fff;-webkit-text-fill-color:#fff}
+.card,.chip,.announce,.ann-pop-box,.sheet,.toast,.inv-item,.pcard,.results-box,.rank-row,.bracket-match,.card-toggles label,#loader{color:#fff;-webkit-text-fill-color:#fff}
 .mode-btn,.emote-btn{color:#fff;-webkit-text-fill-color:#fff}
 #bottomnav button{-webkit-text-fill-color:currentColor}
 .section-head{width:100%;display:flex;align-items:center;gap:8px;background:transparent;color:#fff;-webkit-text-fill-color:#fff;appearance:none;-webkit-appearance:none;padding:15px 16px;font-size:17px;font-weight:800;text-align:start}
@@ -261,6 +261,7 @@ html[dir=ltr] .corners .pcard{direction:ltr}
 .timer-ring svg{display:block;transform:rotate(-90deg)}
 .timer-ring .tnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 .pcard-timer{position:absolute;inset-inline:9px;bottom:5px;height:5px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;pointer-events:none}
+.pcard-timer.idle{opacity:.45}
 .pcard-timer>div{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#2ee66b,#ffd60a);transition:width .25s linear}
 .board-zone{display:flex;justify-content:center;padding:8px 0 4px;perspective:1100px}
 .board-tilt{transition:transform .45s ease}
@@ -331,25 +332,21 @@ body.pulse-now .board-rot{animation:boardShake .5s ease}
 body.pulse-now::after{content:'';position:fixed;inset:0;background:rgba(255,214,10,.22);z-index:80;pointer-events:none}
 @keyframes boardShake{0%,100%{transform:rotate(var(--rot,0deg)) translateX(0)}20%{transform:rotate(var(--rot,0deg)) translateX(-7px)}
   40%{transform:rotate(var(--rot,0deg)) translateX(7px)}60%{transform:rotate(var(--rot,0deg)) translateX(-5px)}80%{transform:rotate(var(--rot,0deg)) translateX(5px)}}
-.dice-bar{display:flex;align-items:center;justify-content:center;gap:12px;background:var(--card);border:1px solid var(--line);
-  border-radius:20px;padding:10px 13px;margin-top:8px}
-.dice-bar .dice{--dice-size:56px;width:56px;height:56px;aspect-ratio:1/1;flex:none}
-.dice-bar .turn-info{flex:0 1 auto;min-width:0;text-align:center}
-.dice-bar .timer-bar{width:min(150px,34vw);margin-inline:auto}
 /* dice + roll at player's own bottom-left corner, beside own card */
 .bottom-corners{display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:ltr;align-items:start}
 .col-stack{display:flex;flex-direction:column;gap:8px;min-width:0}
 .dice-cluster{display:flex;align-items:center;gap:8px;direction:ltr;justify-content:flex-start;
   background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px}
 .dice-cluster .dice{--dice-size:52px;width:52px;height:52px;aspect-ratio:1/1;flex:none;cursor:pointer}
-.dice-cluster .roll-btn{flex:1;min-width:0;padding:13px 8px;font-size:19px}
-.turn-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:9px 11px;min-height:70px;
-  display:flex;flex-direction:column;justify-content:center}
-.turn-box .timer-bar{width:100%}
+.dice-cluster.compact{background:none;border:none;padding:0}
+.dice-cluster.ready .dice{animation:rollPulse .8s ease-in-out infinite;outline:3px solid #ffd60a;outline-offset:2px}
+.dice-roll-btn{position:relative;width:58px;height:58px;padding:0;border:none;background:none;cursor:pointer;flex:none}
+.dice-roll-btn .dice{--dice-size:58px;width:58px;height:58px;pointer-events:none}
+.dice-roll-btn.ready .dice{animation:rollPulse .8s ease-in-out infinite;outline:3px solid #ffd60a;outline-offset:2px;border-radius:14px}
+.dice-roll-btn .extra-badge{position:absolute;top:-7px;inset-inline-end:-7px;background:#ffd60a;color:#3a2a00;
+  font-size:12px;font-weight:900;border-radius:99px;padding:1px 6px;box-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:none}
 @media (max-width:380px){.dice-cluster .dice{--dice-size:46px;width:46px;height:46px}
-  .dice-cluster .roll-btn{font-size:17px;padding:12px 4px}.turn-text{font-size:15px}}
-.turn-text{font-weight:800;font-size:16px;line-height:1.45}
-.turn-secs{font-weight:800;color:var(--accent)}
+  .dice-roll-btn{width:52px;height:52px}.dice-roll-btn .dice{--dice-size:52px;width:52px;height:52px}}
 .timer-bar{height:7px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:5px;width:100%}
 .timer-bar>div{height:100%;background:linear-gradient(90deg,#2ee66b,#ffd60a,#e63946);border-radius:99px;transition:width .25s linear}
 .roll-btn{font-size:20px;padding:13px 26px;border-radius:17px;flex:none}
@@ -757,7 +754,7 @@ var ERR_AR={
   bad_gift:'هدية غير صالحة',bad_target:'هدف غير صالح',bad_item:'عنصر غير صالح',bad_action:'إجراء غير صالح',
   not_for_kids:'مو مناسب لوضع الأطفال',voice_disabled:'الدردشة الصوتية موقفة من الإدارة',bad_voice_signal:'تعذر إرسال إشارة الصوت',no_request:'ما فيه طلب صداقة',cannot_ban_moderator:'ما تقدر تحظر مشرفاً',
   report_not_found:'البلاغ غير موجود',unknown_action:'إجراء غير معروف',
-  server_error:'صار خطأ، حاول مرة أخرى'
+  illegal_move:'هذه الحركة غير مسموحة، اضغط القطعة المضيئة',not_move_phase:'مو وقت التحرك الآن',not_roll_phase:'مو وقت الرمي الآن',game_done:'انتهت المباراة',server_error:'صار خطأ بالسيرفر، حدّث الصفحة وحاول مرة أخرى'
 };
 function errToast(e){
   if(!e||e.silent||e.message==='banned')return;
@@ -1071,13 +1068,13 @@ var PIP_POS={1:[[50,50]],2:[[28,28],[72,72]],3:[[26,26],[50,50],[74,74]],
 function diceHTML(value,skinId,mini,customImage,act){
   var v=clamp(parseInt(value,10)||1,1,6);
   var sk=diceSkin(skinId);
-  if(ZE_DICE[skinId])return '<div class="dice'+(mini?' mini':'')+(S.diceRolling&&!mini?' rolling':'')+'" data-dice'+(act?' data-act="'+act+'" title="🎲"':'')+'><img class="dice-img" src="/assets/'+skinId+'-'+v+'.webp" alt=""></div>';
+  if(ZE_DICE[skinId])return '<div class="dice'+(mini?' mini':'')+(S.diceRolling&&!mini?' rolling':'')+'" style="background:'+sk.bg+'" data-dice'+(act?' data-act="'+act+'" title="🎲"':'')+'><img class="dice-img" src="/assets/'+skinId+'-'+v+'.webp" alt="" onerror="this.remove()">'+PIP_POS[v].map(function(pp){return '<span class="pip" style="left:'+pp[0]+'%;top:'+pp[1]+'%;background:'+sk.pip+'"></span>'}).join('')+'</div>';
   var zdM=String(skinId||'').match(/dice-zd(\d\d)/);
-  if(zdM)return '<div class="dice'+(mini?' mini':'')+(S.diceRolling&&!mini?' rolling':'')+'" data-dice'+(act?' data-act="'+act+'" title="🎲"':'')+'><img class="dice-img" src="/assets/dice-zd'+zdM[1]+'-'+v+'.webp" alt=""></div>';
+  if(zdM)return '<div class="dice'+(mini?' mini':'')+(S.diceRolling&&!mini?' rolling':'')+'" style="background:'+sk.bg+'" data-dice'+(act?' data-act="'+act+'" title="🎲"':'')+'><img class="dice-img" src="/assets/dice-zd'+zdM[1]+'-'+v+'.webp" alt="" onerror="this.remove()">'+PIP_POS[v].map(function(pp){return '<span class="pip" style="left:'+pp[0]+'%;top:'+pp[1]+'%;background:'+sk.pip+'"></span>'}).join('')+'</div>';
   var sheetM=String(skinId||'').match(/dice-sheet(\d\d)/);
   if(sheetM&&!customImage)customImage='/assets/dice-sheet'+sheetM[1]+'.webp';
   var inner='';
-  if(customImage)inner+='<img class="dice-img" src="'+esc(customImage)+'" alt="">';
+  if(customImage)inner+='<img class="dice-img" src="'+esc(customImage)+'" alt="" onerror="this.remove()">';
   if(v===1&&!customImage)inner+='<div class="emblem">'+sk.emblem+'</div>';
   PIP_POS[v].forEach(function(p){
     if(v===1)return;
@@ -1253,7 +1250,7 @@ function tokenImgSrc(set,color){
 }
 function pieceInnerHTML(pieceId,color){
   var info=pieceInfo(pieceId);
-  if(info.kind==='ze')return '<img src="/assets/'+info.id+'.webp" alt="" style="width:100%;height:100%;max-width:none;object-fit:cover;border-radius:50%;display:block">';
+  if(info.kind==='ze')return '<img src="/assets/'+info.id+'.webp" alt="" style="width:100%;height:100%;max-width:none;object-fit:cover;border-radius:50%;display:block" onerror="this.remove()">';
   if(info.kind==='img')return '<img src="'+tokenImgSrc(info.set,color)+'" alt="">';
   return '<span>'+info.emoji+'</span>';
 }
@@ -1800,33 +1797,34 @@ function avatarHTML(p,size,frameId,opts){
   var img='<span class="avatar-wrap" style="display:inline-block;line-height:0">'
     +'<img class="avatar-img" src="'+esc(avatarSrc(p))+'" width="'+size+'" height="'+size+'" alt="" '
     +'onerror="this.onerror=null;this.src=\'/assets/boy-blue.png\'">'+shine+'</span>';
-  /* 👑 VIP frame: luxurious gold, automatic for VIP players */
-  if(p&&(p.vip||p.isVip)&&!(opts&&opts.noVip)){
-    var fs=Math.max(8,Math.round(size*0.19));
-    return '<span class="frame-ring vip-frame" style="margin:12px 6px 10px">'
-      +'<span class="crest">👑</span>'+img
-      +'<span class="vip-badge" style="font-size:'+fs+'px">VIP</span></span>';
-  }
   var fid=String(frameId!==undefined?frameId:(p&&p.frame)||'');
+  var hasFrame=!!fid&&fid!=='frame-none'&&fid.indexOf('none')<0;
+  var isVipP=!!(p&&(p.vip||p.isVip));
+  var vipBadge=(isVipP&&!(opts&&opts.noVip))?'<span class="vip-badge" style="font-size:'+Math.max(8,Math.round(size*0.19))+'px">VIP</span>':'';
+  /* 👑 VIP frame automatic only when no chosen frame; chosen frame wins, removing it (frame-none) brings VIP frame back */
+  if(isVipP&&!hasFrame&&!(opts&&opts.noVip)){
+    return '<span class="frame-ring vip-frame" style="margin:12px 6px 10px">'
+      +'<span class="crest">👑</span>'+img+vipBadge+'</span>';
+  }
   if(ZE_FRAME[fid]){
     var zbox=Math.round(size*1.52);
     return '<span style="position:relative;display:inline-block;width:'+size+'px;height:'+size+'px;margin:'+Math.round(size*0.18)+'px;line-height:0;vertical-align:middle">'
       +'<span style="position:absolute;inset:0;line-height:0">'+img+'</span>'
-      +'<span style="position:absolute;width:'+zbox+'px;height:'+zbox+'px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3;line-height:0">'+'<img src="/assets/'+fid+'.webp" alt="" style="width:100%;height:100%;display:block">'+'</span></span>';
+      +'<span style="position:absolute;width:'+zbox+'px;height:'+zbox+'px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3;line-height:0">'+'<img src="/assets/'+fid+'.webp" alt="" style="width:100%;height:100%;display:block" onerror="this.remove()">'+'</span>'+vipBadge+'</span>';
   }
   var zxm=fid.match(/frame-zx(\d\d)/);
   if(zxm){
     var fbox=Math.round(size*1.707);
     return '<span style="position:relative;display:inline-block;width:'+size+'px;height:'+size+'px;margin:'+Math.round(size*0.36)+'px;line-height:0;vertical-align:middle">'
       +'<span style="position:absolute;inset:0;line-height:0">'+img+'</span>'
-      +'<img src="/assets/frame-zx'+zxm[1]+'.svg" alt="" style="position:absolute;width:'+fbox+'px;height:'+fbox+'px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3"></span>';
+      +'<img src="/assets/frame-zx'+zxm[1]+'.svg" alt="" style="position:absolute;width:'+fbox+'px;height:'+fbox+'px;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3" onerror="this.remove()">'+vipBadge+'</span>';
   }
   var zm=fid.match(/frame-ze(\d\d)/);
   if(zm){
     var box=Math.round(size*1.38);
     return '<span style="position:relative;display:inline-block;width:'+box+'px;height:'+box+'px;margin:6px 4px;line-height:0;vertical-align:middle">'
-      +'<img src="/assets/frame-ze'+zm[1]+'.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:22%">'
-      +'<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);line-height:0">'+img+'</span></span>';
+      +'<img src="/assets/frame-ze'+zm[1]+'.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:22%" onerror="this.remove()">'
+      +'<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);line-height:0">'+img+'</span>'+vipBadge+'</span>';
   }
   var fr=frameStyle(frameId!==undefined?frameId:(p&&p.frame));
   if(!fr)return img;
@@ -1835,7 +1833,7 @@ function avatarHTML(p,size,frameId,opts){
     +'<span class="frame-decor l" style="font-size:'+ds+'px">'+fr.decor[0]+'</span>'
     +'<span class="frame-decor r" style="font-size:'+ds+'px">'+fr.decor[0]+'</span>'
     +'<span class="frame-decor b" style="font-size:'+Math.max(10,Math.round(ds*0.85))+'px">'+fr.decor[1]+'</span>'
-    +img+'</span>';
+    +img+vipBadge+'</span>';
 }
 function pnoHTML(p){
   /* guest-only permanent number; registered players show username instead */
@@ -1848,7 +1846,7 @@ function nameHTML(p,extraStyle){
   return '<span style="'+(col?'color:'+esc(col)+';':'')+(extraStyle||'')+'">'
     +(vip?'👑 ':'')+esc(p?p.name||'':'')+'</span>'+pnoHTML(p);
 }
-function fmtNum(n){return Number(n||0).toLocaleString('en-US')}
+function fmtNum(n){return '<span dir="ltr" style="unicode-bidi:isolate;font-variant-numeric:tabular-nums">'+Number(n||0).toLocaleString('en-US')+'</span>'}
 function vipExpiryText(v){
   var en=S.lang==='en';
   if(!v)return en?' · permanent':' · دائم';
@@ -1983,8 +1981,9 @@ function profileCardHTML(){
     h+='<div class="row" style="margin-top:10px"><span class="chip">🆔 '+t('friendCode')+': <b dir="ltr">'+esc(p.code)+'</b></span>'
       +'<button class="btn ghost sm" data-act="copy-code">'+t('copy')+'</button></div>';
   }
-  /* optional register / login — separate tabs, each with its own fields */
+  /* optional register / login — hidden entirely once logged in */
   var en=S.lang==='en';
+  if(!p.username){
   var authTab=(S.authTab==='login'||S.authTab==='register')?S.authTab:(p.username?'login':'register');
   h+='<div class="tabs" role="tablist" style="margin-top:14px">'
     +'<button role="tab" aria-selected="'+(authTab==='register')+'" class="'+(authTab==='register'?'sel':'')+'" data-act="auth-tab" data-tab="register">🆕 '+t('register')+'</button>'
@@ -2004,9 +2003,12 @@ function profileCardHTML(){
       +'<input class="field" id="loginPassword" type="password" autocomplete="current-password" placeholder="">'
       +'<div class="row" style="margin-top:10px"><button class="btn" style="flex:1" data-act="login">🔑 '+t('login')+'</button></div>';
   }
+  }
   if(p.username){
     h+='<div class="row" style="margin-top:12px"><span class="chip">✅ '+esc(p.username)+'</span>'
       +'<button class="btn ghost sm" data-act="logout">🚪 '+(en?'Sign out':'تسجيل الخروج')+'</button></div>';
+    h+='<button class="btn ghost" style="width:100%;margin-top:12px" data-act="toggle-pw">🔐 '+(en?'Change password':'تغيير كلمة المرور')+' '+(S.pwOpen?'▲':'▼')+'</button>';
+    if(S.pwOpen){
     h+='<label class="flabel">🔐 '+(en?'Change password':'تغيير كلمة المرور')+'</label>'
       +'<label class="flabel">'+(en?'Current password':'كلمة المرور الحالية')+'</label>'
       +'<input class="field" id="curPassword" type="password" autocomplete="current-password" placeholder="">'
@@ -2015,6 +2017,7 @@ function profileCardHTML(){
       +'<label class="flabel">'+(en?'Confirm new password':'تأكيد كلمة المرور الجديدة')+'</label>'
       +'<input class="field" id="newPassword2" type="password" autocomplete="new-password" placeholder="">'
       +'<div class="row" style="margin-top:10px"><button class="btn" style="flex:1" data-act="change-password">🔐 '+(en?'Change password':'تغيير كلمة المرور')+'</button></div>';
+    }
   }
   h+='</div>';
   return h;
@@ -2396,7 +2399,7 @@ function itemPreviewHTML(item){
     var img=item.image||item.customImage||'';
     return diceHTML(6,item.id,true,img);
   }
-  if(item.type==='board'){if(ZE_BOARD[item.id])return zeBoardPrevHTML(item.id);var bm=String(item.id).match(/board-ze(\d\d)/);return '<div class="board-prev" style="background:'+(bm?'url(/assets/board-ze'+bm[1]+'.webp) center/cover':boardTheme(item.id))+'"></div>'}
+  if(item.type==='board'){if(ZE_BOARD[item.id])return zeBoardPrevHTML(item.id);var bm=String(item.id).match(/board-ze(\d\d)/);return '<div class="board-prev" style="background:'+(bm?'url(/assets/board-ze'+bm[1]+'.webp) center/cover,'+boardTheme(item.id):boardTheme(item.id))+'"></div>'}
   if(item.type==='frame')return avatarHTML(p,ZE_FRAME[item.id]?44:52,item.id,{noVip:true});
   if(item.type==='piece')return pieceDiscHTML(item.id,'red',56);
   return '<span style="font-size:44px">'+esc(item.icon||'🎁')+'</span>';
@@ -2844,17 +2847,23 @@ function playerCardHTML(seat,idx){
   if(S.splats&&S.splats[idx]&&Date.now()<S.splats[idx])h+='<div class="tomato-splat"></div>';
   if(S.zaps&&S.zaps[idx]&&Date.now()<S.zaps[idx])h+='<div class="taser-zap">⚡</div>';
   if(S.hearts&&S.hearts[idx]&&Date.now()<S.hearts[idx])h+=heartBurstHTML();
-  if(isTurn&&room.turnDeadline){
-    var tTotal=((S.settings.game||{}).turnSeconds||30)*1000;
-    var tLeft=room.turnDeadline-(Date.now()-S.serverOffset);
-    var tSecs=clamp(Math.ceil(tLeft/1000),0,999);
-    var tPct=clamp(tLeft/tTotal*100,0,100);
-    h+='<div class="timer-ring" aria-label="'+tSecs+'"><svg width="30" height="30" viewBox="0 0 30 30">'
-      +'<circle cx="15" cy="15" r="12.5" fill="rgba(0,0,0,.55)" stroke="rgba(255,255,255,.25)" stroke-width="3.5"/>'
-      +'<circle data-timer-ring cx="15" cy="15" r="12.5" fill="none" stroke="#ffd60a" stroke-width="3.5" '
-      +'stroke-linecap="round" stroke-dasharray="78.5" stroke-dashoffset="'+(78.5*(1-tPct/100))+'"/></svg>'
-      +'<span class="tnum" data-timer-num>'+tSecs+'</span></div>'
-      +'<div class="pcard-timer"><div data-timer-bar style="width:'+tPct+'%"></div></div>';
+  /* ZE: countdown lives inside every player's card square (ring +
+     seconds + bar for whoever's turn it is); no turn text bar anywhere */
+  if(room.status==='playing'&&!game.done){
+    if(isTurn&&room.turnDeadline){
+      var tTotal=((S.settings.game||{}).turnSeconds||30)*1000;
+      var tLeft=room.turnDeadline-(Date.now()-S.serverOffset);
+      var tSecs=clamp(Math.ceil(tLeft/1000),0,999);
+      var tPct=clamp(tLeft/tTotal*100,0,100);
+      h+='<div class="timer-ring" aria-label="'+tSecs+'"><svg width="30" height="30" viewBox="0 0 30 30">'
+        +'<circle cx="15" cy="15" r="12.5" fill="rgba(0,0,0,.55)" stroke="rgba(255,255,255,.25)" stroke-width="3.5"/>'
+        +'<circle data-timer-ring cx="15" cy="15" r="12.5" fill="none" stroke="#ffd60a" stroke-width="3.5" '
+        +'stroke-linecap="round" stroke-dasharray="78.5" stroke-dashoffset="'+(78.5*(1-tPct/100))+'"/></svg>'
+        +'<span class="tnum" data-timer-num>'+tSecs+'</span></div>'
+        +'<div class="pcard-timer"><div data-timer-bar style="width:'+tPct+'%"></div></div>';
+    }else{
+      h+='<div class="pcard-timer idle"><div style="width:0%"></div></div>';
+    }
   }
   h+='<div class="row" style="gap:8px">';
   if(seat.hidden&&!seat.isMe){
@@ -3001,7 +3010,7 @@ function matchHTML(){
   else if(game.lastEvent&&typeof game.lastEvent.seat==='number'&&(room.seats||[])[game.lastEvent.seat])diceSeatIdx=game.lastEvent.seat;
   var diceSeat=(room.seats||[])[diceSeatIdx];
   var diceSkinId=(diceSeat&&diceSeat.diceSkin)||'dice-sadu';
-  var diceCluster='<div class="dice-cluster">'
+  var diceCluster='<div class="dice-cluster'+(canRoll&&diceSeatIdx===S.mySeatIdx?' ready':'')+'">'
     +diceHTML(diceVal,diceSkinId,false,diceSeat&&(diceSeat.diceImage||diceSeat.diceCustomImage),myTurn&&!S.spectating?'roll':null)
     +'</div>';
   /* roll button always at MY own corner (bottom-left) on my turn,
@@ -3010,10 +3019,19 @@ function matchHTML(){
   if(myTurn&&!S.spectating){
     var extraAgain=canRoll&&game.lastEvent&&game.lastEvent.type==='moved'&&
       game.lastEvent.seat===S.mySeatIdx&&game.lastEvent.extraRoll;
-    var rollLabel=extraAgain?(S.lang==='en'?'Roll again 🎲':'ارمِ مرة أخرى 🎲'):t('roll');
-    rollCluster='<div class="dice-cluster"><button class="btn roll-btn'+(canRoll?' ready':' is-disabled')+'" data-act="roll">'+rollLabel+'</button></div>';
+    var rollLabel=extraAgain?(S.lang==='en'?'Roll again':'ارمِ مرة أخرى'):t('roll');
+    /* ZE: small dice-only roll button beside own card, no big bar.
+       When my result dice is already at my corner it IS the button. */
+    if(diceSeatIdx!==S.mySeatIdx){
+      var mySkin=(me&&me.diceSkin)||'dice-sadu';
+      rollCluster='<div class="dice-cluster compact"><button class="dice-roll-btn'+(canRoll?' ready':'')+'" data-act="roll" aria-label="'+esc(rollLabel)+'" title="'+esc(rollLabel)+'">'
+        +diceHTML(6,mySkin,false,me&&(me.diceImage||me.diceCustomImage),null)
+        +(extraAgain?'<span class="extra-badge">↻</span>':'')+'</button></div>';
+    }else if(extraAgain){
+      rollCluster='<div class="dice-cluster compact"><span class="extra-badge" style="position:static;background:#ffd60a;color:#3a2a00;font-size:12px;font-weight:900;border-radius:99px;padding:1px 7px">↻ '+(S.lang==='en'?'again':'مرة أخرى')+'</span></div>';
+    }
   }else if(S.spectating&&feat('phrases')){
-    rollCluster='<div class="dice-cluster"><button class="btn roll-btn" data-act="open-cheers">'+t('cheer')+'</button></div>';
+    rollCluster='<div class="dice-cluster compact"><button class="btn ghost sm" data-act="open-cheers">'+t('cheer')+'</button></div>';
   }
   var diceCorner=diceSeat?displayCorner(seatColor(diceSeat,diceSeatIdx),boardRotation()):'BL';
   var extras={};extras[diceCorner]=diceCluster;
@@ -3294,6 +3312,29 @@ function autoMoveKey(room){
   var g=room&&room.game;if(!g)return '';
   return [room.code,g.moveCount||0,g.turn,g.dice,(g.legal||[]).join(',')].join('|');
 }
+/* One move request at a time (auto + manual tap share the guard).
+   On failure: resync from server; if it is still our move phase and the
+   token is still legal there, retry once; otherwise show the specific
+   Arabic reason. Prevents duplicate-move generic errors. */
+function sendMove(tok,retried){
+  if(S._moveBusy)return Promise.resolve();
+  var g=S.room&&S.room.game;
+  if(!g||g.phase!=='move'||g.turn!==S.mySeatIdx)return Promise.resolve();
+  if(arr(g.legal).indexOf(tok)<0){toast('⚠️ هذه الحركة غير مسموحة، اضغط القطعة المضيئة');return Promise.resolve()}
+  S._moveBusy=true;
+  return roomAction('move',{tokenIdx:tok}).then(function(){S._moveBusy=false})
+  .catch(function(e){
+    S._moveBusy=false;
+    return pollRoom(true).then(function(){
+      var gg=S.room&&S.room.game;
+      if(!retried&&gg&&gg.phase==='move'&&gg.turn===S.mySeatIdx&&arr(gg.legal).indexOf(tok)>-1)
+        return sendMove(tok,true);
+      /* if the move actually landed (phase/turn changed) stay silent */
+      if(gg&&(gg.phase!=='move'||gg.turn!==S.mySeatIdx))return;
+      errToast(e);
+    });
+  });
+}
 function maybeAutoMove(room){
   var g=room&&room.game;
   if(!g||room.status!=='playing'||g.done||S.spectating)return;
@@ -3311,9 +3352,9 @@ function maybeAutoMove(room){
     if(gg.phase!=='move'||gg.turn!==S.mySeatIdx)return;
     var tok=autoMoveToken(r);
     if(tok<0||autoMoveKey(r)!==key)return;
-    roomAction('move',{tokenIdx:tok}).catch(function(e){
-      if(S._autoMoveKey===key)S._autoMoveKey='';
-      errToast(e);
+    sendMove(tok).then(function(){
+      var gg2=S.room&&S.room.game;
+      if(gg2&&gg2.phase==='move'&&gg2.turn===S.mySeatIdx&&S._autoMoveKey===key)S._autoMoveKey='';
     });
   },560);
 }
@@ -4313,6 +4354,7 @@ document.addEventListener('click',function(e){
       api('/api/photo',{token:S.token,photo:null}).then(function(data){
         if(data.player)done(data);else loadHome().then(render)}).catch(errToast);break;
     case 'auth-tab':S.authTab=el.getAttribute('data-tab');render();break;
+      case 'toggle-pw':S.pwOpen=!S.pwOpen;render();break;
     case 'logout':{
       if(!confirm(S.lang==='en'?'Sign out?':'تسجيل الخروج؟'))break;
       clearSavedRoom();clearToken();ensureToken();S.player=null;S.room=null;S.tournament=null;
@@ -4521,16 +4563,16 @@ document.addEventListener('click',function(e){
         roomAction('manage',{sub:'close'}).then(function(){clearSavedRoom();S.room=null;S.view='home';render();}).catch(errToast);break;
     case 'roll':{
       var rg=S.room&&S.room.game;
-      if(!rg||S.spectating||rg.turn!==S.mySeatIdx){toast('⏳ '+t('turnOf')+' '+esc(seatName(rg?rg.turn:-1)));break}
+      if(!rg||S.spectating||rg.turn!==S.mySeatIdx){toast('⏳ '+esc(seatName(rg?rg.turn:-1)));break}
       if(rg.phase!=='roll'){toast('🎲 '+t('tapToken'));break}
-      unlockAudio();S._rollSfxAt=Date.now();sfx('roll');buzz(60);
+      if(S._rollBusy)break;S._rollBusy=true;unlockAudio();S._rollSfxAt=Date.now();sfx('roll');buzz(60);
       /* dice appears at MY corner the moment I press it */
       S._diceSeatIdx=S.mySeatIdx;S.diceRolling=true;render();
-      roomAction('roll').catch(errToast);break}
+      roomAction('roll').then(function(){S._rollBusy=false},function(e){S._rollBusy=false;pollRoom(true);errToast(e)});break}
     case 'move-token':
       S._autoMoveKey=autoMoveKey(S.room);
       if(S._autoMoveTimer){clearTimeout(S._autoMoveTimer);S._autoMoveTimer=null}
-      roomAction('move',{tokenIdx:parseInt(el.getAttribute('data-idx'),10)}).catch(errToast);break;
+      sendMove(parseInt(el.getAttribute('data-idx'),10));break;
     case 'leave-room':{
       var roomNow=S.room;
       var inActiveMatch=roomNow&&roomNow.status==='playing'&&!(roomNow.game&&roomNow.game.done)
