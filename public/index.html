@@ -257,10 +257,10 @@ html[dir=ltr] .corners .pcard{direction:ltr}
   pointer-events:none;animation:fxPop 1.5s ease forwards}
 @keyframes fxPop{0%{opacity:0;transform:scale(.6)}18%{opacity:1;transform:scale(1.12)}70%{opacity:1}100%{opacity:0;transform:scale(1)}}
 .pcard{padding-bottom:16px}
-.timer-ring{position:absolute;top:5px;inset-inline-end:5px;width:30px;height:30px;z-index:5;pointer-events:none}
+.timer-ring{position:absolute;top:5px;inset-inline-end:5px;width:30px;height:30px;z-index:12;pointer-events:none}
 .timer-ring svg{display:block;transform:rotate(-90deg)}
 .timer-ring .tnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}
-.pcard-timer{position:absolute;inset-inline:9px;bottom:5px;height:5px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;pointer-events:none}
+.pcard-timer{position:absolute;inset-inline:9px;bottom:5px;height:5px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;pointer-events:none;z-index:12}
 .pcard-timer.idle{opacity:.45}
 .pcard-timer>div{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#2ee66b,#ffd60a);transition:width .25s linear}
 .board-zone{display:flex;justify-content:center;padding:8px 0 4px;perspective:1100px}
@@ -332,13 +332,20 @@ body.pulse-now .board-rot{animation:boardShake .5s ease}
 body.pulse-now::after{content:'';position:fixed;inset:0;background:rgba(255,214,10,.22);z-index:80;pointer-events:none}
 @keyframes boardShake{0%,100%{transform:rotate(var(--rot,0deg)) translateX(0)}20%{transform:rotate(var(--rot,0deg)) translateX(-7px)}
   40%{transform:rotate(var(--rot,0deg)) translateX(7px)}60%{transform:rotate(var(--rot,0deg)) translateX(-5px)}80%{transform:rotate(var(--rot,0deg)) translateX(5px)}}
-/* ZE: dice INSIDE current player's name card, above the data,
-   only during their turn; disappears when turn ends */
-.pcard-dice{display:flex;justify-content:center;align-items:center;gap:6px;margin:2px 0 8px;position:relative}
-.pcard-dice .dice{--dice-size:52px;width:52px;height:52px;aspect-ratio:1/1;flex:none}
-.pcard-dice.ready .dice{cursor:pointer;animation:rollPulse .8s ease-in-out infinite;outline:3px solid #ffd60a;outline-offset:2px}
+/* ZE: dice OVERLAID on current player's name card during their turn;
+   name + data dimmed behind it; dice disappears when the turn ends
+   and the name/data come back clear. Overlay itself never blocks the
+   card icons — only the dice is tappable (own turn, roll phase). */
+.pcard-body{transition:opacity .25s ease,filter .25s ease}
+.pcard.has-dice .pcard-body{opacity:.3;filter:grayscale(.6) brightness(.72)}
+.pcard-dice{position:absolute;inset:0;z-index:10;display:flex;justify-content:center;align-items:center;gap:6px;
+  background:rgba(8,5,30,.34);border-radius:14px;pointer-events:none}
+.pcard-dice .dice{--dice-size:54px;width:54px;height:54px;aspect-ratio:1/1;flex:none;
+  box-shadow:0 10px 24px rgba(0,0,0,.6);pointer-events:none}
+.pcard-dice.ready .dice{cursor:pointer;pointer-events:auto;animation:rollPulse .8s ease-in-out infinite;outline:3px solid #ffd60a;outline-offset:2px}
 .pcard-dice .extra-badge{background:#ffd60a;color:#3a2a00;font-size:12px;font-weight:900;border-radius:99px;padding:1px 7px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
-@media (max-width:380px){.pcard-dice .dice{--dice-size:46px;width:46px;height:46px}}
+@media (max-width:380px){.pcard-dice .dice{--dice-size:48px;width:48px;height:48px}}
+@media (prefers-reduced-motion:reduce){.pcard-body{transition:none}.pcard-dice.ready .dice{animation:none}}
 .bottom-corners{display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:ltr;align-items:start}
 .col-stack{display:flex;flex-direction:column;gap:8px;min-width:0}
 .dice-cluster{display:flex;align-items:center;gap:8px;direction:ltr;justify-content:flex-start;
@@ -1975,9 +1982,12 @@ function profileCardHTML(){
     h+='</div>';
   }
   if(p.adminPhotoLocked)h+='<div class="muted">🔒 '+(S.lang==='en'?'Photo set by admin':'الصورة مُعيّنة من الإدارة')+'</div>';
+  var nameLocked=!!(p.username&&p.nameChanged);
   h+='<label class="flabel">'+(S.lang==='en'?'Name / username':'الاسم / اسم المستخدم')+'</label>'
-    +'<div class="row"><input class="field" id="nameInput" style="flex:1" maxlength="24" value="'+esc(p.username||p.name||'')+'">'
-    +'<button class="btn sm" data-act="save-name">'+t('save')+'</button></div>';
+    +'<div class="row"><input class="field" id="nameInput" style="flex:1" maxlength="24" '+(nameLocked?'disabled ':'')+'value="'+esc(p.username||p.name||'')+'">'
+    +(nameLocked?'':'<button class="btn sm" data-act="save-name">'+t('save')+'</button>')+'</div>';
+  if(nameLocked)h+='<div class="muted">🔒 '+(S.lang==='en'?'Name was changed once; further changes are by admin only':'تم تغيير الاسم مرة واحدة، التغيير من الإدارة فقط')+'</div>';
+  else if(p.username)h+='<div class="muted">'+(S.lang==='en'?'You can change your name once only':'يمكنك تغيير الاسم مرة واحدة فقط')+'</div>';
   if(p.vip){
     h+='<label class="flabel">👑 '+(S.lang==='en'?'VIP name color':'لون اسم VIP')+'</label>'
       +'<div class="row"><input type="color" id="vipColorInput" value="'+esc(p.vipColor||'#ffd60a')+'" style="width:56px;height:40px;border:0;background:none">'
@@ -2846,7 +2856,7 @@ function playerCardHTML(seat,idx){
   var isMuted=seat.code&&mutedCodes.indexOf(seat.code)>-1;
   var inVoice=voicePeerList().some(function(vp){return vp.seat===idx})||(seat.isMe&&VC.on);
   var voiceMuted=seat.isMe?VC.muted:(voicePeerList().filter(function(vp){return vp.seat===idx})[0]||{}).muted;
-  var h='<div class="pcard'+(isTurn?' turn':'')+(seat.isMe?' me':'')+((typeof VC!=='undefined'&&VC.speaking[idx])?' speaking':'')+'" id="pcard-'+idx+'" '
+  var h='<div class="pcard'+(isTurn?' turn has-dice':'')+(seat.isMe?' me':'')+((typeof VC!=='undefined'&&VC.speaking[idx])?' speaking':'')+'" id="pcard-'+idx+'" '
     +'style="border-top:5px solid '+COLOR_HEX[color]+'">';
   if(bubble&&Date.now()-bubble.at<4200)h+='<div class="bubble">'+esc(bubble.text)+'</div>';
   if(fx&&Date.now()-fx.at<1600)h+='<div class="fx-overlay">'+fx.icon+'</div>';
@@ -2871,19 +2881,9 @@ function playerCardHTML(seat,idx){
       h+='<div class="pcard-timer idle"><div style="width:0%"></div></div>';
     }
   }
-  /* ZE: dice inside the name card above the data, current turn only */
-  if(isTurn){
-    var dVal=S.diceShown!=null?S.diceShown:(game.dice||6);
-    var dCanRoll=seat.isMe&&!S.spectating&&game.phase==='roll';
-    var dExtra=dCanRoll&&game.lastEvent&&game.lastEvent.type==='moved'&&
-      game.lastEvent.seat===idx&&game.lastEvent.extraRoll;
-    h+='<div class="pcard-dice'+(dCanRoll?' ready':'')+'">'
-      +diceHTML(game.phase==='roll'&&!S.diceRolling?6:dVal,seat.diceSkin||'dice-sadu',false,
-        seat.diceImage||seat.diceCustomImage,dCanRoll?'roll':null)
-      +(dExtra?'<span class="extra-badge">↻ '+(S.lang==='en'?'again':'مرة أخرى')+'</span>':'')
-      +'</div>';
-  }
-  h+='<div class="row" style="gap:8px">';
+  /* ZE: name + data live in .pcard-body so they dim behind the dice
+     overlay during this player's turn, and clear when it ends */
+  h+='<div class="pcard-body"><div class="row" style="gap:8px">';
   if(seat.hidden&&!seat.isMe){
     h+='<span style="font-size:40px;line-height:1">🫥</span>';
   }else{
@@ -2914,7 +2914,21 @@ function playerCardHTML(seat,idx){
   }else if(!seat.isBot&&room.status==='playing'&&!S.spectating){
     h+='<button class="mini-icon" data-act="player-menu" data-seat="'+idx+'" title="⋯">⋯</button>';
   }
-  h+='</div></div>';
+  h+='</div></div>'; /* /pcard-body */
+  /* ZE: dice overlaid ON the name card, current turn only; it is gone
+     the moment the turn passes (isTurn false) and data clears */
+  if(isTurn){
+    var dVal=S.diceShown!=null?S.diceShown:(game.dice||6);
+    var dCanRoll=seat.isMe&&!S.spectating&&game.phase==='roll';
+    var dExtra=dCanRoll&&game.lastEvent&&game.lastEvent.type==='moved'&&
+      game.lastEvent.seat===idx&&game.lastEvent.extraRoll;
+    h+='<div class="pcard-dice'+(dCanRoll?' ready':'')+'">'
+      +diceHTML(game.phase==='roll'&&!S.diceRolling?6:dVal,seat.diceSkin||'dice-sadu',false,
+        seat.diceImage||seat.diceCustomImage,dCanRoll?'roll':null)
+      +(dExtra?'<span class="extra-badge">↻ '+(S.lang==='en'?'again':'مرة أخرى')+'</span>':'')
+      +'</div>';
+  }
+  h+='</div>';
   return h;
 }
 function cornersHTML(extras){
@@ -4323,8 +4337,9 @@ document.addEventListener('click',function(e){
       if(name.length<2){toast('⚠️ '+(S.lang==='en'?'Name / username':'الاسم / اسم المستخدم'));break}
       if(p.username&&!/^[\p{L}\p{N}_]+$/u.test(name)){
         toast('⚠️ '+(S.lang==='en'?'Letters, numbers and _ only':'حروف وأرقام و _ فقط'));break}
+      if(p.username&&p.nameChanged){toast('🔒 '+(S.lang==='en'?'Name was changed once; further changes are by admin only':'تم تغيير الاسم مرة واحدة، التغيير من الإدارة فقط'));break}
       api('/api/profile',{token:S.token,profile:{name:name,usernameSync:true,avatar:p.avatar,vipColor:p.vipColor}})
-        .then(function(data){done(data);toast('✅')}).catch(errToast);break}
+        .then(function(data){done(data);toast(data&&data.player&&(data.player.username||data.player.name)===name?'✅':'⚠️ '+(S.lang==='en'?'Name unavailable':'الاسم غير متاح'))}).catch(errToast);break}
     case 'save-vip-color':{
       var col=($('#vipColorInput')||{}).value||'#ffd60a';
       api('/api/profile',{token:S.token,profile:{name:p.username||p.name,avatar:p.avatar,vipColor:col}})
