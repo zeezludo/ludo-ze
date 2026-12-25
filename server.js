@@ -53,7 +53,7 @@ const DEFAULT_SETTINGS = {
     commentator: true, training: true, kids: true, english: true, boardGifts: true,
     emotes: true, playerCard: true, friendAlerts: true, visitorCounter: true,
     showOnlineOnHome: false, leaderboard: true, winners: true, support: true, shine: true, goldenSquares: true,
-    quickMode: true, challenge: true, privateRooms: true, winSnapshot: true, voiceChat: true,
+    quickMode: true, challenge: true, privateRooms: true, winSnapshot: true, voiceChat: true, barriers: true,
   },
   game: {
     turnSeconds: 30, extendSeconds: 10, startingCoins: 500,
@@ -307,6 +307,134 @@ function buildCatalog() {
    ['dice-sadu-royal', 'نرد السدو الملكي', '🏵️'], ['dice-pharaoh-black', 'نرد الفرعون الأسود', '🖤']]
     .forEach(([id, name, icon]) => out.push(mkItem(id, 'dice', name, icon, 1, 0, true, { colors: ['#ffd700', '#3e2723'] })));
 
+  const extraDice = [
+    ['dice-strawberry','نرد الفراولة','🍓',50,1,0],
+    ['dice-lemon','نرد الليمون','🍋',50,1,0],
+    ['dice-orange','نرد البرتقال','🍊',60,1,0],
+    ['dice-watermelon','نرد البطيخ','🍉',80,1,0],
+    ['dice-grapes','نرد العنب','🍇',80,1,0],
+    ['dice-pineapple','نرد الأناناس','🍍',100,1,0],
+    ['dice-donut','نرد الدونات','🍩',70,1,0],
+    ['dice-cupcake','نرد الكب كيك','🧁',90,1,0],
+    ['dice-chocolate','نرد الشوكولاتة','🍫',100,1,0],
+    ['dice-coffee','نرد القهوة','☕',80,1,0],
+    ['dice-cat','نرد القط','🐱',100,1,0],
+    ['dice-panda','نرد الباندا','🐼',120,1,0],
+    ['dice-owl','نرد البومة','🦉',120,1,0],
+    ['dice-butterfly','نرد الفراشة','🦋',100,1,0],
+    ['dice-bee','نرد النحلة','🐝',90,1,0],
+    ['dice-turtle','نرد السلحفاة','🐢',110,1,0],
+    ['dice-basketball','نرد كرة السلة','🏀',90,1,0],
+    ['dice-tennis','نرد التنس','🎾',80,1,0],
+    ['dice-rocket','نرد الصاروخ','🚀',150,2,0],
+    ['dice-planet','نرد الكوكب','🪐',180,2,0],
+    ['dice-moon','نرد القمر','🌙',150,2,0],
+    ['dice-emerald','نرد الزمرد','💚',200,3,0],
+    ['dice-ruby','نرد الياقوت','♦️',220,3,0],
+    ['dice-sapphire','نرد الياقوت الأزرق','🔷',220,3,0],
+    ['dice-vip-onyx','نرد الأونيكس الملكي','🖤',0,1,1],
+    ['dice-vip-aurora','نرد الشفق الملكي','🌌',0,1,1]
+  ];
+
+  const sheetDice = [
+    ['dice-sheet01','نرد ملكي ذهبي','🎲',0],
+    ['dice-sheet02','نرد فضي ألماسي','🎲',90],
+    ['dice-sheet03','نرد تنين ناري','🎲',0],
+    ['dice-sheet04','نرد جليدي','🎲',150],
+    ['dice-sheet05','نرد برق بنفسجي','🎲',180],
+    ['dice-sheet06','نرد حجر الأوراق','🎲',210],
+    ['dice-sheet07','نرد مجرة','🎲',240],
+    ['dice-sheet08','نرد ملكي كحلي','🎲',270],
+    ['dice-sheet09','نرد زخرفة زرقاء','🎲',60],
+    ['dice-sheet10','نرد نينجا برتقالي','🎲',90],
+    ['dice-sheet11','نرد قبعة قش','🎲',120],
+    ['dice-sheet12','نرد أكاتسوكي','🎲',150],
+    ['dice-sheet13','نرد قط أنمي','🎲',180],
+    ['dice-sheet14','نرد بيكاتشو','🎲',210],
+    ['dice-sheet15','نرد بوكيمون','🎲',240],
+    ['dice-sheet16','نرد دراغون','🎲',270],
+    ['dice-sheet17','نرد غوكو','🎲',60],
+    ['dice-sheet18','نرد قمر وردي','🎲',90],
+    ['dice-sheet19','نرد باندا','🎲',120],
+    ['dice-sheet20','نرد قطة','🎲',150],
+    ['dice-sheet21','نرد شيبا','🎲',180],
+    ['dice-sheet22','نرد أرنب','🎲',210],
+    ['dice-sheet23','نرد بطريق','🎲',240],
+    ['dice-sheet24','نرد ضفدع','🎲',270],
+    ['dice-sheet25','نرد يونيكورن','🎲',60],
+    ['dice-sheet26','نرد دب','🎲',90],
+    ['dice-sheet27','نرد صوص','🎲',120],
+    ['dice-sheet28','نرد بطيخ','🎲',150],
+    ['dice-sheet29','نرد فراولة','🎲',180],
+    ['dice-sheet30','نرد موز','🎲',210],
+    ['dice-sheet31','نرد برتقال','🎲',240],
+    ['dice-sheet32','نرد عنب','🎲',270],
+    ['dice-sheet33','نرد جوز هند','🎲',60],
+    ['dice-sheet34','نرد حلوى','🎲',90],
+    ['dice-sheet35','نرد شوكولاتة','🎲',120],
+    ['dice-sheet36','نرد كيكة','🎲',150],
+    ['dice-sheet37','نرد نمر','🎲',180],
+    ['dice-sheet38','نرد ذئب جليدي','🎲',210],
+    ['dice-sheet39','نرد أسد','🎲',240],
+    ['dice-sheet40','نرد تمساح','🎲',270],
+    ['dice-sheet41','نرد ديناصور','🎲',60],
+    ['dice-sheet42','نرد وحش جليدي','🎲',90],
+    ['dice-sheet43','نرد أخطبوط','🎲',120],
+    ['dice-sheet44','نرد جمجمة','🎲',150],
+    ['dice-sheet45','نرد يقطين','🎲',180],
+    ['dice-sheet46','نرد ساكورا','🎲',210],
+    ['dice-sheet47','نرد وردة','🎲',240],
+    ['dice-sheet48','نرد لوتس','🎲',270],
+    ['dice-sheet49','نرد فراشة','🎲',60],
+    ['dice-sheet50','نرد قوس قزح','🎲',90],
+    ['dice-sheet51','نرد قمر ونجوم','🎲',120],
+    ['dice-sheet52','نرد شمس','🎲',150],
+    ['dice-sheet53','نرد فانوس رمضان','🎲',180],
+    ['dice-sheet54','نرد مسجد','🎲',210],
+    ['dice-sheet55','نرد فرعوني','🎲',0],
+    ['dice-sheet56','نرد سيوف','🎲',270],
+    ['dice-sheet57','نرد تنين ذهبي','🎲',60],
+    ['dice-sheet58','نرد موجة','🎲',90],
+    ['dice-sheet59','نرد أزتيك','🎲',120],
+    ['dice-sheet60','نرد ريش','🎲',150],
+    ['dice-sheet61','نرد عقدة خضراء','🎲',180],
+    ['dice-sheet62','نرد قرصان','🎲',210],
+    ['dice-sheet63','نرد درع فارس','🎲',240]
+  ];
+  sheetDice.forEach(([id, name, icon, coins]) => out.push(mkItem(id, 'dice', name, icon, 1, coins, coins === 0, { image: '/assets/' + id + '.webp' })));
+  const zdDice = [
+    ['dice-zd01','نرد الذهب الملكي','🎲',0],
+    ['dice-zd02','نرد الألماس الأسود','🎲',0],
+    ['dice-zd03','نرد زمرد السلطان','🎲',200],
+    ['dice-zd04','نرد تنين النار','🎲',240],
+    ['dice-zd05','نرد ملك الغابة','🎲',280],
+    ['dice-zd06','نرد النمر','🎲',80],
+    ['dice-zd07','نرد القرش','🎲',120],
+    ['dice-zd08','نرد ساكورا','🎲',160],
+    ['dice-zd09','نرد هالة البرق','🎲',200],
+    ['dice-zd10','نرد النينجا','🎲',240],
+    ['dice-zd11','نرد سحر النجوم','🎲',280],
+    ['dice-zd12','نرد القط','🎲',80],
+    ['dice-zd13','نرد الضفدع','🎲',120],
+    ['dice-zd14','نرد وحش العيون','🎲',160],
+    ['dice-zd15','نرد الدونات','🎲',200],
+    ['dice-zd16','نرد البطيخ','🎲',240],
+    ['dice-zd17','نرد البرتقال','🎲',280],
+    ['dice-zd18','نرد الفراولة','🎲',80],
+    ['dice-zd19','نرد الأناناس','🎲',120],
+    ['dice-zd20','نرد الفضاء','🎲',160],
+    ['dice-zd21','نرد الحلوى','🎲',200],
+    ['dice-zd22','نرد كنز القرصان','🎲',240],
+    ['dice-zd23','نرد السدو الفاخر','🎲',0],
+    ['dice-zd24','نرد بلورة الجليد','🎲',80]
+  ];
+  zdDice.forEach(([id, name, icon, coins]) => out.push(mkItem(id, 'dice', name, icon, 1, coins, coins === 0, { image: '/assets/' + id + '-6.webp' })));
+
+
+  extraDice.forEach(([id, name, icon, coins, level, vip]) => {
+    out.push(mkItem(id, 'dice', name, icon, level, coins, !!vip, { colors: ['#ffffff', '#222222'] }));
+  });
+
   const boards = [
     ['board-classic', 'لوح كلاسيكي', '🏁', false], ['board-emerald', 'لوح زمردي', '💚', false],
     ['board-sunset', 'لوح الغروب', '🌅', false], ['board-night', 'لوح ليلي', '🌙', false],
@@ -378,6 +506,255 @@ function buildCatalog() {
   emojiPieces.forEach(([id, name, icon, vip], i) => {
     out.push(mkItem(id, 'piece', name, icon, vip ? 1 : 3 + i, vip ? 0 : 300 + i * 150, vip, { emoji: icon }));
   });
+  const extraPieces = [
+    ['piece-strawberries','قطع الفراولة','🍓',50],
+    ['piece-lemons','قطع الليمون','🍋',50],
+    ['piece-oranges','قطع البرتقال','🍊',60],
+    ['piece-watermelons','قطع البطيخ','🍉',80],
+    ['piece-grapes','قطع العنب','🍇',80],
+    ['piece-pineapples','قطع الأناناس','🍍',100],
+    ['piece-cupcakes','قطع الكب كيك','🧁',90],
+    ['piece-cats','قطع القطط','🐱',100],
+    ['piece-pandas','قطع الباندا','🐼',120],
+    ['piece-turtles','قطع السلاحف','🐢',110],
+    ['piece-basketballs','قطع كرة السلة','🏀',90],
+    ['piece-tennis','قطع التنس','🎾',80],
+    ['piece-stars','قطع النجوم','⭐',60],
+    ['piece-moons','قطع الأقمار','🌙',120],
+    ['piece-suns','قطع الشموس','☀️',100],
+    ['piece-rainbows','قطع قوس قزح','🌈',150],
+    ['piece-music','قطع الموسيقى','🎵',90],
+    ['piece-guitars','قطع القيثارة','🎸',140],
+    ['piece-cameras','قطع الكاميرات','📷',130],
+    ['piece-balloons','قطع البالونات','🎈',70],
+    ['piece-gifts','قطع الهدايا','🎁',110],
+    ['piece-icecream','قطع الآيس كريم','🍦',80],
+    ['piece-pizzas','قطع البيتزا','🍕',90],
+    ['piece-burgers','قطع البرجر','🍔',90],
+    ['piece-vip-crystals','قطع الكريستال الملكية','🔮',0],
+    ['piece-vip-phoenix','قطع العنقاء الملكية','🦚',0]
+  ];
+  extraPieces.forEach(([id, name, icon, coins]) => out.push(mkItem(id, 'piece', name, icon, coins ? 1 : 1, coins, coins === 0, { emoji: icon })));
+
+  const extraBoards = [
+    ['board-desert','لوح الصحراء','🏜️',150],
+    ['board-oasis','لوح الواحة','🌴',200],
+    ['board-sunset-beach','لوح غروب الشاطئ','🌅',200],
+    ['board-lavender','لوح اللافندر','💜',180],
+    ['board-mint','لوح النعناع','🌿',150],
+    ['board-coral','لوح المرجان','🪸',220],
+    ['board-royal-blue','لوح الأزرق الملكي','👑',250],
+    ['board-emerald-night','لوح زمرد الليل','🌃',280],
+    ['board-golden-sand','لوح الرمال الذهبية','✨',300],
+    ['board-ice-palace','لوح قصر الجليد','🏰',300],
+    ['board-volcano','لوح البركان','🌋',320],
+    ['board-forest','لوح الغابة','🌲',200],
+    ['board-candy-land','لوح أرض الحلوى','🍭',250],
+    ['board-galaxy-2','لوح المجرة البنفسجية','🌌',350],
+    ['board-sadu-night','لوح السدو الليلي','🧶',350],
+    ['board-vip-diamond','لوح الألماس الملكي','💎',0],
+    ['board-vip-onyx','لوح الأونيكس الملكي','🖤',0]
+  ];
+  extraBoards.forEach(([id, name, icon, coins]) => out.push(mkItem(id, 'board', name, icon, coins ? 1 : 1, coins, coins === 0, { emoji: icon })));
+  const zeBoards = [
+    ['board-ze01','لوح القصر الذهبي','🖼️',0],
+    ['board-ze02','لوح الألماس الأسود','🖼️',0],
+    ['board-ze03','لوح عرين التنين','🖼️',380],
+    ['board-ze04','لوح ملوك الغابة','🖼️',440],
+    ['board-ze05','لوح أعماق القرش','🖼️',500],
+    ['board-ze06','لوح حديقة الساكورا','🖼️',200],
+    ['board-ze07','لوح ساحة البرق','🖼️',260],
+    ['board-ze08','لوح قرية النينجا','🖼️',320],
+    ['board-ze09','لوح حفلة الوحوش','🖼️',380],
+    ['board-ze10','لوح مملكة القطط','🖼️',440],
+    ['board-ze11','لوح سلة الفواكه','🖼️',500],
+    ['board-ze12','لوح أرض الحلوى','🖼️',200],
+    ['board-ze13','لوح مغامرة الفضاء','🖼️',260],
+    ['board-ze14','لوح التراث السعودي','🖼️',320],
+    ['board-ze15','لوح مملكة الجليد','🖼️',380]
+  ];
+  zeBoards.forEach(([id, name, icon, coins]) => out.push(mkItem(id, 'board', name, icon, 1, coins, coins === 0, { image: '/assets/' + id + '.webp' })));
+
+
+  const extraFrames = [
+    ['frame-silver','إطار فضي','⚪',80],
+    ['frame-bronze','إطار برونزي','🟤',90],
+    ['frame-rose','إطار وردي','🌹',120],
+    ['frame-ocean','إطار المحيط','🌊',130],
+    ['frame-forest2','إطار الغابة','🌲',130],
+    ['frame-sunset2','إطار الغروب','🌅',150],
+    ['frame-lavender','إطار اللافندر','💜',140],
+    ['frame-cat','إطار القط','🐱',160],
+    ['frame-panda','إطار الباندا','🐼',170],
+    ['frame-star2','إطار النجوم','⭐',150],
+    ['frame-moon2','إطار القمر','🌙',180],
+    ['frame-rocket2','إطار الصاروخ','🚀',200],
+    ['frame-emerald2','إطار الزمرد','💚',220],
+    ['frame-ruby2','إطار الياقوت','♦️',220],
+    ['frame-sapphire2','إطار الياقوت الأزرق','🔷',220],
+    ['frame-rainbow2','إطار قوس قزح','🌈',250],
+    ['frame-vip-aurora','إطار الشفق الملكي','🌌',0],
+    ['frame-vip-onyx','إطار الأونيكس الملكي','🖤',0]
+  ];
+  extraFrames.forEach(([id, name, icon, coins]) => out.push(mkItem(id, 'frame', name, icon, coins ? 1 : 1, coins, coins === 0, { emoji: icon })));
+  const charFrames = [
+    ['frame-cartoon-cat','إطار القط الكرتوني','🐱',150],
+    ['frame-cartoon-panda','إطار الباندا الكرتوني','🐼',160],
+    ['frame-cartoon-owl','إطار البومة الكرتونية','🦉',150],
+    ['frame-cartoon-rabbit','إطار الأرنب الكرتوني','🐰',140],
+    ['frame-cartoon-fox','إطار الثعلب الكرتوني','🦊',160],
+    ['frame-cartoon-robot','إطار الروبوت اللطيف','🤖',170],
+    ['frame-cartoon-frog','إطار الضفدع الكرتوني','🐸',140],
+    ['frame-cartoon-chick','إطار الصوص الكرتوني','🐣',130],
+    ['frame-beast-wolf','إطار الذئب الوحشي','🐺',220],
+    ['frame-beast-dragon','إطار التنين الوحشي','🐉',260],
+    ['frame-beast-demon','إطار الشيطان الوحشي','😈',240],
+    ['frame-beast-skull','إطار الجمجمة الوحشية','💀',230],
+    ['frame-beast-fire','إطار الوحش الناري','🔥',250],
+    ['frame-beast-ice','إطار الوحش الجليدي','❄️',250],
+    ['frame-beast-lion','إطار الأسد الوحشي','🦁',240],
+    ['frame-vip-beast-king','إطار ملك الوحوش','👹',0]
+  ];
+  charFrames.forEach(([id, name, icon, coins]) => out.push(mkItem(id, 'frame', name, icon, 1, coins, coins === 0, { emoji: icon })));
+  const zeFrames = [
+    ['frame-ze01','إطار ملكي','🖼️',0],
+    ['frame-ze02','إطار تنين ناري','🖼️',0],
+    ['frame-ze03','إطار ملكي أجنحة','🖼️',0],
+    ['frame-ze04','إطار ملكي بنفسجي','🖼️',300],
+    ['frame-ze05','إطار جليدي','🖼️',350],
+    ['frame-ze06','إطار لهيب التنين','🖼️',400],
+    ['frame-ze07','إطار جمجمة','🖼️',100],
+    ['frame-ze08','إطار شبح','🖼️',150],
+    ['frame-ze09','إطار تنين ذهبي','🖼️',0],
+    ['frame-ze10','إطار نمر','🖼️',250],
+    ['frame-ze11','إطار ذئب','🖼️',300],
+    ['frame-ze12','إطار أسد','🖼️',350],
+    ['frame-ze13','إطار باندا','🖼️',400],
+    ['frame-ze14','إطار قط كول','🖼️',100],
+    ['frame-ze15','إطار سماعة ألعاب','🖼️',150],
+    ['frame-ze16','إطار يد تحكم','🖼️',200],
+    ['frame-ze17','إطار محارب','🖼️',250],
+    ['frame-ze18','إطار أنمي نينجا','🖼️',300],
+    ['frame-ze19','إطار قرصان أنمي','🖼️',350],
+    ['frame-ze20','إطار بطل أنمي','🖼️',400],
+    ['frame-ze21','إطار نينجا أنمي','🖼️',100],
+    ['frame-ze22','إطار فتاة أنمي','🖼️',150],
+    ['frame-ze23','إطار ولد كرتوني','🖼️',200],
+    ['frame-ze24','إطار فتاة لطيفة','🖼️',250],
+    ['frame-ze25','إطار قطة','🖼️',300],
+    ['frame-ze26','إطار كتكوت','🖼️',350],
+    ['frame-ze27','إطار موزة','🖼️',400],
+    ['frame-ze28','إطار بطيخ','🖼️',100],
+    ['frame-ze29','إطار أناناس','🖼️',150],
+    ['frame-ze30','إطار فراولة','🖼️',200],
+    ['frame-ze31','إطار برتقال','🖼️',250],
+    ['frame-ze32','إطار ليمون','🖼️',300],
+    ['frame-ze33','إطار عنب','🖼️',350],
+    ['frame-ze34','إطار كرز','🖼️',400],
+    ['frame-ze35','إطار بطيخ مرح','🖼️',100],
+    ['frame-ze36','إطار جوز الهند','🖼️',150],
+    ['frame-ze37','إطار فراشات','🖼️',200],
+    ['frame-ze38','إطار زهور','🖼️',250],
+    ['frame-ze39','إطار ثلج ملكي','🖼️',300],
+    ['frame-ze40','إطار نجوم','🖼️',350],
+    ['frame-ze41','إطار قلوب','🖼️',400],
+    ['frame-ze42','إطار ورود سوداء','🖼️',100],
+    ['frame-ze43','إطار نار بنفسجية','🖼️',150],
+    ['frame-ze44','إطار قلعة مرعبة','🖼️',200],
+    ['frame-ze45','إطار هالوين','🖼️',250],
+    ['frame-ze46','إطار قرش','🖼️',300],
+    ['frame-ze47','إطار بطة','🖼️',350],
+    ['frame-ze48','إطار بقرة','🖼️',400],
+    ['frame-ze49','إطار أرنب','🖼️',100],
+    ['frame-ze50','إطار شخصية مرحة','🖼️',150],
+    ['frame-ze51','إطار وحش عين','🖼️',200],
+    ['frame-ze52','إطار طائر غاضب','🖼️',250],
+    ['frame-ze53','إطار ديناصور','🖼️',300],
+    ['frame-ze54','إطار فضائي','🖼️',350]
+  ];
+  zeFrames.forEach(([id, name, icon, coins]) => out.push(mkItem(id, 'frame', name, icon, 1, coins, coins === 0, { image: '/assets/' + id + '.webp' })));
+  const zxFrames = [
+    ['frame-zx08','إطار ساكورا','🖼️',200],
+    ['frame-zx09','إطار هالة البرق','🖼️',250],
+    ['frame-zx10','إطار النينجا','🖼️',300],
+    ['frame-zx11','إطار ساحرة النجوم','🖼️',350],
+    ['frame-zx04','إطار تنين النار','🖼️',300],
+    ['frame-zx05','إطار ملك الأسود','🖼️',350],
+    ['frame-zx06','إطار فك القرش','🖼️',100],
+    ['frame-zx07','إطار ذئب الجليد','🖼️',150],
+    ['frame-zx21','إطار الفضاء','🖼️',250],
+    ['frame-zx22','إطار قوس قزح','🖼️',300],
+    ['frame-zx23','إطار الحلوى','🖼️',350],
+    ['frame-zx24','إطار القرصان','🖼️',100],
+    ['frame-zx16','إطار البطيخ','🖼️',300],
+    ['frame-zx17','إطار الحمضيات','🖼️',350],
+    ['frame-zx18','إطار الفراولة','🖼️',100],
+    ['frame-zx19','إطار الأناناس','🖼️',150],
+    ['frame-zx20','إطار الكرز','🖼️',200],
+    ['frame-zx12','إطار القط المشاغب','🖼️',100],
+    ['frame-zx13','إطار الضفدع','🖼️',150],
+    ['frame-zx14','إطار وحش العيون','🖼️',200],
+    ['frame-zx15','إطار الدونات','🖼️',250],
+    ['frame-zx01','إطار التاج الذهبي','🖼️',0],
+    ['frame-zx02','إطار الألماس','🖼️',0],
+    ['frame-zx03','إطار زمرد ملكي','🖼️',0]
+  ];
+  zxFrames.forEach(([id, name, icon, coins]) => out.push(mkItem(id, 'frame', name, icon, 1, coins, coins === 0, { image: '/assets/' + id + '.svg' })));
+
+
+
+
+  /* تصاميم ZE الأصلية — مرسومة SVG داخل العميل، بدون ملفات صور */
+  const zeOriginals = [
+    ['ze-d-sadu-night', 'dice', 'نرد سدو ليلي', '🧶', 150, 0],
+    ['ze-d-palm', 'dice', 'نرد نخلة', '🌴', 100, 0],
+    ['ze-d-falcon', 'dice', 'نرد صقر', '🦅', 400, 0],
+    ['ze-d-pearl', 'dice', 'نرد لؤلؤة', '🦪', 200, 0],
+    ['ze-d-coffee', 'dice', 'نرد قهوة عربية', '☕', 100, 0],
+    ['ze-d-moon', 'dice', 'نرد هلال', '🌙', 150, 0],
+    ['ze-d-star', 'dice', 'نرد نجمة سهيل', '⭐', 200, 0],
+    ['ze-d-camel', 'dice', 'نرد جمل', '🐪', 100, 0],
+    ['ze-d-oasis', 'dice', 'نرد واحة', '🏝️', 150, 0],
+    ['ze-d-ruby', 'dice', 'نرد ياقوت', '♦️', 500, 0],
+    ['ze-d-goldze', 'dice', 'نرد ZE الذهبي', '👑', 0, 1],
+    ['ze-d-galaxyze', 'dice', 'نرد مجرة ZE', '🌌', 0, 1],
+    ['ze-p-falcon', 'piece', 'صقر', '🦅', 150, 0],
+    ['ze-p-camel', 'piece', 'جمل', '🐪', 100, 0],
+    ['ze-p-palm', 'piece', 'نخلة', '🌴', 100, 0],
+    ['ze-p-dallah', 'piece', 'دلة', '🫖', 150, 0],
+    ['ze-p-moon', 'piece', 'هلال', '🌙', 100, 0],
+    ['ze-p-star', 'piece', 'نجمة', '⭐', 100, 0],
+    ['ze-p-lion', 'piece', 'أسد', '🦁', 300, 0],
+    ['ze-p-owl', 'piece', 'بومة', '🦉', 150, 0],
+    ['ze-p-fox', 'piece', 'ثعلب', '🦊', 150, 0],
+    ['ze-p-turtle', 'piece', 'سلحفاة', '🐢', 100, 0],
+    ['ze-p-dragon', 'piece', 'تنين', '🐉', 0, 1],
+    ['ze-p-king', 'piece', 'ملك', '🤴', 0, 1],
+    ['ze-b-sadu', 'board', 'لوح سدو', '🧶', 300, 0],
+    ['ze-b-desert', 'board', 'لوح صحراء', '🏜️', 200, 0],
+    ['ze-b-oasis', 'board', 'لوح واحة', '🏝️', 250, 0],
+    ['ze-b-night', 'board', 'لوح ليل الرياض', '🌃', 300, 0],
+    ['ze-b-sea', 'board', 'لوح بحر', '🌊', 200, 0],
+    ['ze-b-palms', 'board', 'لوح نخيل', '🌴', 200, 0],
+    ['ze-b-heritage', 'board', 'لوح تراثي', '🏺', 350, 0],
+    ['ze-b-candy', 'board', 'لوح حلوى', '🍭', 200, 0],
+    ['ze-b-space', 'board', 'لوح فضاء', '🚀', 400, 0],
+    ['ze-b-royal', 'board', 'لوح ملكي', '👑', 0, 1],
+    ['ze-f-falcon', 'frame', 'إطار صقر فخم', '🦅', 400, 0],
+    ['ze-f-lion', 'frame', 'إطار أسد ملكي', '🦁', 400, 0],
+    ['ze-f-dragon', 'frame', 'إطار تنين', '🐉', 500, 0],
+    ['ze-f-owl', 'frame', 'إطار بومة كرتونية', '🦉', 200, 0],
+    ['ze-f-fox', 'frame', 'إطار ثعلب كرتوني', '🦊', 200, 0],
+    ['ze-f-panda', 'frame', 'إطار باندا', '🐼', 200, 0],
+    ['ze-f-crown', 'frame', 'إطار تاج ذهبي', '👑', 500, 0],
+    ['ze-f-gems', 'frame', 'إطار جواهر', '💎', 450, 0],
+    ['ze-f-wings', 'frame', 'إطار أجنحة', '🪽', 400, 0],
+    ['ze-f-sadu', 'frame', 'إطار سدو', '🧶', 300, 0],
+    ['ze-f-beast', 'frame', 'إطار وحش الظلام', '👹', 0, 1],
+    ['ze-f-king', 'frame', 'إطار ملك ZE', '👑', 0, 1],
+  ];
+  zeOriginals.forEach(([id, type, name, icon, coins, vip]) =>
+    out.push(mkItem(id, type, name, icon, 1, coins, !!vip, { zeOriginal: true })));
   return out;
 }
 const BASE_CATALOG = buildCatalog();
@@ -764,6 +1141,7 @@ function startGame(room) {
     tokensPerPlayer: room.quick ? 2 : 4,
     teams: room.teams,
     goldenCells: !!S().features.goldenSquares,
+    barriers: S().features.barriers !== false,
   });
   room.status = 'playing';
   room.rewardsGiven = false; room.rewards = null;
@@ -841,7 +1219,7 @@ function roomState(room, forToken) {
       rankings: g.rankings.slice(), done: g.done,
       lastEvent, moveCount: g.moveCount,
       tokensPerPlayer: g.tokensPerPlayer, teams: g.teams,
-      goldenCells: g.goldenCells, goldenCellList: g.goldenCellList,
+      goldenCells: g.goldenCells, goldenCellList: g.goldenCellList, barriers: g.barriers !== false,
     };
   }
   return {
@@ -1290,7 +1668,7 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         onlineCount: S().features.showOnlineOnHome ? onlineCount() : null,
         friendRequests: player.friendRequests.length,
-        invites: player.invites,
+        invites: (player.invites = player.invites.filter(inv => { const r = rooms.get(inv.roomCode); return r && r.status !== 'done'; })),
         friendsOnline: player.friends.map(t => db.players[t])
           .filter(q => q && now - (q.onlineAt || 0) < 45000).map(q => q.code),
       });
@@ -1439,7 +1817,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     /* ----- friends / invite ----- */
-    if (p.startsWith('/api/friends/') || p === '/api/invite') {
+    if (p.startsWith('/api/friends/') || p === '/api/invite' || p === '/api/invite/decline' || p === '/api/room/check') {
       if (!S().features.friends) return err(res, 403, 'friends_disabled');
       const body = await readBody(req);
       const player = getPlayer(body.token);
@@ -1487,6 +1865,22 @@ const server = http.createServer(async (req, res) => {
         other.friends = other.friends.filter(t => t !== player.token);
         saveDb();
         return sendJson(res, 200, { ok: true, player: publicPlayer(player, true) });
+      }
+      if (p === '/api/invite/decline') {
+        const rc = String(body.roomCode || '').toUpperCase().trim();
+        player.invites = player.invites.filter(inv => inv.roomCode !== rc);
+        saveDb();
+        return sendJson(res, 200, { ok: true });
+      }
+      if (p === '/api/room/check') {
+        const rc = String(body.roomCode || '').toUpperCase().trim();
+        const r = rooms.get(rc);
+        if (!r || r.status === 'done') {
+          player.invites = player.invites.filter(inv => inv.roomCode !== rc);
+          saveDb();
+          return err(res, 404, 'room_not_found');
+        }
+        return sendJson(res, 200, { ok: true, status: r.status });
       }
       if (p === '/api/invite') {
         const other = findByCode(body.code) || findByUsername(body.code);

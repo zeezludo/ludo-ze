@@ -4,7 +4,13 @@
    52..56 = home column, 57 = finished (exact roll required).
    Options: tokensPerPlayer 2|4 (quick mode: extra tokens pre-finished),
    teams (seats 0&2 vs 1&3, teammates never capture each other),
-   goldenCells (landing on a golden square grants an extra roll). */
+   goldenCells (landing on a golden square grants an extra roll),
+   barriers (constitution: 2+ tokens of one colour on a square form a barrier —
+   opponents cannot pass through it, land on it, or capture it; the owner breaks
+   it by moving one token; a teammate's barrier is friendly/passable).
+   Start squares are safe stars, so exiting onto an opponent there never captures
+   (constitution art.16: safe square = no kill). Exiting onto your OWN token on
+   the start square is illegal. No legal move = turn passes (no extra roll). */
 const COLORS = ['red', 'green', 'yellow', 'blue'];
 const START_OFFSET = { red: 0, green: 13, yellow: 26, blue: 39 };
 const SAFE_CELLS = new Set([0, 8, 13, 21, 26, 34, 39, 47]); // start squares + star cells
@@ -23,6 +29,7 @@ function createGame(seatCount, opts) {
   const tokensPerPlayer = opts.tokensPerPlayer === 2 ? 2 : 4;
   const teams = !!opts.teams;
   const goldenCells = !!opts.goldenCells;
+  const barriers = opts.barriers !== false;
   // seat colors: 2P = red vs yellow (opposite), 3P = red/green/yellow, 4P = all
   const colorSets = { 2: ['red', 'yellow'], 3: ['red', 'green', 'yellow'], 4: COLORS.slice() };
   const colors = colorSets[seatCount] || COLORS.slice();
@@ -39,20 +46,51 @@ function createGame(seatCount, opts) {
     turn: 0, phase: 'roll', dice: null, sixCount: 0, legal: [],
     rankings: [], lastEvent: null, moveCount: 0, done: false,
     rankTop: 1, rankBottom: colors.length,
-    tokensPerPlayer, teams, goldenCells, goldenCellList: GOLDEN_CELLS.slice(),
+    tokensPerPlayer, teams, goldenCells, goldenCellList: GOLDEN_CELLS.slice(), barriers,
   };
 }
 
 function homeCount(seat) { return seat.tokens.filter(p => p === FINISH).length; }
 
+/* Absolute cells holding an opponent barrier (2+ tokens of one colour).
+   Teammates' stacks are friendly and never block. */
+function barrierCells(state, seatIdx) {
+  const set = new Set();
+  if (state.barriers === false) return set;
+  state.seats.forEach((other, oi) => {
+    if (oi === seatIdx || other.forfeited || other.rank) return;
+    if (sameTeam(state, seatIdx, oi)) return;
+    const counts = {};
+    other.tokens.forEach(p => {
+      if (p >= 0 && p <= 51) { const a = absCell(other.color, p); counts[a] = (counts[a] || 0) + 1; }
+    });
+    Object.keys(counts).forEach(a => { if (counts[a] >= 2) set.add(Number(a)); });
+  });
+  return set;
+}
+
 function legalMoves(state, seatIdx, dice) {
   const seat = state.seats[seatIdx];
   if (!seat || seat.rank || seat.forfeited) return [];
+  const barriers = barrierCells(state, seatIdx);
+  const startAbs = absCell(seat.color, 0);
+  const ownOnStart = seat.tokens.some(p => p === 0);
   const out = [];
   seat.tokens.forEach((p, i) => {
     if (p === FINISH) return;
-    if (p === -1) { if (dice === 6) out.push(i); return; }
-    if (p + dice <= FINISH) out.push(i);
+    if (p === -1) {
+      // exit only on six, never onto own token on start, never onto a barrier
+      if (dice === 6 && !ownOnStart && !barriers.has(startAbs)) out.push(i);
+      return;
+    }
+    if (p + dice > FINISH) return; // exact roll home; overshoot illegal
+    // barrier: cannot pass through or land on an opponent barrier
+    for (let step = 1; step <= dice; step++) {
+      const prog = p + step;
+      if (prog > 51) break;
+      if (barriers.has(absCell(seat.color, prog))) return;
+    }
+    out.push(i);
   });
   return out;
 }
@@ -114,8 +152,8 @@ function applyRoll(state, dice) {
   state.legal = legalMoves(state, seatIdx, dice);
   if (state.legal.length === 0) {
     state.lastEvent = { ...base, type: 'no_move' };
-    if (dice === 6) { state.phase = 'roll'; } // extra roll kept
-    else { state.turn = nextTurn(state, seatIdx); state.phase = 'roll'; state.sixCount = 0; }
+    // constitution: no legal move -> turn passes (even on a six; no infinite rolls)
+    state.turn = nextTurn(state, seatIdx); state.phase = 'roll'; state.sixCount = 0;
     return state.lastEvent;
   }
   state.phase = 'move';
@@ -277,6 +315,6 @@ function chooseBotMove(state, seatIdx, dice, difficulty, rng) {
 
 module.exports = {
   COLORS, START_OFFSET, SAFE_CELLS, GOLDEN_CELLS, FINISH,
-  absCell, isSafeAbs, isGoldenAbs, createGame, legalMoves,
+  absCell, isSafeAbs, isGoldenAbs, createGame, legalMoves, barrierCells,
   applyRoll, applyMove, passTurn, forfeit, chooseBotMove, activeSeats, homeCount,
 };
