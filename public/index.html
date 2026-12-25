@@ -343,6 +343,12 @@ body.pulse-now::after{content:'';position:fixed;inset:0;background:rgba(255,214,
 .pcard-dice .dice{--dice-size:54px;width:54px;height:54px;aspect-ratio:1/1;flex:none;
   box-shadow:0 10px 24px rgba(0,0,0,.6);pointer-events:none}
 .pcard-dice.ready .dice{cursor:pointer;pointer-events:auto;animation:rollPulse .8s ease-in-out infinite;outline:3px solid #ffd60a;outline-offset:2px}
+.gem-btn{pointer-events:auto;cursor:pointer;border:2px solid rgba(125,211,252,.85);background:rgba(8,47,73,.88);color:#e0f2fe;
+  border-radius:99px;padding:5px 9px;font:inherit;font-weight:900;font-size:14px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.gem-btn.armed{background:linear-gradient(90deg,#0ea5e9,#22d3ee);color:#082f49;outline:3px solid #bae6fd;animation:rollPulse .8s ease-in-out infinite}
+.gem-btn.dim{opacity:.45}
+.gem-used{font-size:11px;font-weight:800;opacity:.85}
+@media (prefers-reduced-motion:reduce){.gem-btn.armed{animation:none}}
 .pcard-dice .extra-badge{background:#ffd60a;color:#3a2a00;font-size:12px;font-weight:900;border-radius:99px;padding:1px 7px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 @media (max-width:380px){.pcard-dice .dice{--dice-size:48px;width:48px;height:48px}}
 @media (prefers-reduced-motion:reduce){.pcard-body{transition:none}.pcard-dice.ready .dice{animation:none}}
@@ -523,7 +529,7 @@ function defaultSettings(){return{
   theme:{bg:'#141033',bg2:'#241457',accent:'#ffb703',card:'rgba(255,255,255,.08)',red:'#e63946',green:'#2a9d4a',
     yellow:'#f4b400',blue:'#1d6fe0',font:"'Almarai',sans-serif",logoFont:"'Titan One',cursive",
     boardSize:'min(96vw,540px)',tokenSize:'5.4%',diceSize:'56px',logoImage:''},
-  features:{},game:{turnSeconds:30,extendSeconds:15},
+  features:{},game:{turnSeconds:30,extendSeconds:15,winGems:2,gemPerTurn:1,gemPerMatch:5},
   gifts:[{id:'rose',name:'وردة',icon:'🌹',cost:50},{id:'coffee',name:'قهوة',icon:'☕',cost:80},
     {id:'heart',name:'قلب',icon:'❤️',cost:100},{id:'crown',name:'تاج',icon:'👑',cost:300},
     {id:'diamond',name:'ألماسة',icon:'💎',cost:500},{id:'yacht',name:'يخت VIP',icon:'🛥️',cost:2000,vipOnly:true},{id:'castle',name:'قصر VIP',icon:'🏰',cost:5000,vipOnly:true}],
@@ -767,7 +773,10 @@ var ERR_AR={
   bad_gift:'هدية غير صالحة',bad_target:'هدف غير صالح',bad_item:'عنصر غير صالح',bad_action:'إجراء غير صالح',
   not_for_kids:'مو مناسب لوضع الأطفال',voice_disabled:'الدردشة الصوتية موقفة من الإدارة',bad_voice_signal:'تعذر إرسال إشارة الصوت',no_request:'ما فيه طلب صداقة',cannot_ban_moderator:'ما تقدر تحظر مشرفاً',
   report_not_found:'البلاغ غير موجود',unknown_action:'إجراء غير معروف',
-  illegal_move:'هذه الحركة غير مسموحة، اضغط القطعة المضيئة',not_move_phase:'مو وقت التحرك الآن',not_roll_phase:'مو وقت الرمي الآن',game_done:'انتهت المباراة',server_error:'صار خطأ بالسيرفر، حدّث الصفحة وحاول مرة أخرى'
+  illegal_move:'هذه الحركة غير مسموحة، اضغط القطعة المضيئة',
+  gems_disabled:'الجواهر موقوفة من الإدارة',no_gems:'ما عندك جواهر 💎 افوز بقيم وتجيك جوهرتان هدية',
+  gem_turn_limit:'جوهرة واحدة بس في كل دور',gem_match_limit:'وصلت حد الجواهر في هذا القيم',
+  gem_already_armed:'الجوهرة مفعّلة، نردك الإضافي جاي بعد حركتك 💎',not_move_phase:'مو وقت التحرك الآن',not_roll_phase:'مو وقت الرمي الآن',game_done:'انتهت المباراة',server_error:'صار خطأ بالسيرفر، حدّث الصفحة وحاول مرة أخرى'
 };
 function errToast(e){
   if(!e||e.silent||e.message==='banned')return;
@@ -1949,6 +1958,7 @@ function topBarHTML(){
   var h='<div class="topbar">'+logoHTML('logo-small')+'<span class="sp"></span>';
   if(p.vip)h+='<span class="chip" style="background:linear-gradient(90deg,#ffd60a,#f77f00);color:#3a2a00">👑 VIP</span>';
   if(feat('coins'))h+='<span class="chip">🪙 '+fmtNum(p.coins)+'</span>';
+  if(feat('gems'))h+='<span class="chip" title="💎">💎 '+fmtNum(p.gems||0)+'</span>';
   h+='<div class="xpwrap"><div class="xplabel">⭐ '+t('level')+' '+fmtNum(p.level||1)+'</div>'
     +'<div class="xpbar"><div class="xpfill" style="width:'+xpPct(p)+'%"></div></div></div>';
   h+='<button class="icon-btn" data-act="toggle-lang" title="🌐">🌐</button>';
@@ -1964,7 +1974,7 @@ function profileCardHTML(){
   h+='<div style="font-size:20px;font-weight:800">'+nameHTML(p)+'</div>';
   if(p.title)h+='<span class="title-tag">🏅 '+esc(p.title)+'</span> ';
   h+='<div class="muted">⭐ '+t('level')+' '+fmtNum(p.level||1)
-    +' · 🏆 '+fmtNum(p.wins)+' '+t('wins')+' · 🎲 '+fmtNum(p.games)+' '+t('games')+'</div>';
+    +' · 🏆 '+fmtNum(p.wins)+' '+t('wins')+' · 🎲 '+fmtNum(p.games)+' '+t('games')+(feat('gems')?' · 💎 '+fmtNum(p.gems||0):'')+'</div>';
   h+='<div class="muted">👑 VIP: '+(p.vip?((S.lang==='en'?'Active ✅':'مفعّل ✅')+esc(vipExpiryText(p.vipUntil))):(S.lang==='en'?'Not active — granted by admin':'غير مفعّل — يمنحه الأدمن من لوحة الإدارة'))+'</div>';
   h+='</div></div>';
   /* avatar picker: 10 defaults only */
@@ -2255,6 +2265,8 @@ function renderAnnouncementPopup(){
 function constitutionHTML(){
   var open=!!S.openSections.constitution;
   var en=S.lang==='en';
+  var gg=(S.settings&&S.settings.game)||{};
+  var winGems=gg.winGems!=null?gg.winGems:2,gemTurn=gg.gemPerTurn!=null?gg.gemPerTurn:1,gemMatch=gg.gemPerMatch!=null?gg.gemPerMatch:5;
   var rules=en?[
     '🎯 Goal: bring all your tokens home; first to finish them all wins.',
     '🎲 A token leaves base only on a 6, onto your start square. You cannot exit onto your own token there.',
@@ -2264,7 +2276,8 @@ function constitutionHTML(){
     '🧱 Barrier: two of your tokens on one square block opponents — they cannot pass through, land on, or capture them. Move one token to break it.',
     '🏠 Exact roll needed to enter home; overshooting is not allowed.',
     '🎲 Priority six: if all your tokens stay in base for more than two of your turns, your chance of rolling a 6 grows each turn until you leave.',
-    '♟️ Move one token the full dice number — no splitting between tokens. If a legal move exists you must move; if none, your turn passes.'
+    '♟️ Move one token the full dice number — no splitting between tokens. If a legal move exists you must move; if none, your turn passes.',
+    '💎 Gems: winning a match gifts you '+winGems+' gems. Tap the gem beside your dice on your turn to spend 1 gem for an extra dice roll after your move — max '+gemTurn+' per turn and '+gemMatch+' per match.'
   ]:[
     '🎯 الهدف: إدخال كل أحجارك إلى المنزل، وأول من يكملها يفوز.',
     '🎲 الحجر يخرج من القاعدة بالستة فقط إلى خانة الانطلاق، ولا يجوز الخروج فوق حجرك الموجود عليها.',
@@ -2274,7 +2287,8 @@ function constitutionHTML(){
     '🧱 الحاجز: حجران من لونك في خانة واحدة يمنعان الخصم من المرور فوقها أو الوقوف عليها أو قتلهما، ويفكّه صاحبُه بتحريك أحد الحجرين.',
     '🏠 دخول المنزل بالرقم المطابق تماماً، والرقم الزائد لا يُدخل الحجر.',
     '🎲 أولوية الستة: إذا بقيت كل أحجارك في البيت أكثر من جولتين من أدوارك، تزيد فرصة خروج الستة لك كل دور حتى تخرج.',
-    '♟️ حرّك حجراً واحداً بكامل رقم النرد دون تقسيمه، والحركة إلزامية إن وُجدت؛ وإن لم توجد حركة قانونية انتقل الدور.'
+    '♟️ حرّك حجراً واحداً بكامل رقم النرد دون تقسيمه، والحركة إلزامية إن وُجدت؛ وإن لم توجد حركة قانونية انتقل الدور.',
+    '💎 الجواهر: الفوز بالقيم يهديك '+winGems+' جوهرة. اضغط الجوهرة بجانب نردك في دورك لتصرف جوهرة واحدة مقابل نرد إضافي بعد حركتك — بحد أقصى '+gemTurn+' في الدور و'+gemMatch+' في القيم.'
   ];
   var h='<div class="card section'+(open?' open':'')+'" id="section-constitution">'
     +'<button class="section-head" data-act="toggle-section" data-key="constitution"><span>📜 '
@@ -2306,6 +2320,7 @@ function homeHTML(){
   arr(order).forEach(function(key){h+=sectionHTML(key)});
   h+=moderatorSectionHTML();
   h+=constitutionHTML();
+  if(feat('referral')&&feat('gems')){var rp2=S.player||{};h+='<div class="card" style="text-align:center;padding:14px;margin:14px 0"><div style="font-weight:900;font-size:18px">📲 '+(S.lang==='en'?'Share the game & earn gems':'انشر اللعبة واكسب جواهر')+' 💎</div><div style="opacity:.85;margin:6px 0">'+(rp2.username?((S.lang==='en'?'Every new friend who registers via your link gives you +3 gems. Invited: ':'كل صديق جديد يسجل من رابطك يعطيك +3 جواهر. دعوت: ')+fmtNum(rp2.refCount||0)+' · 💎 '+fmtNum(rp2.refGems||0)):(S.lang==='en'?'Register first — gems are for registered players only':'سجل حسابك أولاً — الجواهر للمسجلين فقط'))+'</div>'+(rp2.username?'<button class="btn sm" data-act="share-wa">💬 WhatsApp</button> <button class="btn sm ghost" data-act="share-native">📤 '+(S.lang==='en'?'Share':'مشاركة')+'</button> <button class="btn sm ghost" data-act="share-copy">🔗 '+(S.lang==='en'?'Copy link':'نسخ الرابط')+'</button>':'')+'</div>';}
   if(feat('support')&&tx.supportUrl){
     h+='<div class="support-wrap"><a class="support-btn" href="'+esc(tx.supportUrl)+'" target="_blank" rel="noopener">'
       +esc(tx.supportText||t('support'))+'</a></div>';
@@ -2435,6 +2450,13 @@ function inventoryHTML(){
     +'<div class="muted" style="margin-top:6px">إطار ذهبي فاخر + تاج + لون اسم خاص + '
     +fmtNum(vipItems.length)+' عنصراً حصرياً (نرد ولوحات وإطارات وقطع) + هدايا VIP. '
     +'العناصر المقفلة ظاهرة كلها بشرط فتحها.</div></div>';
+  if(feat('gems')){var gg2=(S.settings&&S.settings.game)||{};
+    h+='<div class="card" style="border:1px solid #38bdf8;background:linear-gradient(140deg,rgba(56,189,248,.22),rgba(14,116,144,.35))">'
+      +'<b style="font-size:18px">💎 '+(S.lang==='en'?'Gems':'الجواهر')+': '+fmtNum(p.gems||0)+'</b>'
+      +'<div class="muted" style="margin-top:6px">'+(S.lang==='en'
+        ?'Win a match to get '+(gg2.winGems!=null?gg2.winGems:2)+' gems. Tap the gem beside your dice on your turn: 1 gem = one extra dice roll (max '+(gg2.gemPerTurn!=null?gg2.gemPerTurn:1)+' per turn, '+(gg2.gemPerMatch!=null?gg2.gemPerMatch:5)+' per match).'
+        :'الفوز بالقيم يهديك '+(gg2.winGems!=null?gg2.winGems:2)+' جوهرة. اضغط الجوهرة بجانب نردك في دورك: جوهرة واحدة = نرد إضافي (بحد أقصى '+(gg2.gemPerTurn!=null?gg2.gemPerTurn:1)+' في الدور و'+(gg2.gemPerMatch!=null?gg2.gemPerMatch:5)+' في القيم).')
+      +'</div></div>';}
   h+='<div class="tabs">'+tabs.map(function(tb){
     var n=allItems.filter(function(it){return it.type===tb[0]}).length;
     return '<button data-act="inv-tab" data-tab="'+tb[0]+'" class="'+(S.invTab===tb[0]?'sel':'')+'">'+tb[1]+' ('+fmtNum(n)+')</button>';
@@ -2567,6 +2589,7 @@ function drawPlayerCard(canvas,winInfo){
     if(cs.winPct)tiles.push(['📊 '+fmtNum(pct)+'%',en?'Win %':'نسبة الفوز']);
     if(cs.captures)tiles.push(['💥 '+fmtNum((p.stats||{}).captures),en?'Captures':'أكلات']);
     if(cs.coins)tiles.push(['🪙 '+fmtNum(p.coins),en?'Coins':'كوينز']);
+    if(feat('gems'))tiles.push(['💎 '+fmtNum(p.gems||0),en?'Gems':'جواهر']);
     if(cs.gifts)tiles.push(['🎁 '+fmtNum(giftsCountOf(p)),en?'Gifts':'هدايا وصلته']);
     if(cs.level)tiles.push(['⭐ '+fmtNum(p.level||1),en?'Level':'المستوى']);
     if(showVip)tiles.push(['👑 VIP',en?'Premium':'مميز']);
@@ -2922,13 +2945,26 @@ function playerCardHTML(seat,idx){
   if(isTurn){
     var dVal=S.diceShown!=null?S.diceShown:(game.dice||6);
     var dCanRoll=seat.isMe&&!S.spectating&&game.phase==='roll';
-    var dExtra=dCanRoll&&game.lastEvent&&game.lastEvent.type==='moved'&&
-      game.lastEvent.seat===idx&&game.lastEvent.extraRoll;
+    var dExtra=dCanRoll&&game.lastEvent&&game.lastEvent.seat===idx&&game.lastEvent.extraRoll&&
+      (game.lastEvent.type==='moved'||game.lastEvent.type==='no_move');
+    var gemBadge=(dExtra&&game.lastEvent.gemExtra)?'💎 ↻ ':'↻ ';
     h+='<div class="pcard-dice'+(dCanRoll?' ready':'')+'">'
       +diceHTML(game.phase==='roll'&&!S.diceRolling?6:dVal,seat.diceSkin||'dice-sadu',false,
         seat.diceImage||seat.diceCustomImage,dCanRoll?'roll':null)
-      +(dExtra?'<span class="extra-badge">↻ '+(S.lang==='en'?'again':'مرة أخرى')+'</span>':'')
-      +'</div>';
+      +(dExtra?'<span class="extra-badge">'+gemBadge+(S.lang==='en'?'again':'مرة أخرى')+'</span>':'');
+    /* 💎 gem beside the dice: tap on your turn to arm an extra roll */
+    if(feat('gems')&&seat.isMe&&!S.spectating){
+      var gg3=(S.settings&&S.settings.game)||{};
+      var perMatch=gg3.gemPerMatch!=null?gg3.gemPerMatch:5;
+      var myGems=seat.gems!=null?seat.gems:((S.player||{}).gems||0);
+      var gemDim=!seat.gemArmed&&(myGems<1||(seat.gemsUsedMatch||0)>=perMatch||(seat.gemUsedThisTurn||0)>=(gg3.gemPerTurn!=null?gg3.gemPerTurn:1));
+      h+='<button class="gem-btn'+(seat.gemArmed?' armed':(gemDim?' dim':''))+'" data-act="use-gem" '
+        +'title="'+(S.lang==='en'?'💎 Extra dice roll (1 gem)':'💎 نرد إضافي بجوهرة واحدة')+'">💎 '+fmtNum(myGems)
+        +(seat.gemArmed?' ✓':'')+' <span class="gem-used">'+fmtNum(seat.gemsUsedMatch||0)+'/'+fmtNum(perMatch)+'</span></button>';
+    }else if(feat('gems')&&seat.gemArmed){
+      h+='<span class="gem-btn armed" title="💎">💎 ✓</span>';
+    }
+    h+='</div>';
   }
   h+='</div>';
   return h;
@@ -2957,6 +2993,7 @@ function matchHTML(){
   var specCount=Array.isArray(room.spectators)?room.spectators.length:(room.spectators||0);
   var h='<div class="match-top">'+logoHTML('logo-small')+'<span class="sp" style="flex:1"></span>';
   if(feat('coins'))h+='<span class="chip">🪙 '+fmtNum(p.coins)+'</span>';
+  if(feat('gems'))h+='<span class="chip" title="💎">💎 '+fmtNum(p.gems||0)+'</span>';
   h+='<span class="chip" dir="ltr">'+esc(room.code)+'</span>';
   if(specCount)h+='<span class="chip">👀 '+fmtNum(specCount)+'</span>';
   h+=toggleIconsHTML();
@@ -3076,7 +3113,8 @@ function resultsOverlayHTML(){
     var rw=Array.isArray(rewards)?rewards[si]:(rewards[si]!=null?rewards[si]:(rewards[seat.code]!=null?rewards[seat.code]:null));
     if(typeof rw==='number')rw={coins:rw};
     var rwTxt='';
-    if(rw)rwTxt=(rw.coins?'🪙 <bdi dir="ltr">+'+fmtNum(rw.coins)+'</bdi> ':'')+(rw.xp?'⭐ <bdi dir="ltr">+'+fmtNum(rw.xp)+' XP</bdi>':'');
+    var gemRw=(room.gemRewards||{})[si]||0;
+    if(rw||gemRw)rwTxt=((rw&&rw.coins)?'🪙 <bdi dir="ltr">+'+fmtNum(rw.coins)+'</bdi> ':'')+((rw&&rw.xp)?'⭐ <bdi dir="ltr">+'+fmtNum(rw.xp)+' XP</bdi> ':'')+(gemRw?'💎 <bdi dir="ltr">+'+fmtNum(gemRw)+'</bdi>':'');
     h+='<div class="rank-row"><span style="font-size:26px">'+(medals[rank]||fmtNum(rank+1))+'</span>'
       +avatarHTML(seat,44,seat.frame)
       +'<div style="flex:1"><b>'+nameHTML(seat)+'</b>'+(seat.isMe?' <span class="chip">'+t('you')+'</span>':'')
@@ -4364,7 +4402,7 @@ document.addEventListener('click',function(e){
       var rp=($('#regPassword')||{}).value||'';
       if(ru.length<2){toast('⚠️ '+t('username'));break}
       if(!rp||rp.length<4||!(/^\d+$/.test(rp)||(/^[A-Za-z0-9]+$/.test(rp)&&/[A-Za-z]/.test(rp)&&/\d/.test(rp)))){toast('⚠️ '+t('password'));break}
-      api('/api/auth/register',{username:ru,password:rp,name:ru,avatar:p.avatar,guestToken:S.token})
+      api('/api/auth/register',{username:ru,password:rp,name:ru,avatar:p.avatar,guestToken:S.token,ref:(function(){try{return localStorage.getItem('ludoze_ref')||''}catch(e){return ''}})()})
         .then(function(data){refreshPlayer(data);S.authTab='login';toast('✅ '+t('register'));render()}).catch(errToast);
       break}
     case 'login':{
@@ -4521,6 +4559,13 @@ document.addEventListener('click',function(e){
       if(c1){c1.style.display='block';drawPlayerCard(c1,'🏆 '+t('winner'));
         setTimeout(function(){shareCanvas(c1,'ludo-ze-win.png')},350);}
       break}
+    case 'share-wa':case 'share-native':case 'share-copy':{
+      var link=location.origin+location.pathname+'?ref='+encodeURIComponent((S.player&&S.player.code)||'');
+      var txt=(S.lang==='en'?'Play Ludo ZE with me 🎲 ':'العب معي Ludo ZE 🎲 ')+link;
+      if(act==='share-wa'){window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}
+      else if(act==='share-native'&&navigator.share){navigator.share({title:'Ludo ZE',text:txt,url:link}).catch(function(){})}
+      else if(navigator.clipboard){navigator.clipboard.writeText(link).then(function(){toast('🔗 '+(S.lang==='en'?'Link copied':'تم نسخ الرابط'))})}
+      break}
     case 'snapshot-share':{
       var c2=$('#winCanvas');
       if(c2){c2.style.display='block';drawPlayerCard(c2,'🏆 '+t('winner'));
@@ -4610,6 +4655,17 @@ document.addEventListener('click',function(e){
     case 'send-emote':
       closeSheet();
       roomAction('emote',{emoteId:el.getAttribute('data-id')}).catch(errToast);break;
+    case 'use-gem':{
+      var gr=S.room&&S.room.game;
+      if(!gr||S.spectating||gr.turn!==S.mySeatIdx){toast('💎 '+(S.lang==='en'?'On your turn only':'في دورك بس'));break}
+      if(S._gemBusy)break;S._gemBusy=true;unlockAudio();
+      roomAction('gem').then(function(data){
+        S._gemBusy=false;
+        if(data&&data.player)S.player=data.player;
+        sfx('shield');buzz(60);
+        toast('💎 '+(S.lang==='en'?'Extra dice roll armed — after your move':'نرد إضافي مفعّل — بعد حركتك ترمي مرة ثانية'));
+        render();
+      },function(e){S._gemBusy=false;pollRoom(true);errToast(e)});break}
     case 'power-hide':roomAction('hide').then(function(){toast('🫥')}).catch(errToast);break;
     case 'power-extend':roomAction('extend').then(function(){toast('⏱️ +'+((S.settings.game||{}).extendSeconds||15))}).catch(errToast);break;
     case 'power-shield':roomAction('shield').then(function(){sfx('shield');toast('🛡️')}).catch(errToast);break;
@@ -4839,7 +4895,7 @@ function init(){
     render();finishLoader();
     heartbeat();
     setInterval(heartbeat,15000);
-    var params=new URLSearchParams(location.search);
+    var params=new URLSearchParams(location.search);var refCode=params.get('ref');if(refCode){try{localStorage.setItem('ludoze_ref',refCode.toUpperCase())}catch(e){}}
     var tournCode=params.get('tourn');
     if(tournCode&&!restored){
       api('/api/tournament/join',{token:S.token,code:tournCode.toUpperCase()})

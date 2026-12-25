@@ -93,14 +93,14 @@ async function loadAll(full){
 }
 setInterval(()=>{if(adminToken&&S)loadAll(false);},10000); // poll stats/lists only — never clobber unsaved form edits
 
-const FEATURES={chat:'💬 العبارات الجاهزة',sounds:'🔊 الأصوات',publicMatch:'🌍 اللعب العام (مطابقة)',coins:'🪙 الكوينز',photoUpload:'📷 رفع الصور للاعبين',captureFx:'💥 مؤثرات الأسر',hide:'🙈 الاختباء',extend:'⏰ تمديد الوقت',shield:'🛡️ الدرع',punch:'🥊 اللكمة',nearFinish:'🏁 قرب النهاية',teams:'👥 وضع الفرق',tournament:'🏆 البطولات',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',friends:'🤝 الأصدقاء',spectate:'👀 المشاهدة',commentator:'🎙️ المعلّق',training:'🏋️ التدريب ضد البوت',kids:'🧒 وضع الأطفال',english:'🇬🇧 الإنجليزية',boardGifts:'🎁 هدايا على اللوحة',emotes:'😀 الإيموجي',playerCard:'🪪 بطاقة اللاعب',friendAlerts:'🔔 تنبيهات الأصدقاء',visitorCounter:'👥 عدّاد الزوار',showOnlineOnHome:'🟢 المتصلون الآن',support:'❤️ الدعم',shine:'✨ اللمعة',goldenSquares:'🟨 المربعات الذهبية',quickMode:'⚡ الوضع السريع',challenge:'⚔️ التحدي',privateRooms:'🔒 الغرف الخاصة',winSnapshot:'📸 لقطة الفوز',voiceChat:'🎤 الدردشة الصوتية بالقيم',barriers:'🧱 الحواجز (حجران بنفس الخانة)',pitySix:'🎲 أولوية الستة بعد جولتين بالبيت',leaderboard:'🏆 صدارة الأسبوع',winners:'👑 لوحة الفائزين'};
+const FEATURES={chat:'💬 العبارات الجاهزة',sounds:'🔊 الأصوات',publicMatch:'🌍 اللعب العام (مطابقة)',coins:'🪙 الكوينز',photoUpload:'📷 رفع الصور للاعبين',captureFx:'💥 مؤثرات الأسر',hide:'🙈 الاختباء',extend:'⏰ تمديد الوقت',shield:'🛡️ الدرع',punch:'🥊 اللكمة',nearFinish:'🏁 قرب النهاية',teams:'👥 وضع الفرق',tournament:'🏆 البطولات',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',friends:'🤝 الأصدقاء',spectate:'👀 المشاهدة',commentator:'🎙️ المعلّق',training:'🏋️ التدريب ضد البوت',kids:'🧒 وضع الأطفال',english:'🇬🇧 الإنجليزية',boardGifts:'🎁 هدايا على اللوحة',emotes:'😀 الإيموجي',playerCard:'🪪 بطاقة اللاعب',friendAlerts:'🔔 تنبيهات الأصدقاء',visitorCounter:'👥 عدّاد الزوار',showOnlineOnHome:'🟢 المتصلون الآن',support:'❤️ الدعم',shine:'✨ اللمعة',goldenSquares:'🟨 المربعات الذهبية',quickMode:'⚡ الوضع السريع',challenge:'⚔️ التحدي',privateRooms:'🔒 الغرف الخاصة',winSnapshot:'📸 لقطة الفوز',voiceChat:'🎤 الدردشة الصوتية بالقيم',barriers:'🧱 الحواجز (حجران بنفس الخانة)',pitySix:'🎲 أولوية الستة بعد جولتين بالبيت',gems:'💎 الجواهر (نرد إضافي)',referral:'📲 جواهر نشر اللعبة والدعوة',leaderboard:'🏆 صدارة الأسبوع',winners:'👑 لوحة الفائزين'};
 const HOME_LABELS={friends:'🤝 الأصدقاء',missions:'🎯 المهام اليومية',wheel:'🎡 عجلة الحظ',season:'⭐ مسار الموسم',achievements:'🏅 الإنجازات',leaderboard:'📅 صدارة الأسبوع',winners:'🏆 آخر الفائزين'};
 
 function normalize(s){
   s.texts=Object.assign({title:'Ludo ZE',subtitle1:'',subtitle2:'',welcome:'',supportText:'',supportUrl:'',phrases:[],kidsPhrases:[],emotes:[],announcement:'',maintenance:false,maintenanceText:''},s.texts);
   s.theme=Object.assign({bg:'#1a1446',bg2:'#0d0a2a',accent:'#ffd94d',card:'#241c55',red:'#e63946',green:'#2a9d4a',yellow:'#f4b400',blue:'#2470c9',font:'Almarai',logoFont:'Titan One',boardSize:100,tokenSize:100,diceSize:100,logoImage:''},s.theme);
-  s.features=Object.assign({voiceChat:true,leaderboard:true,winners:true,barriers:true,pitySix:true},s.features);
-  s.game=Object.assign({turnSeconds:20,extendSeconds:10,startingCoins:500,pitySixRounds:2,coinRewards:[200,100,50,20],botDifficulty:'normal',publicWaitSeconds:15},s.game);
+  s.features=Object.assign({voiceChat:true,leaderboard:true,winners:true,barriers:true,pitySix:true,gems:true,referral:true},s.features);
+  s.game=Object.assign({turnSeconds:20,extendSeconds:10,startingCoins:500,pitySixRounds:2,winGems:2,gemPerTurn:1,gemPerMatch:5,referralGems:3,referralCap:100,coinRewards:[200,100,50,20],botDifficulty:'normal',publicWaitSeconds:15},s.game);
   s.vip=Object.assign({coinBonusPct:50,xpBonusPct:50},s.vip);
   s.gifts=s.gifts||[];s.wheel=Object.assign({waitHours:24,enabled:true,prizes:[]},s.wheel);
   s.missions=s.missions||[];s.season=Object.assign({tiers:[]},s.season);s.achievements=s.achievements||[];
@@ -217,7 +217,8 @@ function renderSections(keepOpen){
 
   sec('rules','🎲 قواعد اللعب',`<div class="grid">
     ${F('⏱️ ثواني الدور','game.turnSeconds','number')}${F('⏰ ثواني التمديد','game.extendSeconds','number')}
-    ${F('🪙 كوينز البداية للاعب الجديد','game.startingCoins','number')}${F('🎲 جولات أولوية الستة بالبيت','game.pitySixRounds','number')}${F('🌍 ثواني انتظار اللعب العام','game.publicWaitSeconds','number')}
+    ${F('🪙 كوينز البداية للاعب الجديد','game.startingCoins','number')}${F('🎲 جولات أولوية الستة بالبيت','game.pitySixRounds','number')}
+    ${F('💎 جواهر هدية الفوز','game.winGems','number')}${F('💎 حد الجواهر في الدور الواحد','game.gemPerTurn','number')}${F('💎 حد الجواهر في القيم الواحد','game.gemPerMatch','number')}${F('💎 جواهر الدعوة عند تسجيل صديق','game.referralGems','number')}${F('💎 حد عدد الدعوات المحسوبة','game.referralCap','number')}${F('🌍 ثواني انتظار اللعب العام','game.publicWaitSeconds','number')}
     ${SEL('🤖 صعوبة البوت','game.botDifficulty',['easy','medium','normal','hard'])}
     ${F('👑 مكافأة كوينز VIP %','vip.coinBonusPct','number')}${F('👑 مكافأة XP للـVIP %','vip.xpBonusPct','number')}
     </div><label style="margin-top:10px">🪙 مكافآت المراكز (الأول ← الرابع)</label><div class="row">
@@ -249,6 +250,7 @@ function renderSections(keepOpen){
       <div><label>هدية</label><select id="giftId"><option value="">— بدون —</option>${S.gifts.map(g=>`<option value="${esc(g.id)}">${esc(g.icon)} ${esc(g.name)}</option>`).join('')}</select></div>
       <div><label>كوينز</label><input id="giftCoins" type="number" value="0"></div>
       <div><label>XP</label><input id="giftXp" type="number" value="0"></div>
+      <div><label>💎 جواهر</label><input id="giftGems" type="number" value="0"></div>
       <div><label>عنصر من خزانتي</label><select id="giftItem"><option value="">— بدون —</option>${CATALOG.map(i=>`<option value="${esc(i.id)}">${esc(i.icon||'🎲')} ${esc(i.name)}</option>`).join('')}</select></div>
     </div><button class="gold" style="margin-top:8px" onclick="sendGiftPack()">إرسال الحزمة 🎁</button>
     <p class="muted">لإرسالها للاعب واحد استخدم زر «🎁 حزمة» في بطاقته بالأسفل.</p></div>
@@ -410,12 +412,14 @@ function renderPlayers(){
       ${p.vip?'<span class="badge gold">👑 VIP</span>':''}
       ${p.moderator?'<span class="badge">🛡️ مشرف</span>':''}
       ${banLabel(p.ban)?`<span class="badge red">${banLabel(p.ban)}</span>`:''}
-      <div class="muted">${p.username?'@'+esc(p.username)+' · ':''}الكود: ${esc(p.code||'—')} · مستوى ${p.level??1} · ${p.xp??0} XP · 🪙 ${p.coins??0} · 🏆 ${p.wins??0}/${p.games??0} فوز/مباراة
+      <div class="muted">${p.username?'@'+esc(p.username)+' · ':''}الكود: ${esc(p.code||'—')} · مستوى ${p.level??1} · ${p.xp??0} XP · 🪙 ${p.coins??0} · 💎 ${p.gems??0} · 🏆 ${p.wins??0}/${p.games??0} فوز/مباراة
       ${p.vip&&p.vipUntil?' · VIP حتى '+new Date(p.vipUntil).toLocaleDateString('ar'):''}
       ${p.hasAdminPhoto?' · 📷 صورة خاصة من الإدارة':p.hasPhoto?' · 📷 له صورة':''}${p.canUploadPhoto?' · ✅ مسموح له بالرفع':''}
       ${p.lastSeen?' · آخر ظهور '+new Date(p.lastSeen).toLocaleString('ar'):''}</div></div>
     <div class="row" style="flex-basis:100%">
       <button class="small" onclick="pAct('${p.token}','coins')">🪙 +/− كوينز</button>
+      <button class="small" onclick="pAct('${p.token}','gems')">💎 +/− جواهر</button>
+      <button class="small" onclick="pAct('${p.token}','setGems')">تعيين الجواهر</button>
       <button class="small" onclick="pAct('${p.token}','setCoins')">تعيين الكوينز</button>
       <button class="small" onclick="pAct('${p.token}','grantXp')">منح XP</button>
       <button class="small" onclick="pAct('${p.token}','setLevel')">تعيين المستوى</button>
@@ -443,6 +447,8 @@ function pAct(token,action){
   const num=(msg,def)=>{const v=prompt(msg,def);return v===null?null:parseInt(v,10);};
   if(action==='coins'){const a=num('كم كوينز تضيف؟ (سالب للخصم)','100');if(a!=null&&!isNaN(a))playerPost({token,action,amount:a});}
   else if(action==='setCoins'){const a=num('رصيد الكوينز الجديد:','500');if(a!=null&&!isNaN(a))playerPost({token,action,amount:a});}
+  else if(action==='gems'){const a=num('كم جوهرة تضيف؟ (سالب للخصم)','2');if(a!=null&&!isNaN(a))playerPost({token,action,amount:a});}
+  else if(action==='setGems'){const a=num('رصيد الجواهر الجديد:','0');if(a!=null&&!isNaN(a))playerPost({token,action,amount:a});}
   else if(action==='grantXp'){const a=num('كم XP تمنح؟','100');if(a!=null&&!isNaN(a))playerPost({token,action,amount:a});}
   else if(action==='setLevel'){const a=num('المستوى الجديد:','5');if(a!=null&&!isNaN(a))playerPost({token,action,amount:a});}
   else if(action==='grantVip'){const d=num('كم يوم VIP؟ (0 = دائم)','30');if(d!=null&&!isNaN(d))playerPost({token,action,days:d});}
@@ -483,8 +489,8 @@ function banPlayer(token){
 }
 async function sendGiftPack(target){
   const body={target:target||$('#giftTarget').value,giftId:$('#giftId').value||undefined,
-    coins:+$('#giftCoins').value||0,xp:+$('#giftXp').value||0,itemId:$('#giftItem').value||undefined};
-  if(!body.giftId&&!body.coins&&!body.xp&&!body.itemId)return toast('اختر هدية أو كوينز أو XP أو مقتنى أولاً');
+    coins:+$('#giftCoins').value||0,xp:+$('#giftXp').value||0,gems:+($('#giftGems')?$('#giftGems').value:0)||0,itemId:$('#giftItem').value||undefined};
+  if(!body.giftId&&!body.coins&&!body.xp&&!body.gems&&!body.itemId)return toast('اختر هدية أو كوينز أو XP أو جواهر أو مقتنى أولاً');
   if(!target&&!confirm(body.target==='allVip'?'إرسال الحزمة لكل لاعبي VIP؟':'إرسال الحزمة لكل اللاعبين؟'))return;
   try{const d=await api('/api/admin/gift',{method:'POST',body});toast('أُرسلت الحزمة 🎁'+(d.count?' إلى '+d.count+' لاعب':''));loadAll(false);}
   catch(e){toast('خطأ: '+e.message);}
