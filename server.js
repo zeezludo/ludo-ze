@@ -53,10 +53,10 @@ const DEFAULT_SETTINGS = {
     commentator: true, training: true, kids: true, english: true, boardGifts: true,
     emotes: true, playerCard: true, friendAlerts: true, visitorCounter: true,
     showOnlineOnHome: false, leaderboard: true, winners: true, support: true, shine: true, goldenSquares: true,
-    quickMode: true, challenge: true, privateRooms: true, winSnapshot: true, voiceChat: true, barriers: true, pitySix: true,
+    quickMode: true, challenge: true, privateRooms: true, winSnapshot: true, voiceChat: true, barriers: true, pitySix: true, gems: true, referral: true,
   },
   game: {
-    turnSeconds: 30, extendSeconds: 10, startingCoins: 500, pitySixRounds: 2,
+    turnSeconds: 30, extendSeconds: 10, startingCoins: 500, pitySixRounds: 2, winGems: 2, gemPerTurn: 1, gemPerMatch: 5, referralGems: 3, referralCap: 100,
     coinRewards: [200, 100, 50, 25], botDifficulty: 'medium', publicWaitSeconds: 8,
   },
   vip: { coinBonusPct: 50, xpBonusPct: 50 },
@@ -862,6 +862,8 @@ function ensurePlayerFields(p) {
   if (p.canUploadPhoto === undefined) p.canUploadPhoto = false;
   if (!p.color) p.color = '#ffc107';
   if (typeof p.coins !== 'number') p.coins = S().game.startingCoins;
+  p.gems = Number.isFinite(p.gems) ? Math.max(0, Math.floor(p.gems)) : 0; if(!p.username)p.gems=0; // 💎 registered only
+  p.refCount=Number.isFinite(p.refCount)?Math.max(0,Math.floor(p.refCount)):0; p.refGems=Number.isFinite(p.refGems)?Math.max(0,Math.floor(p.refGems)):0; if(p.referredBy===undefined)p.referredBy=null;
   if (typeof p.wins !== 'number') p.wins = 0;
   if (typeof p.games !== 'number') p.games = 0;
   if (typeof p.xp !== 'number') p.xp = 0;
@@ -996,7 +998,7 @@ function publicPlayer(p, self) {
     photo: p.adminPhoto || p.photo || null,
     ownPhoto: p.photo || null, hasAdminPhoto: !!p.adminPhoto,
     canUploadPhoto: !!p.canUploadPhoto,
-    color: p.color, coins: p.coins, wins: p.wins, games: p.games,
+    color: p.color, coins: p.coins, gems: p.username?(p.gems||0):0, refCount:p.refCount||0, refGems:p.refGems||0, wins: p.wins, games: p.games,
     level, title: titleOf(level), xp: p.xp || 0,
     xpForLevel: 100 * (level - 1) * (level - 1), xpNextLevel: 100 * level * level,
     owned: p.owned || [], equipped: p.equipped || { ...START_EQUIPPED },
@@ -1085,6 +1087,7 @@ function makeBotSeat() {
     piece: BOT_PIECES[botCounter % BOT_PIECES.length],
     board: 'board-classic', vip: false, vipColor: '#ffd700',
     powersUsed: { hide: false, extend: false, shield: false },
+    gemsUsedMatch: 0, gemUsedThisTurn: 0, gemArmed: false,
     hidden: false, hiddenSnapshot: null, hiddenTurnEnded: false,
     timeouts: 0, consecutiveTimeouts: 0, boardGiftAt: 0,
   };
@@ -1100,6 +1103,7 @@ function makeHumanSeat(player, host) {
     piece: player.equipped.piece || 'piece-glossy', board: player.equipped.board || 'board-classic',
     vip: isVip(player), vipColor: player.vipColor || '#ffd700',
     powersUsed: { hide: false, extend: false, shield: false },
+    gemsUsedMatch: 0, gemUsedThisTurn: 0, gemArmed: false,
     hidden: false, hiddenSnapshot: null, hiddenTurnEnded: false,
     timeouts: 0, consecutiveTimeouts: 0, boardGiftAt: 0,
   };
@@ -1139,6 +1143,7 @@ function startGame(room) {
     s.powersUsed = { hide: false, extend: false, shield: false };
     s.hidden = false; s.hiddenSnapshot = null; s.hiddenTurnEnded = false;
     s.timeouts = 0; s.consecutiveTimeouts = 0; s.baseStuckTurns = 0;
+    s.gemsUsedMatch = 0; s.gemUsedThisTurn = 0; s.gemArmed = false;
   });
   room.game = Ludo.createGame(room.size, {
     tokensPerPlayer: room.quick ? 2 : 4,
@@ -1147,7 +1152,7 @@ function startGame(room) {
     barriers: S().features.barriers !== false,
   });
   room.status = 'playing';
-  room.rewardsGiven = false; room.rewards = null;
+  room.rewardsGiven = false; room.rewards = null; room.gemRewards = null;
   room.rematchVotes = new Set();
   room.punchWindow = null;
   setTurnDeadline(room);
@@ -1246,6 +1251,8 @@ function roomState(room, forToken) {
         gameColor: room.game ? room.game.seats[i].color : null,
         homeCount: pubTokens ? pubTokens.filter(p => p === Ludo.FINISH).length : 0,
         powersUsed: { ...s.powersUsed },
+        gems: s.isBot || !db.players[s.token] ? null : (ensurePlayerFields(db.players[s.token]).gems || 0),
+        gemsUsedMatch: s.gemsUsedMatch || 0, gemUsedThisTurn: s.gemUsedThisTurn || 0, gemArmed: !!s.gemArmed,
         hidden: !!s.hidden,
         shield: room.game ? !!room.game.seats[i].shield : false,
         team: room.teams ? i % 2 : null,
@@ -1260,7 +1267,7 @@ function roomState(room, forToken) {
     punchWindow: room.punchWindow && room.punchWindow.until > now ? room.punchWindow : null,
     rematchVotes: room.seats.map((s, i) => room.rematchVotes.has(s.token) ? i : -1).filter(i => i >= 0),
     voice: { enabled: voiceEnabled(room), peers: voiceEnabled(room) ? voicePeers(room, forToken) : [] },
-    rewards: room.rewards || null,
+    rewards: room.rewards || null, gemRewards: room.gemRewards || null,
     hint: trainingHint(room, forToken),
   };
 }
@@ -1268,6 +1275,34 @@ function bumpMission(p, id, by) {
   if (!S().features.missions) return;
   ensurePlayerFields(p);
   p.missionProgress[id] = (p.missionProgress[id] || 0) + (by || 1);
+}
+/* 💎 gems: win gift + extra dice roll. Server-authoritative balance and
+   limits (default: +2 on win, max 1 per own turn, max 5 per match).
+   Tapping the gem beside the dice ARMS one extra roll for this turn: it is
+   spent at tap time and grants another roll after the move (or after a
+   no-move roll); a natural extra roll (6/capture/home/golden) is taken
+   first and the gem stays armed behind it. Refunded if the turn ends
+   without the extra roll (timeout/leave/three sixes/finish). Bots never
+   use gems. The gem roll itself follows normal rules (a 6 still chains). */
+function gemCfg() {
+  const g = S().game || {};
+  const clampInt = (v, d, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? Math.floor(+v) : d));
+  return {
+    enabled: S().features.gems !== false,
+    winGems: clampInt(g.winGems, 2, 0, 100),
+    perTurn: clampInt(g.gemPerTurn, 1, 1, 5),
+    perMatch: clampInt(g.gemPerMatch, 5, 1, 50),
+  };
+}
+function refundGem(room, seatIdx) {
+  const seat = room && room.seats[seatIdx];
+  if (!seat || !seat.gemArmed) return false;
+  seat.gemArmed = false;
+  seat.gemsUsedMatch = Math.max(0, (seat.gemsUsedMatch || 0) - 1);
+  seat.gemUsedThisTurn = Math.max(0, (seat.gemUsedThisTurn || 0) - 1);
+  const p = db.players[seat.token];
+  if (p && !String(seat.token).startsWith('bot-')) { ensurePlayerFields(p); p.gems = (p.gems || 0) + 1; saveDb(); }
+  return true;
 }
 function finishGame(room) {
   room.status = 'done';
@@ -1277,7 +1312,7 @@ function finishGame(room) {
   if (room.rewardsGiven) return;
   room.rewardsGiven = true;
   db.stats.gamesPlayed++;
-  room.rewards = {};
+  room.rewards = {}; room.gemRewards = {};
   const rewards = S().game.coinRewards || [200, 100, 50, 25];
   const weeklyPts = [10, 6, 3, 1], seasonPts = [30, 20, 10, 5];
   let winnerName = null, winnerPlayerNo = null;
@@ -1287,11 +1322,14 @@ function finishGame(room) {
     if (rank === 1) { winnerName = seat.name; winnerPlayerNo = seat.isBot ? null : (seat.playerNo || null); }
     let coins = S().features.coins ? (rewards[rank - 1] || 10) : 0;
     const p = seat.code || !String(seat.token).startsWith('bot-') ? db.players[seat.token] : null;
+    // 💎 win gift: +2 gems to the human winner (not in training)
+    const gemGift = rank === 1 && p && p.username && !seat.isBot && !room.training && gemCfg().enabled ? gemCfg().winGems : 0;
+    room.gemRewards[i] = gemGift;
     if (p && isVip(p)) coins = Math.round(coins * (1 + (S().vip.coinBonusPct || 0) / 100));
     room.rewards[i] = coins;
     if (p) {
       ensurePlayerFields(p);
-      p.games++; p.coins += coins;
+      p.games++; p.coins += coins; if (gemGift) p.gems = (p.gems || 0) + gemGift;
       if (rank === 1) {
         p.wins++;
         if (room.mode === 'challenge') p.stats.challengeWins++;
@@ -1343,6 +1381,15 @@ function doRoll(room) {
   const guaranteed = pityChance > 0 && Math.random() < pityChance;
   const dice = guaranteed ? 6 : 1 + Math.floor(Math.random() * 6);
   const ev = Ludo.applyRoll(room.game, dice);
+  if (seat && !ev.error && seat.gemArmed && ev.type === 'no_move' && !room.game.done) {
+    // 💎 armed gem: no legal move, so the extra roll happens right away
+    seat.gemArmed = false;
+    room.game.turn = seatIdx; room.game.phase = 'roll'; room.game.sixCount = 0; room.game.legal = [];
+    ev.extraRoll = true; ev.gemExtra = true;
+  } else if (seat && !ev.error && seat.gemArmed && ev.type === 'three_sixes') {
+    refundGem(room, seatIdx); // three sixes still cancels; gem returned
+  }
+  if (seat && !ev.error && room.game.turn !== seatIdx) seat.gemUsedThisTurn = 0;
   if (seat && !ev.error) {
     if (allInBase(gs) && dice !== 6) seat.baseStuckTurns = (seat.baseStuckTurns || 0) + 1;
     else if (!allInBase(gs)) seat.baseStuckTurns = 0;
@@ -1355,6 +1402,18 @@ function doRoll(room) {
 function doMove(room, tokenIdx) {
   const ev = Ludo.applyMove(room.game, tokenIdx);
   if (ev.error) return ev;
+  const gemSeat = room.seats[ev.seat];
+  if (gemSeat && gemSeat.gemArmed) {
+    if (ev.playerFinished || room.game.done) refundGem(room, ev.seat);
+    else if (room.game.turn !== ev.seat) {
+      // 💎 no natural extra roll: the gem grants the extra dice now
+      gemSeat.gemArmed = false;
+      room.game.turn = ev.seat; room.game.phase = 'roll'; room.game.sixCount = 0; room.game.legal = [];
+      ev.extraRoll = true; ev.gemExtra = true;
+    }
+    // natural extra roll: gem stays armed behind it for the same turn
+  }
+  if (gemSeat && room.game.turn !== ev.seat) gemSeat.gemUsedThisTurn = 0;
   if (room.seats[ev.seat] && !allInBase(room.game.seats[ev.seat])) room.seats[ev.seat].baseStuckTurns = 0;
   const seat = room.seats[ev.seat];
   const p = db.players[seat.token];
@@ -1380,6 +1439,7 @@ function doMove(room, tokenIdx) {
 function botTakeover(room, seatIdx) {
   const seat = room.seats[seatIdx];
   if (!seat || seat.isBot) return;
+  refundGem(room, seatIdx); // armed gem returns to the human; bots use none
   seat.isBot = true;
   seat.takenOver = true; // original token kept so the human can reclaim
   touch(room);
@@ -1513,6 +1573,8 @@ setInterval(() => {
       const seatIdx = room.game.turn;
       turnSeat.timeouts++;
       turnSeat.consecutiveTimeouts++;
+      refundGem(room, seatIdx);
+      turnSeat.gemUsedThisTurn = 0;
       Ludo.passTurn(room.game);
       if (turnSeat.consecutiveTimeouts >= 2) botTakeover(room, seatIdx);
       afterAction(room);
@@ -1732,6 +1794,17 @@ const server = http.createServer(async (req, res) => {
       player.name = username; // unified: display name = username
       if (AVATARS.includes(body.avatar)) player.avatar = body.avatar;
       player.onlineAt = Date.now(); player.lastSeen = Date.now();
+      // 💎 referral: new registered account via ?ref=CODE gives referrer +3 once
+      try{ const rc=String(body.ref||'').trim().toUpperCase();
+        if(rc && S().features.referral!==false && S().features.gems!==false && !player.referredBy){
+          const ref=Object.values(db.players).find(x=>x.code&&x.code.toUpperCase()===rc);
+          const cap=Math.max(0,parseInt(S().game.referralCap,10)||100);
+          if(ref && ref!==player && ref.username && ref.token!==player.token && (ref.refCount||0)<cap){
+            ensurePlayerFields(ref); const amt=Math.max(0,parseInt(S().game.referralGems,10)||3);
+            ref.gems=(ref.gems||0)+amt; ref.refCount=(ref.refCount||0)+1; ref.refGems=(ref.refGems||0)+amt;
+            player.referredBy=ref.code;
+          }
+        } }catch(e){}
       saveDb();
       return sendJson(res, 200, { token: player.token, player: publicPlayer(player, true) });
     }
@@ -2200,6 +2273,26 @@ const server = http.createServer(async (req, res) => {
         const ev = doMove(room, Number(body.tokenIdx));
         if (ev.error) return err(res, 409, ev.error);
         seat.consecutiveTimeouts = 0;
+      } else if (action === 'gem') {
+        // 💎 spend 1 gem to arm an extra dice roll this turn
+        const cfg = gemCfg();
+        if (!cfg.enabled) return err(res, 403, 'gems_disabled');
+        if (!player.username) return err(res, 403, 'gems_registered_only');
+        if (room.status !== 'playing' || !room.game || room.game.done || room.game.turn !== seatIdx ||
+            !['roll', 'move'].includes(room.game.phase)) return err(res, 409, 'not_your_turn');
+        if (seat.isBot || !player) return err(res, 403, 'no_profile');
+        if (seat.gemArmed) return err(res, 409, 'gem_already_armed');
+        if ((seat.gemUsedThisTurn || 0) >= cfg.perTurn) return err(res, 409, 'gem_turn_limit');
+        if ((seat.gemsUsedMatch || 0) >= cfg.perMatch) return err(res, 409, 'gem_match_limit');
+        ensurePlayerFields(player);
+        if ((player.gems || 0) < 1) return err(res, 403, 'no_gems');
+        player.gems -= 1;
+        seat.gemArmed = true;
+        seat.gemUsedThisTurn = (seat.gemUsedThisTurn || 0) + 1;
+        seat.gemsUsedMatch = (seat.gemsUsedMatch || 0) + 1;
+        seat.consecutiveTimeouts = 0;
+        saveDb(); touch(room);
+        return reply({ gems: player.gems, player: publicPlayer(player, true) });
       } else if (action === 'phrase' || action === 'emote') {
         if (!S().features.chat) return err(res, 403, 'chat_disabled');
         if (action === 'emote' && !S().features.emotes) return err(res, 403, 'emotes_disabled');
@@ -2311,7 +2404,7 @@ const server = http.createServer(async (req, res) => {
         const target = room.seats[to];
         if (!target || to === seatIdx) return err(res, 400, 'bad_target');
         if (room.status === 'lobby') room.seats.splice(to, 1);
-        else { target.isBot = true; target.takenOver = false; target.token = 'bot-kicked-' + crypto.randomBytes(3).toString('hex'); target.code = null; }
+        else { refundGem(room, to); target.isBot = true; target.takenOver = false; target.token = 'bot-kicked-' + crypto.randomBytes(3).toString('hex'); target.code = null; }
         touch(room);
       } else if (action === 'manage') {
         // ⚙️ host room management (lobby only): kick handled above; here
@@ -2480,7 +2573,7 @@ const server = http.createServer(async (req, res) => {
           playerNo: shownPlayerNo(pl), avatar: pl.avatar, avatarUrl: avatarUrl(pl.avatar),
           hasPhoto: !!pl.photo, hasAdminPhoto: !!pl.adminPhoto, canUploadPhoto: !!pl.canUploadPhoto,
           photo: pl.adminPhoto || pl.photo || null,
-          coins: pl.coins, wins: pl.wins, games: pl.games, level: levelOf(pl), xp: pl.xp || 0,
+          coins: pl.coins, gems: pl.gems || 0, wins: pl.wins, games: pl.games, level: levelOf(pl), xp: pl.xp || 0,
           owned: pl.owned || [], equipped: pl.equipped, frame: (pl.equipped && pl.equipped.frame) || null, vip: isVip(pl), vipUntil: pl.vipUntil || 0, vipColor: pl.vipColor || '#ffd700',
           moderator: !!pl.moderator, nameChanged: !!pl.nameChanged, ban: isBanned(pl) ? pl.ban : null,
           giftsReceived: pl.giftsReceived || {}, giftsSent: pl.giftsSent || 0,
@@ -2529,10 +2622,12 @@ const server = http.createServer(async (req, res) => {
         switch (body.action) {
           case 'coins': pl.coins = Math.max(0, pl.coins + amt); break;
           case 'setCoins': pl.coins = Math.max(0, amt); break;
+          case 'gems': if(!pl.username) return err(res,400,'gems_registered_only'); pl.gems = Math.max(0, (pl.gems || 0) + amt); break;
+          case 'setGems': if(!pl.username) return err(res,400,'gems_registered_only'); pl.gems = Math.max(0, amt); break;
           case 'grantXp': pl.xp = Math.max(0, (pl.xp || 0) + amt); break;
           case 'setLevel': { const lv = Math.max(1, amt || 1); pl.xp = 100 * (lv - 1) * (lv - 1); break; }
           case 'reset':
-            pl.coins = S().game.startingCoins; pl.wins = 0; pl.games = 0; pl.xp = 0;
+            pl.coins = S().game.startingCoins; pl.gems = 0; pl.wins = 0; pl.games = 0; pl.xp = 0;
             pl.stats = { captures: 0, homes: 0, tournamentWins: 0, challengeWins: 0 };
             pl.weeklyPoints = 0; pl.seasonPoints = 0;
             break;
@@ -2600,6 +2695,7 @@ const server = http.createServer(async (req, res) => {
         targets.forEach(pl => {
           ensurePlayerFields(pl);
           if (body.coins) pl.coins = Math.max(0, pl.coins + (parseInt(body.coins, 10) || 0));
+          if (body.gems && pl.username) pl.gems = Math.max(0, (pl.gems || 0) + (parseInt(body.gems, 10) || 0));
           if (body.xp) xpGain(pl, Math.max(0, parseInt(body.xp, 10) || 0));
           if (gift) pl.giftsReceived[gift.id] = (pl.giftsReceived[gift.id] || 0) + 1;
           if (body.itemId && catalog().some(i => i.id === body.itemId) && !pl.owned.includes(body.itemId)) {
@@ -2621,6 +2717,7 @@ const server = http.createServer(async (req, res) => {
         if (room.status === 'lobby') room.seats.splice(to, 1);
         else {
           const target = room.seats[to];
+          refundGem(room, to);
           target.isBot = true; target.takenOver = false;
           target.token = 'bot-kicked-' + crypto.randomBytes(3).toString('hex'); target.code = null;
         }
@@ -2724,7 +2821,7 @@ const server = http.createServer(async (req, res) => {
             return {
               token: pl.token, code: pl.code, username: pl.username || null, name: pl.name,
               playerNo: shownPlayerNo(pl), avatar: pl.avatar, avatarUrl: avatarUrl(pl.avatar), photo: pl.adminPhoto || pl.photo || null, hasPhoto: !!(pl.adminPhoto || pl.photo), frame: (pl.equipped && pl.equipped.frame) || null, equipped: pl.equipped, vipColor: pl.vipColor || '#ffd700',
-              coins: pl.coins, wins: pl.wins, games: pl.games, level: levelOf(pl),
+              coins: pl.coins, gems: pl.gems || 0, wins: pl.wins, games: pl.games, level: levelOf(pl),
               vip: isVip(pl), moderator: !!pl.moderator, ban: isBanned(pl) ? pl.ban : null,
               lastSeen: pl.lastSeen, online: Date.now() - (pl.onlineAt || 0) < 45000,
             };
@@ -2764,6 +2861,7 @@ const server = http.createServer(async (req, res) => {
         if (room.status === 'lobby') room.seats.splice(to, 1);
         else {
           const target = room.seats[to];
+          refundGem(room, to);
           target.isBot = true; target.takenOver = false;
           target.token = 'bot-kicked-' + crypto.randomBytes(3).toString('hex'); target.code = null;
         }
