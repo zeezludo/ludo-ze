@@ -720,6 +720,9 @@ function apiGet(path,retried){
 }
 function toast(msg,btnLabel,btnFn,ms){
   var box=$('#toasts');if(!box)return;
+  /* toast renders via textContent: unwrap fmtNum()'s HTML span if a caller
+     passed it, so raw markup never shows (use fmtNumText in toast calls) */
+  msg=String(msg==null?'':msg).replace(/<span dir="ltr"[^>]*>([^<]*)<\/span>/g,'$1');
   /* dedupe: same message refreshes its timer instead of stacking */
   if(!btnLabel){
     var existing=null;
@@ -1870,6 +1873,9 @@ function nameHTML(p,extraStyle){
     +(vip?'👑 ':'')+esc(p?p.name||'':'')+'</span>'+pnoHTML(p);
 }
 function fmtNum(n){return '<span dir="ltr" style="unicode-bidi:isolate;font-variant-numeric:tabular-nums">'+Number(n||0).toLocaleString('en-US')+'</span>'}
+/* plain-text twin of fmtNum for textContent contexts (toasts, attributes):
+   fmtNum returns an HTML <span> for innerHTML only — never pass it to toast() */
+function fmtNumText(n){return Number(n||0).toLocaleString('en-US')}
 function vipExpiryText(v){
   var en=S.lang==='en';
   if(!v)return en?' · permanent':' · دائم';
@@ -2474,7 +2480,7 @@ function inventoryHTML(){
     if(isEq)btn='<button class="chip" data-act="inv-locked" data-why="equipped">'+t('equipped')+'</button>';
     else if(isOwned)btn='<button class="btn sm" data-act="inv-equip" data-id="'+esc(it.id)+'">'+t('equip')+'</button>';
     else if(!vipOk)btn='<button class="chip" data-act="inv-locked" data-why="vip">👑 VIP</button>';
-    else if(!lvlOk)btn='<button class="chip" data-act="inv-locked" data-why="level" data-level="'+fmtNum(it.level)+'">🔒 '+t('levelReq')+' '+fmtNum(it.level)+'</button>';
+    else if(!lvlOk)btn='<button class="chip" data-act="inv-locked" data-why="level" data-level="'+(it.level||1)+'">🔒 '+t('levelReq')+' '+fmtNum(it.level)+'</button>';
     else btn='<button class="btn sm'+(afford?'':' is-disabled')+'" data-act="inv-buy" data-id="'+esc(it.id)+'">'
       +((it.coins||0)>0?'🪙 '+fmtNum(it.coins):t('claim'))+'</button>';
     return '<div class="inv-item'+(isEq?' equipped':'')+(!isOwned&&!lvlOk?' locked':'')+'">'
@@ -3527,7 +3533,7 @@ function processRoomEvents(room){
     if(S.seenGifts[g.id])return;S.seenGifts[g.id]=1;
     if(g.giftId==='heart'||g.id==='heart'||g.icon==='❤️'){flyEmoji('❤️',g.from,g.to,function(){heartSeat(g.to)});}
     else{flyEmoji(g.icon||'🎁',g.from,g.to);sfx('gift');}
-    if(g.to===S.mySeatIdx)toast((g.icon||'🎁')+' '+esc(g.name||'')+' — '+seatName(g.from));
+    if(g.to===S.mySeatIdx)toast((g.icon||'🎁')+' '+(g.name||'')+' — '+seatName(g.from));
   });
   arr(room.boardGifts).forEach(function(g){
     if(S.seenBoardGifts[g.id])return;S.seenBoardGifts[g.id]=1;
@@ -4527,7 +4533,7 @@ document.addEventListener('click',function(e){
         if(mm&&!mm.claimed&&(mm.progress||0)<(mm.target||1)){
           render();
           toast('🎯 '+(S.lang==='en'?'Not complete yet: ':'ما أكملت المهمة بعد: ')
-            +fmtNum(mm.progress||0)+' / '+fmtNum(mm.target||0));return}
+            +fmtNumText(mm.progress||0)+' / '+fmtNumText(mm.target||0));return}
         var claimId=(mm&&mm.id)||mid;
         return api('/api/mission/claim',{token:S.token,missionId:claimId,id:claimId,index:midx})
           .then(function(data){done(data);sfx('gift');toast('🎁 ✅')})
@@ -4544,8 +4550,8 @@ document.addEventListener('click',function(e){
         var se2=(S.player&&S.player.season)||{};
         var needPts=Number(el.getAttribute('data-need')||0);
         var myPts=(se2.points!=null?se2.points:(S.player&&S.player.seasonPoints))||0;
-        if(myPts<needPts){render();toast('🔒 '+(S.lang==='en'?'Need ':'تحتاج ')+fmtNum(needPts)
-          +(S.lang==='en'?' points, you have ':' نقطة، عندك ')+fmtNum(myPts));return}
+        if(myPts<needPts){render();toast('🔒 '+(S.lang==='en'?'Need ':'تحتاج ')+fmtNumText(needPts)
+          +(S.lang==='en'?' points, you have ':' نقطة، عندك ')+fmtNumText(myPts));return}
         return api('/api/season/claim',{token:S.token,tier:tierIdx,index:tierIdx,tierIndex:tierIdx})
           .then(function(data){done(data);sfx('gift');toast('🎁 ✅')})
           .catch(function(e){
@@ -4565,7 +4571,7 @@ document.addEventListener('click',function(e){
       var buyItem=catalogItems().filter(function(x){return x.id===el.getAttribute('data-id')})[0];
       if(buyItem&&(p.coins||0)<(buyItem.coins||0)){
         toast('🪙 '+(S.lang==='en'?'Not enough coins: need ':'كوينزك ما تكفي: تحتاج ')
-          +fmtNum(buyItem.coins)+' · '+(S.lang==='en'?'you have ':'عندك ')+fmtNum(p.coins||0));break}
+          +fmtNumText(buyItem.coins)+' · '+(S.lang==='en'?'you have ':'عندك ')+fmtNumText(p.coins||0));break}
       api('/api/inventory',{token:S.token,action:'buy',itemId:el.getAttribute('data-id')})
         .then(function(data){done(data);sfx('gift');toast('✅')}).catch(errToast);break}
     case 'inv-equip':
@@ -4624,7 +4630,7 @@ document.addEventListener('click',function(e){
         roomAction('manage',{sub:'close'}).then(function(){clearSavedRoom();S.room=null;S.view='home';render();}).catch(errToast);break;
     case 'roll':{
       var rg=S.room&&S.room.game;
-      if(!rg||S.spectating||rg.turn!==S.mySeatIdx){toast('⏳ '+esc(seatName(rg?rg.turn:-1)));break}
+      if(!rg||S.spectating||rg.turn!==S.mySeatIdx){toast('⏳ '+seatName(rg?rg.turn:-1));break}
       if(rg.phase!=='roll'){toast('🎲 '+t('tapToken'));break}
       if(S._rollBusy)break;S._rollBusy=true;unlockAudio();S._rollSfxAt=Date.now();sfx('roll');buzz(60);
       /* dice appears at MY corner the moment I press it */
@@ -4685,7 +4691,7 @@ document.addEventListener('click',function(e){
         S._gemBusy=false;
         if(data&&data.player)S.player=data.player;
         var nd=data&&data.room&&data.room.game?data.room.game.dice:null;
-        toast('💎 '+(S.lang==='en'?('Rerolled: '+(nd!=null?nd:'')):('أعدت الرمي: '+(nd!=null?fmtNum(nd):''))));
+        toast('💎 '+(S.lang==='en'?'Rerolled: ':'أعدت الرمي: ')+(nd!=null?fmtNumText(nd):''));
         render();
       },function(e){S._gemBusy=false;S.diceRolling=false;pollRoom(true);errToast(e)});break}
     case 'pass-turn':
